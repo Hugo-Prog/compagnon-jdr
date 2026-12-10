@@ -1,0 +1,29 @@
+# Dependabot propose chaque mois une Pull Request vers develop avec les mises à jour des dépendances.
+# Les mises à jour sont groupées pour limiter le nombre de PR ; la CI les vérifie comme les autres.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      outillage:
+        dependency-type: development
+      appli:
+        dependency-type: production
+    ignore:
+      # TypeScript 7 attend que typescript-eslint le prenne en charge (voir CLAUDE.md).
+      - dependency-name: typescript
+        versions: ['>=7']
+
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: ci

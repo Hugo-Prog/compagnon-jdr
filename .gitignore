@@ -1,0 +1,20 @@
+node_modules/
+dist/
+coverage/
+.vite/
+srcdata/
+scripts/dump.txt
+prototype/tests/captures/*.png
+playwright-report/
+test-results/
+.env
+.env.*
+.DS_Store
+Thumbs.db
+fiches-vierges/
+
+# PDF générés par les tests d'impression
+fiche-remplie*.pdf
+
+# Service worker généré en développement par vite-plugin-pwa
+dev-dist/

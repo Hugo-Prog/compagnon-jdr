@@ -1,0 +1,56 @@
+/* Styles communs : couleurs claires et sombres, taille de texte, cibles tactiles. */
+:root {
+  color-scheme: light dark;
+  --fond: #f4f1ea;
+  --surface: #ffffff;
+  --texte: #1c2340;
+  --texte-doux: #4d5670;
+  --accent: #2b47c9;
+  --accent-texte: #ffffff;
+  --bordure: #c9cfdc;
+  --bandeau: #1c2340;
+  --bandeau-texte: #f4f1ea;
+  --rayon: 0.75rem;
+  --cible: 44px;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+  line-height: 1.5;
+  background: var(--fond);
+  color: var(--texte);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fond: #11152a;
+    --surface: #1c2340;
+    --texte: #eef0f7;
+    --texte-doux: #b5bcd3;
+    --accent: #8fa6ff;
+    --accent-texte: #11152a;
+    --bordure: #39426a;
+    --bandeau: #0a0d1c;
+    --bandeau-texte: #eef0f7;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+a {
+  color: var(--accent);
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}

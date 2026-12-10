@@ -1,0 +1,1565 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compagnon de personnage</title>
+<meta name="claude:search" content="Prototype d'application compagnon pour jeu de rôle compatible avec la 5e édition (règles 2024). Un assistant guide la création du personnage étape par étape, chaque choix limitant les suivants, puis une fiche de jeu calcule tout à partir des règles : aptitudes de classe consultables, ressources, sorts préparés avec leur description, points de vie et équipement. Les sorts lancés, les aptitudes activées et les états modifient en direct la CA, les jets, les dégâts, la vitesse et les points de vie pendant leur durée. Allure de fiche papier remplie au stylo bleu, posée sur une table sombre.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: a companion used before and during the game, often on a phone
+   IDEA a printed character sheet and its rulebook pages, filled in with a blue pen, lying on a dark table
+   PICTURE the guided steps as printed choice cards, then the sheet itself with its hit point box leading
+   COLOUR ink-indigo table, white paper, black print, pen blue choices and values, wound red, healing green
+   TYPE Barlow Condensed for the printed form, Kalam for handwritten values, Barlow for rules text
+   LAYOUT laptop: stepper above wide choice grids, sheet in three columns; phone: one column, combat first */
+:root{color-scheme:light dark;--desk:light-dark(#1e2340,#0a0c14);--paper:light-dark(#ffffff,#171a24);--ink:light-dark(#15171c,#e6e7ee);--soft:light-dark(#5b6070,#a1a6b8);--rule:light-dark(#c9ccd6,#3a3f50);--pen:light-dark(#1f3fbf,#a3b5ff);--red:light-dark(#c4122f,#ff7385);--green:light-dark(#1d7a46,#62d69d);--tint:light-dark(#f1f3f8,#1f2330);--sel:light-dark(#e8edff,#232b4d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--desk);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2.5px solid var(--pen);outline-offset:2px}
+.pen{font-family:Kalam,cursive;color:var(--pen)}
+.soft{color:var(--soft)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.bar{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:8px max(12px,4vw);background:var(--desk);color:#fff;border-bottom:1px solid rgba(255,255,255,.14)}
+.bar .nm{flex:1 1 auto;font:600 19px 'Barlow Condensed',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hp-pill{font:700 18px Kalam,cursive;background:#fff;color:#c4122f;border-radius:999px;padding:3px 12px;white-space:nowrap}
+.seg{display:inline-flex;border:1.5px solid var(--ink);border-radius:9px;overflow:hidden;flex-wrap:wrap}
+.seg button{border:0;background:transparent;font:600 16px 'Barlow Condensed',sans-serif;padding:0 12px;min-height:42px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.bar .seg{border-color:rgba(255,255,255,.6)}
+.bar .seg button{color:#fff;min-height:40px}
+.bar .seg button[aria-pressed=true]{background:#fff;color:#1e2340}
+.bbtn{font:600 16px 'Barlow Condensed',sans-serif;min-height:40px;padding:0 12px;border:1.5px solid rgba(255,255,255,.6);border-radius:8px;background:transparent;color:#fff;cursor:pointer}
+.sh{display:none}
+@media(max-width:560px){.lg{display:none}.sh{display:inline}.bar .nm{display:none}.bar{gap:6px}.seg button{padding:0 10px}}
+
+.sheet{max-width:1240px;margin:0 auto;padding:14px max(10px,3vw) 8px}
+.paper{background:var(--paper);border-radius:14px;padding:clamp(14px,2.4vw,28px)}
+h1{margin:0;font:700 clamp(28px,4.5vw,42px)/1.1 'Barlow Condensed',sans-serif;letter-spacing:-.01em}
+.lead{margin:6px 0 0;color:var(--soft);max-width:70ch}
+.btn{font:600 17px 'Barlow Condensed',sans-serif;min-height:44px;padding:0 14px;border:1.5px solid var(--ink);border-radius:8px;background:var(--paper);color:var(--ink);cursor:pointer}
+.btn:hover{background:var(--tint)}
+.btn:active{transform:translateY(1px)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.red{background:var(--red);border-color:var(--red);color:var(--paper)}
+.btn.green{background:var(--green);border-color:var(--green);color:var(--paper)}
+.btn.blue{background:var(--pen);border-color:var(--pen);color:var(--paper)}
+.btn.sm{min-height:38px;padding:0 10px;font-size:16px}
+.btn[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.row-btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.lbl{display:block;font:500 14px 'Barlow Condensed',sans-serif;color:var(--soft);margin-top:2px}
+.f{display:block}
+.f input,.f select,.f textarea{width:100%;font:400 19px/1.3 Kalam,cursive;color:var(--pen);background:transparent;border:0;border-bottom:1.5px solid var(--rule);border-radius:0;padding:4px 0;min-height:38px}
+.f textarea{border:1.5px solid var(--rule);border-radius:8px;padding:8px 10px;min-height:90px;resize:vertical}
+.tag{display:inline-block;font:600 13px Barlow,sans-serif;border:1px solid var(--soft);border-radius:4px;padding:0 5px;color:var(--soft);white-space:nowrap;vertical-align:1px}
+.tag.vo{border-color:#b26b00;color:#b26b00}
+.tag.lock{border-color:var(--pen);color:var(--pen)}
+.tag.perso{border-color:var(--green);color:var(--green)}
+.note{font-size:15px;color:var(--soft);margin:8px 0}
+.note.warn{color:#9a5a00}
+.empty{color:var(--soft);font-size:15px;margin:4px 0}
+
+/* liste des personnages */
+.chars{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin-top:20px}
+.char{border:1.5px solid var(--ink);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.char h2{margin:0;font:700 26px/1.1 Kalam,cursive;color:var(--pen)}
+.char .sub{font:600 17px 'Barlow Condensed',sans-serif}
+.char.new{border-style:dashed;align-items:flex-start;justify-content:center;background:var(--tint)}
+
+/* assistant */
+.steps{display:flex;gap:6px;overflow-x:auto;padding:4px 0 10px;margin-top:14px;scrollbar-width:thin}
+.st{flex:none;display:flex;align-items:center;gap:6px;border:1.5px solid var(--rule);border-radius:999px;padding:0 12px 0 6px;min-height:38px;background:transparent;font:600 15px 'Barlow Condensed',sans-serif;color:var(--soft);cursor:pointer}
+.st b{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;border:1.5px solid currentColor;font:700 13px Barlow,sans-serif}
+.st.done{color:var(--green);border-color:var(--green)}
+.st.cur{color:var(--paper);background:var(--ink);border-color:var(--ink)}
+.st:disabled{cursor:default;opacity:.6}
+.wz h2{margin:10px 0 2px;font:700 30px/1.1 'Barlow Condensed',sans-serif}
+.why{margin:6px 0 14px;color:var(--soft);max-width:72ch}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.opt{position:relative;text-align:left;border:1.5px solid var(--rule);border-radius:12px;padding:12px 14px;background:var(--paper);cursor:pointer;display:flex;flex-direction:column;gap:4px;min-height:44px}
+.opt:hover{border-color:var(--ink)}
+.opt.sel{border:2.5px solid var(--pen);background:var(--sel);padding:11px 13px}
+.opt.sel::after{content:"✓";position:absolute;top:8px;right:12px;font:700 20px Barlow,sans-serif;color:var(--pen)}
+.opt .on{font:700 22px/1.1 'Barlow Condensed',sans-serif;padding-right:22px}
+.opt .os{font-size:15px;color:var(--soft);line-height:1.4}
+.opt .oc{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.opt:disabled{opacity:.5;cursor:not-allowed}
+.panel{margin-top:16px;border:1.5px solid var(--ink);border-radius:12px;padding:14px 16px}
+.panel h3{margin:0 0 8px;font:700 21px 'Barlow Condensed',sans-serif}
+.kv{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 14px;font-size:16px}
+.kv dt{font:600 16px 'Barlow Condensed',sans-serif;color:var(--soft)}
+.kv dd{margin:0}
+.flist{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column}
+.flist li{border-top:1px solid var(--rule)}
+.flist li:first-child{border-top:0}
+.fl{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;padding:8px 2px;min-height:44px;cursor:pointer}
+.fl .lv{flex:none;min-width:58px;font:600 14px 'Barlow Condensed',sans-serif;color:var(--soft)}
+.fl .fn{flex:1;font-weight:600}
+.fl .chev{color:var(--soft);font-size:20px}
+.lvlpick{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0 14px}
+.lvlpick b{font:700 34px/1 Kalam,cursive;color:var(--pen);min-width:46px;text-align:center}
+.q{width:40px;height:40px;border:1.5px solid var(--ink);border-radius:8px;background:transparent;font:600 22px/1 Barlow,sans-serif;cursor:pointer}
+.abtab{width:100%;border-collapse:collapse;margin-top:8px}
+.abtab th,.abtab td{padding:6px 6px;border-bottom:1px solid var(--rule);text-align:center;font-size:16px}
+.abtab th:first-child,.abtab td:first-child{text-align:left}
+.abtab th{font:600 15px 'Barlow Condensed',sans-serif;color:var(--soft)}
+.abtab td.tot{font:700 22px Kalam,cursive;color:var(--pen)}
+.abtab tr.prim td:first-child{font-weight:700}
+.abtab select{font:700 18px Kalam,cursive;color:var(--pen);border:1.5px solid var(--rule);border-radius:8px;background:var(--paper);min-height:40px;padding:0 6px}
+.pb{display:inline-flex;align-items:center;gap:4px}
+.pb b{min-width:28px;font:700 20px Kalam,cursive;color:var(--pen)}
+.ck{display:flex;align-items:center;gap:8px;font:500 17px 'Barlow Condensed',sans-serif;min-height:44px;cursor:pointer}
+.ck input{width:20px;height:20px;accent-color:var(--pen);flex:none}
+.cklist{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:0 18px}
+.cklist .ck small{font:400 14px Barlow,sans-serif;color:var(--soft)}
+.splv h4{margin:14px 0 2px;font:700 18px 'Barlow Condensed',sans-serif;border-bottom:1px solid var(--rule)}
+.sprow{display:flex;align-items:center;gap:8px;min-height:46px;border-bottom:1px solid var(--rule)}
+.sprow label{flex:1;display:flex;align-items:center;gap:8px;cursor:pointer;min-height:44px}
+.sprow input{width:20px;height:20px;accent-color:var(--pen);flex:none}
+.sprow .spn{font-weight:600}
+.counter{position:sticky;top:58px;z-index:5;display:inline-block;background:var(--ink);color:var(--paper);border-radius:999px;padding:4px 14px;font:600 16px 'Barlow Condensed',sans-serif;margin:6px 0}
+.nav{position:sticky;bottom:0;z-index:15;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:20px calc(-1*clamp(14px,2.4vw,28px)) calc(-1*clamp(14px,2.4vw,28px));padding:12px clamp(14px,2.4vw,28px);background:var(--paper);border-top:1.5px solid var(--ink);border-radius:0 0 14px 14px}
+.nav .msg{flex:1 1 200px;font-size:15px;color:var(--soft)}
+.nav .msg.bad{color:#9a5a00}
+.mini-in{width:100%;font:400 17px Kalam,cursive;color:var(--pen);border:0;border-bottom:1.5px solid var(--rule);background:transparent;min-height:40px}
+.cf{display:grid;grid-template-columns:90px minmax(0,1fr) 40px;gap:6px 10px;align-items:end;border-bottom:1px solid var(--rule);padding:8px 0}
+.cf textarea{grid-column:1/-1}
+.x{width:40px;height:40px;border:1.5px solid var(--rule);border-radius:8px;background:transparent;color:var(--red);font-size:22px;line-height:1;cursor:pointer}
+
+/* fiche */
+.head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 20px;align-items:end}
+@media(max-width:760px){.head{grid-template-columns:minmax(0,1fr)}}
+.head h1{font:700 clamp(30px,5vw,46px)/1.1 Kalam,cursive;color:var(--pen)}
+.head .sub{font:600 19px 'Barlow Condensed',sans-serif;margin-top:4px}
+.xp{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-top:12px}
+.xpl{font:600 17px 'Barlow Condensed',sans-serif;white-space:nowrap}
+.track{flex:1 1 200px;height:12px;border:1.5px solid var(--ink);border-radius:99px;overflow:hidden}
+.track i{display:block;height:100%;background:var(--pen)}
+.mini{width:96px;font:700 18px Kalam,cursive;color:var(--pen);border:1.5px solid var(--ink);border-radius:8px;background:var(--paper);min-height:44px;text-align:center}
+.inl{display:inline-flex;align-items:center;gap:8px}
+.lvlup{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding:8px 12px;border:1.5px dashed var(--green);border-radius:10px;color:var(--green);font-weight:600}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px 22px;margin-top:30px;align-items:start}
+.col{display:flex;flex-direction:column;gap:26px}
+@media(max-width:1020px){.cols{grid-template-columns:repeat(2,minmax(0,1fr))}.c3{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 22px;align-items:start}}
+@media(max-width:680px){.cols{display:flex;flex-direction:column;align-items:stretch;gap:26px}.col,.c3{display:contents}.card{order:var(--o)}}
+.card{position:relative;border:1.5px solid var(--ink);border-radius:10px;padding:22px 14px 14px}
+.card>h2{position:absolute;top:-13px;left:10px;margin:0;padding:0 8px;background:var(--paper);font:700 19px/26px 'Barlow Condensed',sans-serif}
+.hint{display:none;font-size:15px;color:var(--soft);margin:0 0 12px;line-height:1.45}
+body.help .hint{display:block}
+h3.subh{font:700 17px 'Barlow Condensed',sans-serif;margin:16px 0 4px;padding-bottom:2px;border-bottom:1px solid var(--rule)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.stat{border:1.5px solid var(--ink);border-radius:10px;text-align:center;padding:6px 4px 4px;background:transparent}
+.stat.shield{border-radius:10px 10px 50% 50%/10px 10px 36% 36%;padding-bottom:10px}
+.stat .v{display:block;width:100%;font:700 28px/1.15 Kalam,cursive;color:var(--pen);border:0;background:transparent;text-align:center;padding:0;min-height:36px}
+button.v,button.stat{cursor:pointer}
+.hp{margin-top:14px;border:2px solid var(--red);border-radius:12px;padding:10px 12px 12px}
+.hpnum{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.hpnum .cur{font:700 clamp(52px,9vw,66px)/1 Kalam,cursive;color:var(--red)}
+.hpnum .max{font:700 26px Kalam,cursive;color:var(--soft)}
+.hpnum .tmp{margin-left:auto;font:600 17px 'Barlow Condensed',sans-serif;color:var(--pen)}
+.hpbar{height:8px;background:var(--tint);border-radius:99px;overflow:hidden;margin:6px 0 12px}
+.hpbar i{display:block;height:100%;background:var(--red)}
+.hpact{display:flex;flex-wrap:wrap;gap:8px}
+.hpact input{width:72px;font:700 22px Kalam,cursive;color:var(--pen);text-align:center;border:1.5px solid var(--ink);border-radius:8px;background:var(--paper);min-height:44px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:6px 10px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--rule);margin-top:10px}
+.row+.row{margin-top:0}
+.row b{font:600 17px 'Barlow Condensed',sans-serif}
+body.down .death{background:color-mix(in srgb,var(--red) 12%,transparent);border-radius:8px;padding-inline:8px}
+.pips{display:flex;flex-wrap:wrap;align-items:center;gap:0 2px}
+.grp{display:inline-flex;align-items:center;white-space:nowrap}
+.grp .soft{font-size:14px;margin:0 2px 0 6px}
+.pip{width:36px;height:36px;border:0;background:transparent;padding:0;display:inline-grid;place-items:center;cursor:pointer;flex:none}
+.pip::before{content:"";width:20px;height:20px;border:1.5px solid var(--ink);border-radius:50%}
+.pip.on::before{background:var(--pen);border-color:var(--pen)}
+.pip.red.on::before{background:var(--red);border-color:var(--red)}
+.pip.green.on::before{background:var(--green);border-color:var(--green)}
+.pip.sq::before{border-radius:5px}
+.pip.dia::before{width:16px;height:16px;border-radius:3px;transform:rotate(45deg)}
+.pip:disabled{cursor:default}
+.chips{display:flex;flex-wrap:wrap;gap:6px;width:100%}
+.chip{font:500 16px 'Barlow Condensed',sans-serif;min-height:38px;padding:0 11px;border:1.5px solid var(--rule);border-radius:999px;background:transparent;color:var(--soft);cursor:pointer}
+.chip.on{background:var(--red);border-color:var(--red);color:var(--paper)}
+.chip.sm{min-height:34px;font-size:15px;padding:0 9px}
+.chip.on2{background:var(--pen);border-color:var(--pen);color:var(--paper)}
+.abil{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
+.ab{border:1.5px solid var(--ink);border-radius:10px;padding:8px 6px 4px;text-align:center}
+.ab h3{margin:0;font:700 17px 'Barlow Condensed',sans-serif}
+.ab .m{display:block;width:100%;min-height:46px;margin:0;font:700 36px/1.2 Kalam,cursive;color:var(--pen);background:none;border:0;cursor:pointer}
+.ab .sc{display:inline-block;min-width:56px;font:700 18px Kalam,cursive;color:var(--pen);border:1.5px solid var(--ink);border-radius:999px;padding:0 8px}
+.ab .sv{display:flex;align-items:center;justify-content:center;gap:4px;margin-top:6px;border-top:1px solid var(--rule);font:500 15px 'Barlow Condensed',sans-serif}
+.ab .sv i{width:12px;height:12px;border:1.5px solid var(--ink);border-radius:3px;display:inline-block}
+.ab .sv i.on{background:var(--pen);border-color:var(--pen)}
+.rb{background:none;border:0;cursor:pointer;font:700 19px Kalam,cursive;color:var(--pen);min-height:40px;padding:0 6px;white-space:nowrap}
+.sk{display:grid;grid-template-columns:22px minmax(0,1fr) auto 54px;align-items:center;border-top:1px solid var(--rule);min-height:42px}
+.sk:first-child{border-top:0}
+.sk i{width:12px;height:12px;border:1.5px solid var(--ink);border-radius:50%;display:inline-block}
+.sk i.on{background:var(--pen);border-color:var(--pen)}
+.ab3{font:500 14px 'Barlow Condensed',sans-serif;color:var(--soft)}
+.sk .rb{text-align:right}
+.pp{display:flex;justify-content:space-between;align-items:center;margin-top:8px;padding-top:8px;border-top:1.5px solid var(--ink);font:600 17px 'Barlow Condensed',sans-serif}
+.pp b{font:700 22px Kalam,cursive;color:var(--pen)}
+.atk{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:2px 8px;align-items:center;border-top:1px solid var(--rule);min-height:48px}
+.atk:first-child,.it:first-child,.res:first-child{border-top:0}
+.atk .an{font-weight:600}
+.dm small{font:500 14px 'Barlow Condensed',sans-serif;color:var(--soft);margin-left:4px}
+.res{border-top:1px solid var(--rule);padding:8px 0}
+.res .rh{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.res .rn{font-weight:600;background:none;border:0;padding:0;text-align:left;cursor:pointer;min-height:36px}
+.res .rn small{font-weight:400;color:var(--soft)}
+.pool{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px}
+.pool b{font:700 26px Kalam,cursive;color:var(--pen)}
+.pool input{width:70px;font:700 18px Kalam,cursive;color:var(--pen);text-align:center;border:1.5px solid var(--ink);border-radius:8px;background:var(--paper);min-height:40px}
+.slots{display:flex;flex-direction:column;gap:2px}
+.slot{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.sl{font:600 16px 'Barlow Condensed',sans-serif;white-space:nowrap;min-width:52px}
+.mg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:stretch}
+.spl{list-style:none;margin:0;padding:0}
+.spl li{border-top:1px solid var(--rule)}
+.spl li:first-child{border-top:0}
+.spl button{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:none;border:0;padding:6px 2px;min-height:44px;cursor:pointer;flex-wrap:wrap}
+.spl .spn{font:400 19px Kalam,cursive;color:var(--pen)}
+.spl .lvb{flex:none;display:inline-grid;place-items:center;min-width:26px;height:26px;border:1.5px solid var(--ink);border-radius:50%;font:700 14px Barlow,sans-serif}
+.coins{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.coin{display:flex;flex-direction:column;align-items:center;gap:2px}
+.coin input{width:100%;max-width:72px;aspect-ratio:1;border-radius:50%;border:2px solid var(--ink);text-align:center;font:700 19px Kalam,cursive;color:var(--pen);background:var(--paper);padding:0}
+.coin span{font:600 15px 'Barlow Condensed',sans-serif}
+.it{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;border-top:1px solid var(--rule);min-height:48px;padding:3px 0}
+.qty{display:flex;align-items:center;gap:2px}
+.qty b{min-width:24px;text-align:center;font:700 19px Kalam,cursive;color:var(--pen)}
+.qty .q{width:34px;height:34px;border-color:var(--rule);font-size:20px}
+.in{font:400 18px Kalam,cursive;color:var(--pen)}
+.in small{font:500 14px 'Barlow Condensed',sans-serif;color:var(--soft);margin-left:4px}
+.additem{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;border-top:1.5px solid var(--ink);padding-top:10px}
+.additem input,.additem select{flex:1 1 160px;font:400 18px Kalam,cursive;color:var(--pen);border:0;border-bottom:1.5px solid var(--rule);background:transparent;min-height:44px}
+.ta{width:100%;min-height:120px;font:400 18px/1.45 Kalam,cursive;color:var(--pen);border:1.5px solid var(--rule);border-radius:8px;background:transparent;padding:8px 10px;resize:vertical}
+
+.foot{max-width:1240px;margin:12px auto 0;padding:0 max(12px,3vw) 110px;color:#c9cde0;font-size:14px}
+.foot a{color:#fff}
+.toast{position:fixed;left:50%;bottom:16px;z-index:60;width:min(440px,calc(100% - 24px));transform:translate(-50%,160%);transition:transform .25s ease;background:var(--paper);border:2px solid var(--ink);border-radius:14px;padding:10px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 14px;box-shadow:0 12px 30px rgba(0,0,0,.35);cursor:pointer}
+.toast:not(.show){visibility:hidden;transition:transform .25s ease,visibility 0s .25s}
+.toast.show{transform:translate(-50%,0)}
+.toast .t{font:700 18px 'Barlow Condensed',sans-serif}
+.toast .d{grid-column:1;font-size:15px;color:var(--soft)}
+.toast .n{grid-row:1/3;grid-column:2;font:700 46px/1 Kalam,cursive;color:var(--pen)}
+.toast.crit .n{color:var(--green)}
+.toast.fumble .n{color:var(--red)}
+.ov{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(8,10,20,.6)}
+.ov.open{display:flex}
+.dlg{width:100%;max-width:600px;max-height:90vh;overflow:auto;background:var(--paper);color:var(--ink);border:2px solid var(--ink);border-radius:14px;padding:20px}
+.dlg h3{margin:0 0 4px;font:700 28px/1.1 'Barlow Condensed',sans-serif}
+.dlg h4{margin:16px 0 6px;font:700 18px 'Barlow Condensed',sans-serif}
+.dlg textarea{width:100%;min-height:110px;font:14px/1.4 ui-monospace,Menlo,monospace;border:1.5px solid var(--rule);border-radius:8px;padding:8px;background:var(--tint)}
+.dlg .meta{font:600 16px 'Barlow Condensed',sans-serif;color:var(--soft)}
+.rules{font-size:16px;line-height:1.55}
+.rules p{margin:0 0 10px}
+.rules table{border-collapse:collapse;width:100%;margin:8px 0;font-size:15px}
+.rules td,.rules th{border-bottom:1px solid var(--rule);padding:4px 6px;text-align:left}
+.rules ul{padding-left:20px;margin:0 0 10px}
+.spmeta{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:2px 12px;margin:10px 0 12px;font-size:15px}
+.spmeta dt{font:600 15px 'Barlow Condensed',sans-serif;color:var(--soft)}
+.spmeta dd{margin:0}
+.dlgA{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.voinfo{font-size:14px;color:#9a5a00;margin:8px 0 0}
+.loading{color:#fff;padding:40px max(16px,5vw);font:600 20px 'Barlow Condensed',sans-serif}
+@media(max-width:600px){.abtab th,.abtab td{padding:5px 3px;font-size:15px}.kv{grid-template-columns:minmax(0,1fr)}.kv dt{margin-top:6px}}
+
+:root{--gold:light-dark(#9a6200,#ffcf66)}
+.rb.fx,.ab .m.fx,.stat.fx .v{background:color-mix(in srgb,var(--gold) 17%,transparent);border-radius:8px}
+.stat.fx{border-color:var(--gold)}
+.xd{font:600 14px Barlow,sans-serif;color:var(--gold);margin-left:2px}
+.md{display:inline-block;font:700 12px/18px Barlow,sans-serif;color:var(--paper);border-radius:9px;padding:0 5px;margin-left:3px;vertical-align:3px}
+.md.a{background:var(--green)}.md.d{background:var(--red)}
+.fail{font:700 15px Barlow,sans-serif;color:var(--red)}
+.fxl{list-style:none;margin:0;padding:0}
+.fxl li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px;align-items:center;border-top:1px solid var(--rule);padding:6px 0}
+.fxl li:first-child{border-top:0}
+.fxl .fxn{background:none;border:0;padding:0;text-align:left;cursor:pointer;font:400 19px Kalam,cursive;color:var(--pen);min-height:32px}
+.fxl li.cnd .fxn{color:var(--red);cursor:default}
+.fxl .fxt{grid-column:1;font-size:15px}
+.fxl .fxr{grid-row:1/3;grid-column:2;display:flex;align-items:center;gap:6px}
+.left{font:600 15px 'Barlow Condensed',sans-serif;color:var(--soft);white-space:nowrap}
+.conc{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;border:1.5px dashed var(--gold);border-radius:8px;padding:4px 4px 4px 10px;margin-bottom:8px;font:600 17px 'Barlow Condensed',sans-serif}
+.fxsum{margin:10px 0 0;padding:8px 10px;border-radius:8px;background:var(--tint);font-size:15px}
+.fxsum p{margin:0 0 3px}
+.tag.on{border-color:var(--gold);color:var(--gold)}
+.libc{display:inline-flex;align-items:center}
+.xs{width:30px;height:34px;border:0;background:transparent;color:var(--soft);font-size:20px;cursor:pointer}
+.form2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 14px;margin-bottom:6px}
+@media(max-width:600px){.form2{grid-template-columns:minmax(0,1fr)}}
+.chk{display:flex;align-items:center;gap:8px;min-height:44px;font-size:16px;cursor:pointer}
+.chk input{width:22px;height:22px;margin:0;accent-color:var(--pen)}
+.dlg .seg{margin-bottom:4px}
+.spl .tag.on{margin-left:auto}
+</style>
+</head>
+<body>
+
+<div class="bar" role="toolbar" aria-label="Barre de jeu">
+  <span class="nm" id="barName">Compagnon de personnage</span>
+  <span class="hp-pill" id="barHp" hidden></span>
+  <div class="seg" id="barRoll" aria-label="Type de jet" hidden>
+    <button data-act="rollmode" data-v="n" aria-pressed="true">Normal</button>
+    <button data-act="rollmode" data-v="adv" aria-pressed="false"><span class="lg">Avantage</span><span class="sh">Av.</span></button>
+    <button data-act="rollmode" data-v="dis" aria-pressed="false"><span class="lg">Désavantage</span><span class="sh">Désav.</span></button>
+  </div>
+  <button class="bbtn" data-act="undo" id="barUndo" hidden aria-label="Annuler la dernière modification"><span class="lg">Annuler</span><span class="sh">↶</span></button>
+</div>
+
+<main class="sheet"><div class="paper" id="app"><p class="loading" style="color:inherit;padding:0">Chargement des règles…</p></div></main>
+
+<p class="foot">Prototype : les personnages sont enregistrés dans ce navigateur uniquement, pense à les exporter. Compatible avec la 5e édition. This work includes material from the System Reference Document 5.2 (“SRD 5.2”) by Wizards of the Coast LLC, available at <a href="https://www.dndbeyond.com/srd">https://www.dndbeyond.com/srd</a>. The SRD 5.2 is licensed under the Creative Commons Attribution 4.0 International License, available at <a href="https://creativecommons.org/licenses/by/4.0/legalcode">https://creativecommons.org/licenses/by/4.0/legalcode</a>. Textes en français : traduction de travail du prototype ; données structurées issues du projet libre foundryvtt/dnd5e.</p>
+
+<div class="toast" id="toast" role="status" aria-live="polite"><span class="t"></span><span class="d"></span><span class="n"></span></div>
+<div class="ov" id="ov"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT"><h3 id="dlgT"></h3><div id="dlgB"></div><div class="dlgA" id="dlgA"></div></div></div>
+
+<script>
+{
+/* ---------- constantes ---------- */
+const AB=[['str','Force','FOR'],['dex','Dextérité','DEX'],['con','Constitution','CON'],['int','Intelligence','INT'],['wis','Sagesse','SAG'],['cha','Charisme','CHA']];
+const ABN=Object.fromEntries(AB.map(a=>[a[0],a[1]])), ABS=Object.fromEntries(AB.map(a=>[a[0],a[2]]));
+const SKILLS={acr:['Acrobaties','dex','garder l\'équilibre, faire des cabrioles'],ani:['Dressage','wis','calmer ou diriger un animal'],arc:['Arcanes','int','savoir sur la magie et les plans'],ath:['Athlétisme','str','grimper, nager, sauter, lutter'],dec:['Tromperie','cha','mentir de façon convaincante'],his:['Histoire','int','connaître les royaumes, guerres et légendes'],ins:['Intuition','wis','deviner les intentions de quelqu\'un'],itm:['Intimidation','cha','impressionner par la menace'],inv:['Investigation','int','chercher des indices, déduire'],med:['Médecine','wis','stabiliser un blessé, diagnostiquer'],nat:['Nature','int','connaître la faune, la flore, le climat'],prc:['Perception','wis','remarquer ce qui vous entoure'],prf:['Représentation','cha','divertir un public'],per:['Persuasion','cha','convaincre avec tact'],rel:['Religion','int','connaître les dieux, rites et cultes'],slt:['Escamotage','dex','vol à la tire, tours de passe-passe'],ste:['Discrétion','dex','se déplacer sans être vu ni entendu'],sur:['Survie','wis','pister, s\'orienter, chasser']};
+const SKEYS=Object.keys(SKILLS).sort((a,b)=>SKILLS[a][0].localeCompare(SKILLS[b][0],'fr'));
+const COND=['À terre','Agrippé','Assourdi','Aveuglé','Charmé','Effrayé','Empoisonné','Entravé','Étourdi','Inconscient','Invisible','Neutralisé','Paralysé','Pétrifié'];
+const COINS=[['pc','PC',0.01],['pa','PA',0.1],['pe','PE',0.5],['po','PO',1],['pp','PP',10]];
+const SCHOOL={abj:'Abjuration',con:'Invocation',div:'Divination',enc:'Enchantement',evo:'Évocation',ill:'Illusion',nec:'Nécromancie',trs:'Transmutation'};
+const DMG={acid:'acide',bludgeoning:'contondant',cold:'froid',fire:'feu',force:'force',lightning:'foudre',necrotic:'nécrotique',piercing:'perforant',poison:'poison',psychic:'psychique',radiant:'radiant',slashing:'tranchant',thunder:'tonnerre'};
+const ARMOR={lgt:'armures légères',med:'armures intermédiaires',hvy:'armures lourdes',shl:'boucliers'};
+const ALIGN=['Loyal bon','Neutre bon','Chaotique bon','Loyal neutre','Neutre','Chaotique neutre','Loyal mauvais','Neutre mauvais','Chaotique mauvais'];
+const XP=[0,300,900,2700,6500,14000,23000,34000,48000,64000,85000,100000,120000,140000,165000,195000,225000,265000,305000,355000];
+const FULL=[[2],[3],[4,2],[4,3],[4,3,2],[4,3,3],[4,3,3,1],[4,3,3,2],[4,3,3,3,1],[4,3,3,3,2],[4,3,3,3,2,1],[4,3,3,3,2,1],[4,3,3,3,2,1,1],[4,3,3,3,2,1,1],[4,3,3,3,2,1,1,1],[4,3,3,3,2,1,1,1],[4,3,3,3,2,1,1,1,1],[4,3,3,3,3,1,1,1,1],[4,3,3,3,3,2,1,1,1],[4,3,3,3,3,2,2,1,1]];
+const STD=[15,14,13,12,10,8], PCOST={8:0,9:1,10:2,11:3,12:4,13:5,14:7,15:9};
+const CHANGE_RULE={paladin:'Après chaque repos long, tu peux remplacer un sort préparé par un autre sort de paladin.',ranger:'Après chaque repos long, tu peux remplacer un sort préparé par un autre sort de rôdeur.',cleric:'Après chaque repos long, tu peux changer toute ta liste de sorts préparés.',druid:'Après chaque repos long, tu peux changer toute ta liste de sorts préparés.',wizard:'Après chaque repos long, tu peux changer ta liste de sorts préparés parmi ceux de ton grimoire.',bard:'À chaque niveau gagné, tu peux remplacer un sort préparé.',sorcerer:'À chaque niveau gagné, tu peux remplacer un sort préparé.',warlock:'À chaque niveau gagné, tu peux remplacer un sort préparé.'};
+const KEY='compagnon-proto-v2';
+/* ---------- effets actifs et états ---------- */
+const ST_FR={blinded:'Aveuglé',charmed:'Charmé',deafened:'Assourdi',frightened:'Effrayé',grappled:'Agrippé',incapacitated:'Neutralisé',invisible:'Invisible',paralyzed:'Paralysé',petrified:'Pétrifié',poisoned:'Empoisonné',prone:'À terre',restrained:'Entravé',stunned:'Étourdi',unconscious:'Inconscient'};
+const BAD_ST=new Set(['blinded','charmed','deafened','frightened','grappled','incapacitated','paralyzed','petrified','poisoned','prone','restrained','stunned','unconscious','marked','cursed','dazed','silenced','burning','bleeding']);
+const INCAP=new Set(['Neutralisé','Paralysé','Pétrifié','Étourdi','Inconscient']);
+const COND_FX={
+ 'À terre':{atk:-1,txt:'désavantage à tes attaques ; contre toi : avantage à 1,5 m, désavantage au-delà ; te relever coûte la moitié de ta vitesse'},
+ 'Agrippé':{spd0:1,txt:'vitesse 0 ; désavantage aux attaques contre une autre cible que celle qui t\'agrippe'},
+ 'Assourdi':{txt:'échec automatique aux tests qui demandent d\'entendre'},
+ 'Aveuglé':{atk:-1,vs:1,txt:'désavantage à tes attaques, avantage aux attaques contre toi, échec aux tests qui demandent de voir'},
+ 'Charmé':{txt:'impossible d\'attaquer celui qui t\'a charmé ; il a l\'avantage à ses tests sociaux contre toi'},
+ 'Effrayé':{atk:-1,check:-1,txt:'désavantage aux attaques et aux tests tant que la source est en vue ; impossible de t\'en approcher'},
+ 'Empoisonné':{atk:-1,check:-1,txt:'désavantage aux attaques et aux tests de caractéristique'},
+ 'Entravé':{spd0:1,atk:-1,sdis:['dex'],vs:1,txt:'vitesse 0, désavantage à tes attaques et aux sauvegardes de Dextérité, avantage aux attaques contre toi'},
+ 'Étourdi':{inc:1,fail:['str','dex'],vs:1,txt:'neutralisé, échec aux sauvegardes de Force et de Dextérité, avantage aux attaques contre toi'},
+ 'Inconscient':{inc:1,spd0:1,fail:['str','dex'],vs:1,txt:'neutralisé et à terre, vitesse 0, échec aux sauvegardes de Force et de Dextérité, avantage aux attaques contre toi (critique à 1,5 m)'},
+ 'Invisible':{atk:1,vs:-1,iadv:1,txt:'avantage à tes attaques et à l\'initiative, désavantage aux attaques contre toi'},
+ 'Neutralisé':{inc:1,idis:1,txt:'ni action, ni action bonus, ni réaction ; concentration rompue ; désavantage à l\'initiative'},
+ 'Paralysé':{inc:1,spd0:1,fail:['str','dex'],vs:1,txt:'neutralisé, vitesse 0, échec aux sauvegardes de Force et de Dextérité, avantage aux attaques contre toi (critique à 1,5 m)'},
+ 'Pétrifié':{inc:1,spd0:1,fail:['str','dex'],vs:1,res:1,txt:'neutralisé, vitesse 0, échec aux sauvegardes de Force et de Dextérité, résistance à tous les dégâts, avantage aux attaques contre toi'}
+};
+/* compléments là où les données du SRD ne chiffrent pas l'effet */
+const FX_EXTRA={
+ "Hunter's Mark":{cc:[['dmg.mw','add','1d6[force]'],['dmg.rw','add','1d6[force]']],note:'contre la cible marquée'},
+ 'Hex':{cc:[['dmg.mw','add','1d6[necrotic]'],['dmg.rw','add','1d6[necrotic]'],['dmg.ms','add','1d6[necrotic]'],['dmg.rs','add','1d6[necrotic]']],note:'contre la cible maudite'},
+ 'Longstrider':{ch:[['speed','add',10]]},
+ 'Mage Armor':{ch:[['acBase','override',13]]},
+ 'Heroism':{ch:[['ci','add','frightened'],['tempTurn','add','@mod']]},
+ 'Blur':{ch:[['vs','add',-1]]},
+ 'Warding Bond':{other:1,note:'Tant que le lien dure, tu subis les mêmes dégâts que la cible.'},
+ 'Protection from Evil and Good':{note:'Aberrations, célestes, élémentaires, fées, fiélons et morts-vivants ont le désavantage pour attaquer la cible et ne peuvent ni la charmer, ni l\'effrayer, ni la posséder.'},
+ 'Death Ward':{note:'La première fois que la cible tombe à 0 PV, elle reste à 1 PV.'},
+ 'Expeditious Retreat':{note:'Tu peux faire l\'action Foncer par une action bonus.'}
+};
+const FXN={'Divine Sense':'Sens divin'};
+const ROLLNM={'':'','Cast':'','Damage':'','Unholy Creature Damage':'contre fiélon ou mort-vivant','Start of Turn Save':'au début de chaque tour de la cible','Bonus Mark Damage':'de la marque','Bonus Hex Damage':'du maléfice','Temporary Health':''};
+const DUR_S={round:6,minute:60,hour:3600,day:86400};
+
+
+/* ---------- outils ---------- */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{const n=parseInt(v,10);return Number.isFinite(n)?n:0};
+const sg=n=>(n<0?'−':'+')+Math.abs(n);
+const fmt=n=>num(n).toLocaleString('fr-FR');
+const mod=s=>Math.floor((num(s)-10)/2);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const m=ft=>(num(ft)/5*1.5).toLocaleString('fr-FR')+' m';
+const uid=()=>Math.random().toString(36).slice(2,10);
+const clone=o=>JSON.parse(JSON.stringify(o));
+const scaleAt=(sc,L)=>{if(!sc)return 0;let v=0;for(const k of Object.keys(sc).map(Number).sort((a,b)=>a-b))if(k<=L)v=sc[k];return typeof v==='number'?v:num(v)};
+
+/* ---------- données ---------- */
+let R=null, CL={}, SPC={}, BGS={}, F={}, FT={}, SP={}, IT={}, SUBS={};
+const nameOf=id=>id==='@perso'?'Don hors SRD (voir tes aptitudes perso)':(F[id]||FT[id]||{}).name||id;
+const thing=id=>F[id]||FT[id];
+
+/* ---------- état ---------- */
+let store={chars:[],cur:null}, view='list', rollMode='n', help=false, W=null;
+const undo=[];
+function save(){try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&Array.isArray(s.chars)){store=s;store.chars.forEach(ch=>{ch.fx=ch.fx||[];ch.fxLib=ch.fxLib||[]})}}catch(e){}}
+const cur=()=>store.chars.find(c=>c.id===store.cur);
+const snap=()=>{undo.push(JSON.stringify(store));if(undo.length>40)undo.shift()};
+const commit=fn=>{snap();fn();save();render()};
+
+/* ---------- formules ---------- */
+function calc(src){
+  const t=src.replace(/\s+/g,'');let i=0;
+  const peek=()=>t[i];
+  function expr(){let v=term();while(peek()==='+'||peek()==='-'){const o=t[i++];const r=term();v=o==='+'?v+r:v-r}return v}
+  function term(){let v=fac();while(peek()==='*'||peek()==='/'){const o=t[i++];const r=fac();v=o==='*'?v*r:v/r}return v}
+  function fac(){
+    if(peek()==='-'){i++;return -fac()}
+    if(peek()==='('){i++;const v=expr();i++;return v}
+    const fm=/^(max|min|floor|ceil)\(/.exec(t.slice(i));
+    if(fm){i+=fm[0].length;const args=[expr()];while(peek()===','){i++;args.push(expr())}i++;return fm[1]==='max'?Math.max(...args):fm[1]==='min'?Math.min(...args):fm[1]==='floor'?Math.floor(args[0]):Math.ceil(args[0])}
+    const nm=/^\d+(\.\d+)?/.exec(t.slice(i));if(!nm)throw new Error('f');i+=nm[0].length;return parseFloat(nm[0]);
+  }
+  try{const v=expr();return i===t.length?Math.floor(v):0}catch(e){return 0}
+}
+function evalF(f,D){
+  const s=String(f).replace(/@classes\.[\w-]+\.levels/g,D.L).replace(/@details\.level/g,D.L).replace(/@prof/g,D.pb)
+    .replace(/@abilities\.(\w+)\.mod/g,(x,k)=>D.M[k]??0)
+    .replace(/@scale\.([\w-]+)\.([\w-]+)/g,(x,c,id)=>CL[c]?scaleAt(CL[c].scales[id],D.L):0);
+  return calc(s);
+}
+
+/* ---------- effets : outils ---------- */
+function durOfSpell(s){const [u,v]=s.dur||[];if(!u||u==='inst')return 0;return DUR_S[u]?DUR_S[u]*Math.max(1,num(v)):null}
+function leftTxt(l){if(l==null)return'';if(l<=60){const r=Math.max(1,Math.ceil(l/6));return r+' round'+(r>1?'s':'')}const tm=Math.ceil(l/60);if(tm<60)return tm+' min';const h=Math.floor(tm/60),mn=tm%60;if(h>=48)return Math.round(h/24)+' jours';return h+' h'+(mn?' '+String(mn).padStart(2,'0'):'')}
+function fxNum(s,D,mod){s=String(s).trim().replace(/^\+/,'').replace(/@mod/g,String(mod??0));if(/@attributes\.movement/.test(s))return null;return D?evalF(s,D):num(s)}
+function fxVal(v,D,mod){if(typeof v==='number')return{n:v};const s=String(v).trim().replace(/^\+/,'').replace('−','-');const dm=s.match(/^(-?)(\d*)d(\d+)(?:\[(\w+)\])?$/i);if(dm)return{d:(dm[2]||1)+'d'+dm[3],neg:!!dm[1],t:dm[4]||''};const neg=s.startsWith('-');const n=fxNum(s.replace(/^-/,''),D,mod);return n==null?{walk:true}:{n:neg?-n:n}}
+function fxPos([k,ty,v]){if(ty==='subtract')return false;const s=String(v).trim();if(k==='vs')return num(s)<0;if(k.startsWith('mode.'))return num(s)>0;if(k==='speedMult')return ty!=='override'&&Number(s)>=1;return!s.startsWith('-')}
+const fxSelfOk=e=>!(e.st||[]).some(x=>BAD_ST.has(x))&&(e.ch.length?e.ch.every(fxPos):(e.st||[]).includes('invisible'));
+function vstr(v,D,mod){const x=fxVal(v,D,mod);if(x.d)return(x.neg?'−':'+')+x.d+(x.t?' '+(DMG[x.t]||x.t):'');if(x.walk)return'= ta vitesse';if(/@mod/.test(String(v))&&mod==null)return'+ mod. d\'incantation';return sg(x.n||0)}
+function fxText(ch,st,D,mod){
+  const out=[],byK={};for(const c of ch||[])(byK[c[0]]=byK[c[0]]||[]).push(c);
+  const val=c=>c[1]==='subtract'?vstr('-'+String(c[2]).replace(/^[+-]/,''),D,mod):vstr(c[2],D,mod);
+  const grp=(pre,lbl)=>{const ks=['mw','rw','ms','rs'].filter(k=>byK[pre+'.'+k]);if(!ks.length)return;const v=k=>byK[pre+'.'+k][0];
+    if(ks.length===4&&ks.every(k=>val(v(k))===val(v('mw'))))out.push(lbl+' '+val(v('mw')));
+    else{const w=ks.filter(k=>k[1]==='w'),s=ks.filter(k=>k[1]==='s');if(w.length)out.push(lbl+' avec arme '+val(v(w[0])));if(s.length)out.push(lbl+' de sort '+val(v(s[0])))}};
+  if(byK.ac)out.push('CA '+byK.ac.map(val).join(' '));
+  if(byK.acMin)out.push('CA d\'au moins '+byK.acMin[0][2]);
+  if(byK.acBase)out.push('CA de base '+byK.acBase[0][2]+' + Dex sans armure');
+  grp('atk','attaques');grp('dmg','dégâts');
+  if(byK.wpn)out.push('arme magique '+sg(num(byK.wpn[0][2])));
+  if(byK.wpnAtk)out.push('attaques avec ton arme '+val(byK.wpnAtk[0]));
+  if(byK.save)out.push('sauvegardes '+val(byK.save[0]));
+  if(byK.check)out.push('tests '+val(byK.check[0]));
+  for(const k of Object.keys(byK)){let mm=k.match(/^(save|check)\.(\w+)$/);
+    if(mm)out.push((mm[1]==='save'?'sauvegardes de ':'tests de ')+ABN[mm[2]]+' '+val(byK[k][0]));
+    else if((mm=k.match(/^skill\.(\w+)$/)))out.push((SKILLS[mm[1]]?SKILLS[mm[1]][0]:mm[1])+' '+val(byK[k][0]))}
+  const modes={};for(const k of Object.keys(byK)){const mm=k.match(/^mode\.(save|check)\.(\w+)$/);if(mm){const a=num(byK[k][0][2])>0?'avantage':'désavantage';(modes[a+'|'+mm[1]]=modes[a+'|'+mm[1]]||[]).push(ABS[mm[2]]||mm[2])}}
+  for(const [kk,abs] of Object.entries(modes)){const [a,t]=kk.split('|');out.push(a+(t==='save'?' aux sauvegardes de ':' aux tests de ')+(abs.length===6?'toutes les caractéristiques':abs.join(', ')))}
+  if(byK['mode.atk'])out.push((num(byK['mode.atk'][0][2])>0?'avantage':'désavantage')+' à tes attaques');
+  if(byK['mode.death'])out.push('avantage aux jets contre la mort');
+  if(byK.vs)out.push((num(byK.vs[0][2])<0?'désavantage':'avantage')+' aux attaques contre toi');
+  if(byK.hpMax)out.push('PV maximum '+val(byK.hpMax[0]));
+  if(byK.init)out.push('initiative '+val(byK.init[0]));
+  for(const c of byK.speed||[]){const n=Math.abs(fxNum(c[2],D,mod)||0);out.push('vitesse '+(c[1]==='subtract'||String(c[2]).startsWith('-')?'−':'+')+m(n))}
+  if(byK.speedMult){const c=byK.speedMult[0];out.push(c[1]==='override'&&Number(c[2])===0?'vitesse 0':Number(c[2])>=1?'vitesse ×'+c[2]:'vitesse divisée par '+Math.round(1/Number(c[2])))}
+  for(const [k,l] of [['move.fly','vol'],['move.climb','escalade'],['move.swim','nage']])if(byK[k]){const x=fxVal(byK[k][0][2],D,mod);out.push(l+(x.walk?' égale à ta vitesse':' '+m(x.n)))}
+  if(byK['sense.darkvision'])out.push('vision dans le noir '+m(byK['sense.darkvision'][0][2]));
+  if(byK['sense.truesight'])out.push('vision véritable '+m(byK['sense.truesight'][0][2]));
+  for(const [k,l] of [['dr','résistance'],['di','immunité']])if(byK[k]){const ts=byK[k].map(c=>c[2]);out.push(ts.length>=11?l+' à tous les dégâts':l+' : '+ts.map(t=>DMG[t]||t).join(', '))}
+  if(byK.ci)out.push('immunité à l\'état '+byK.ci.map(c=>ST_FR[c[2]]||c[2]).join(', '));
+  if(byK.crit)out.push('critique sur '+byK.crit[0][2]+'–20');
+  if(byK.tempTurn)out.push((mod!=null&&D?Math.max(0,fxNum(byK.tempTurn[0][2],D,mod))+' ':'')+'PV temporaires au début de chacun de tes tours');
+  for(const x of st||[])if(ST_FR[x])out.push('état '+ST_FR[x]);
+  return out.join(' ; ');
+}
+/* ce que fait un sort quand on le lance : variantes applicables à soi, effets pour le lanceur, durée */
+function fxPlan(s,lv){
+  const X=FX_EXTRA[s.en]||{};
+  let vars=(s.eff||[]).filter(fxSelfOk).map(e=>({n:e.n,ch:e.ch,st:e.st||[]}));
+  if(X.ch)vars=[{n:vars[0]?vars[0].n:s.en,ch:X.ch,st:[]}];
+  const byLvl=vars.filter(v=>/Level \d/.test(v.n));
+  if(byLvl.length)vars=[byLvl.find(v=>num(v.n.match(/Level (\d)/)[1])===lv)||byLvl[0]];
+  if(s.en==='Magic Weapon'&&vars.length===3)vars=[vars[lv>=6?2:lv>=4?1:0]];
+  if(!vars.length&&X.note&&!X.cc)vars=[{n:s.en,ch:[],st:[]}];
+  let left=durOfSpell(s);if(left===0){const e=(s.eff||[]).find(e=>e.d);left=e?e.d:0}
+  return{vars,cc:X.cc||[],note:X.note||'',other:!!X.other,left,track:left!==0||vars.length>0||!!X.cc}
+}
+/* agrège les aptitudes passives, les effets actifs et les états */
+function fxAggregate(c,D,fl){
+  const E={ac:[],acMin:null,acBase:null,hpMax:[],init:[],speed:[],spdMul:[],spd0:[],save:{all:[]},check:{all:[]},skill:{},atk:{mw:[],rw:[],ms:[],rs:[]},dmg:{mw:[],rw:[],ms:[],rs:[]},
+    adv:{atk:{a:[],d:[]},init:{a:[],d:[]},death:{a:[],d:[]},save:{},check:{}},fail:{},vs:{a:[],d:[]},dr:{},di:{},ci:{},wpn:null,wpnAtk:[],crit:20,move:{},sense:{},temp:null,inc:false,conds:[],imm:[]};
+  AB.forEach(([k])=>{E.save[k]=[];E.check[k]=[];E.adv.save[k]={a:[],d:[]};E.adv.check[k]={a:[],d:[]}});
+  const srcs=[],SKIP=new Set(['phbpdnProtection','phbfstDefense000','phbfstArchery000']);
+  for(const f of fl){if(f.custom||SKIP.has(f.id))continue;const t=thing(f.id);for(const e of (t&&t.eff)||[])if(e.tr&&!e.dis&&!e.lk&&e.ch.length)srcs.push({src:t.name,ch:e.ch,st:[]})}
+  for(const x of c.fx||[]){const ch=[...(x.self?x.ch||[]:[]),...(x.cc||[])];if(ch.length||(x.self&&(x.st||[]).length))srcs.push({src:x.name,ch,st:x.self?x.st||[]:[],mod:x.mod})}
+  for(const s of srcs)for(const [k,,v] of s.ch)if(k==='ci')E.ci[v]=s.src;
+  const conds=new Map();(c.cond||[]).forEach(x=>conds.set(x,'manuel'));
+  for(const s of srcs)for(const x of s.st)if(ST_FR[x]&&!conds.has(ST_FR[x]))conds.set(ST_FR[x],s.src);
+  for(const [fr] of [...conds]){const en=Object.keys(ST_FR).find(k=>ST_FR[k]===fr);if(en&&E.ci[en]){E.imm.push(fr+' ('+E.ci[en]+')');conds.delete(fr)}}
+  E.conds=[...conds].map(([n,src])=>({n,src}));
+  for(const s of srcs)for(const [k,ty,v] of s.ch){
+    const val=fxVal(v,D,s.mod),src=s.src,sub=ty==='subtract';
+    const ent=val.d?{d:val.d,neg:val.neg!==sub,t:val.t,src}:{n:(sub?-1:1)*(val.n||0),src};
+    let mm;
+    if(k==='ac')E.ac.push(ent);
+    else if(k==='acMin'){if(!E.acMin||val.n>E.acMin.n)E.acMin={n:val.n,src}}
+    else if(k==='acBase')E.acBase={n:val.n,src};
+    else if(k==='hpMax')E.hpMax.push(ent);
+    else if(k==='init')E.init.push(ent);
+    else if(k==='speed')E.speed.push(ent);
+    else if(k==='speedMult'){if(ty==='override'&&Number(v)===0)E.spd0.push(src);else E.spdMul.push({n:Number(v),src})}
+    else if(k==='save'||k==='check')E[k].all.push(ent);
+    else if((mm=k.match(/^(save|check)\.(\w+)$/))){if(E[mm[1]][mm[2]])E[mm[1]][mm[2]].push(ent)}
+    else if((mm=k.match(/^skill\.(\w+)$/)))(E.skill[mm[1]]=E.skill[mm[1]]||[]).push(ent);
+    else if((mm=k.match(/^(atk|dmg)\.(mw|rw|ms|rs)$/)))E[mm[1]][mm[2]].push(ent);
+    else if((mm=k.match(/^mode\.(save|check)\.(\w+)$/))){const o=E.adv[mm[1]][mm[2]];if(o)(num(v)>0?o.a:o.d).push(src)}
+    else if(k==='mode.atk')(num(v)>0?E.adv.atk.a:E.adv.atk.d).push(src);
+    else if(k==='mode.death')(num(v)>0?E.adv.death.a:E.adv.death.d).push(src);
+    else if(k==='vs')(num(v)>0?E.vs.a:E.vs.d).push(src);
+    else if(k==='dr'||k==='di')E[k][v]=src;
+    else if(k==='wpn'){if(!E.wpn||val.n>E.wpn.n)E.wpn={n:val.n,src}}
+    else if(k==='wpnAtk')E.wpnAtk.push(ent);
+    else if(k==='crit')E.crit=Math.min(E.crit,val.n||20);
+    else if((mm=k.match(/^move\.(\w+)$/)))E.move[mm[1]]=val.walk?'walk':Math.max(num(E.move[mm[1]]),val.n||0);
+    else if((mm=k.match(/^sense\.(\w+)$/)))E.sense[mm[1]]=Math.max(num(E.sense[mm[1]]),val.n||0);
+    else if(k==='tempTurn'){if(!E.temp||val.n>E.temp.n)E.temp={n:val.n,src}}
+  }
+  for(const {n} of E.conds){const fx=COND_FX[n];if(!fx)continue;
+    if(fx.atk)(fx.atk>0?E.adv.atk.a:E.adv.atk.d).push(n);
+    if(fx.check)AB.forEach(([k])=>E.adv.check[k].d.push(n));
+    if(fx.vs)(fx.vs>0?E.vs.a:E.vs.d).push(n);
+    if(fx.spd0)E.spd0.push(n);
+    if(fx.inc)E.inc=true;
+    if(fx.fail)fx.fail.forEach(k=>(E.fail[k]=E.fail[k]||[]).push(n));
+    if(fx.sdis)fx.sdis.forEach(k=>E.adv.save[k].d.push(n));
+    if(fx.iadv)E.adv.init.a.push(n);if(fx.idis)E.adv.init.d.push(n);
+    if(fx.res)E.dr.all=n;
+  }
+  return E;
+}
+/* détail d'un jet d20 : bonus fixe, dés en plus, avantage/désavantage, échec automatique */
+function rollInfo(D,spec){
+  const E=D.E,[k,x]=String(spec).split(':'),r={flat:0,dice:[],a:[],d:[],fail:null,crit:20,fx:false};
+  const take=arr=>{for(const e of arr||[]){r.fx=true;if(e.d)r.dice.push(e);else r.flat+=e.n}};
+  const mode=o=>{if(o&&(o.a.length||o.d.length)){r.fx=true;r.a.push(...o.a);r.d.push(...o.d)}};
+  if(k==='save'){r.flat=D.M[x]+(D.saves.includes(x)?D.pb:0)+D.aura;take(E.save.all);take(E.save[x]);mode(E.adv.save[x]);if(E.fail[x]){r.fail=E.fail[x];r.fx=true}}
+  else if(k==='check'){r.flat=D.M[x];take(E.check.all);take(E.check[x]);mode(E.adv.check[x])}
+  else if(k==='skill'){const ab=SKILLS[x][1];r.flat=D.M[ab]+(D.prof[x]?D.pb:0);take(E.check.all);take(E.check[ab]);take(E.skill[x]);mode(E.adv.check[ab])}
+  else if(k==='init'){r.flat=D.init;if(E.init.length)r.fx=true;take(E.check.all);take(E.check.dex);mode(E.adv.check.dex);mode(E.adv.init)}
+  else if(k==='atk'){const a=D.attacks[num(x)];if(a){r.flat=a.bonus;r.dice=[...a.dice];r.fx=a.fx}mode(E.adv.atk);r.crit=E.crit}
+  else if(k==='spell'){r.flat=D.spells?D.spells.atk:0;take(E.atk.ms);mode(E.adv.atk);r.crit=E.crit}
+  else if(k==='death'){mode(E.adv.death)}
+  return r;
+}
+const modeOf=r=>r.a.length&&!r.d.length?'a':r.d.length&&!r.a.length?'d':'';
+function rvh(r){if(r.fail)return`<span class="fail" title="Échec automatique : ${esc(r.fail.join(', '))}">échec</span>`;const dice=r.dice.map(e=>(e.neg?'−':'+')+e.d).join('');const md=modeOf(r);
+  return sg(r.flat)+(dice?`<small class="xd">${dice}</small>`:'')+(md?`<small class="md ${md}" title="${md==='a'?'Avantage':'Désavantage'} : ${esc((md==='a'?r.a:r.d).join(', '))}">${md==='a'?'av.':'dés.'}</small>`:'')}
+const rvTxt=r=>r.fail?'échec automatique':sg(r.flat)+r.dice.map(e=>(e.neg?' − ':' + ')+e.d).join('')+(modeOf(r)==='a'?', avantage':modeOf(r)==='d'?', désavantage':'');
+function descFx(x,D){const a=fxText(x.ch,x.st,D,x.mod),b=(x.cc||[]).length?fxText(x.cc,[],D,x.mod):'';
+  let t=x.self?a:(a?'Sur une autre créature : '+a:(x.rs?'Effet décrit dans le sort':'Effet sur tes cibles'));
+  if(b)t+=(t?' ; pour toi : ':'')+b;return t||'Pas de modification chiffrée.'}
+function endFx(c,pred){const gone=(c.fx||[]).filter(pred);if(!gone.length)return[];c.fx=c.fx.filter(x=>!pred(x));const mx=derive(c).hpMax;if(c.hp.cur>mx)c.hp.cur=mx;return gone.map(x=>x.name)}
+function advance(c,sec,long){const gone=[];c.fx=(c.fx||[]).filter(x=>{if(x.left==null){if(long){gone.push(x.name);return false}return true}x.left-=sec;if(x.left<=0){gone.push(x.name);return false}return true});const mx=derive(c).hpMax;if(c.hp.cur>mx)c.hp.cur=mx;return gone}
+function fxStart(c,x){if(!x.self)return;const add=(x.ch||[]).filter(k=>k[0]==='hpMax').reduce((a,k)=>a+num(k[2]),0);if(add>0)c.hp.cur+=add;const D=derive(c);if(D.E.temp&&D.E.temp.n>c.hp.temp)c.hp.temp=D.E.temp.n}
+function hpSync(c){if(c.hp.cur<=0){if(!c.cond.includes('Inconscient')){c.cond.push('Inconscient');c.autoUnc=true}if((c.fx||[]).some(x=>x.conc))return endFx(c,x=>x.conc)}else if(c.autoUnc){c.cond=c.cond.filter(x=>x!=='Inconscient');c.autoUnc=false}return[]}
+
+/* ---------- moteur de règles ---------- */
+function blankChar(){return{v:2,id:uid(),name:'',cls:null,level:1,sub:null,customSub:{name:'',feats:[],spells:[]},bg:null,customBg:{name:'',abilities:[],skills:['',''],feat:'',tool:''},species:null,size:'',spChoices:{},abMethod:'standard',std:{},base:{str:10,dex:10,con:10,int:10,wis:10,cha:10},bonusMode:'21',bgBonus:{},asi:{},skills:[],choices:{},cantripPicks:{},cantrips:[],prepared:[],equipClass:null,equipBg:null,align:'',looks:'',story:'',
+  xp:0,hpGains:[],hpAdjust:0,hp:{cur:0,temp:0},hdSpent:0,death:{s:0,f:0},exh:0,cond:[],insp:false,slotsUsed:[0,0,0,0,0,0,0,0,0],uses:{},inventory:[],coins:{pc:0,pa:0,pe:0,po:0,pp:0},customFeats:[],notes:'',fx:[],fxLib:[]}}
+function bgOf(c){if(c.bg==='custom'){const b=c.customBg;return{id:'custom',name:b.name||'Historique perso',abilities:b.abilities||[],skills:(b.skills||[]).filter(Boolean),feat:b.feat,tool:b.tool,custom:true,equip:[],wealth:50}}return BGS[c.bg]}
+function baseScores(c){
+  if(c.abMethod==='standard'){const o={};AB.forEach(([k])=>o[k]=num(c.std[k])||8);return o}
+  return Object.fromEntries(AB.map(([k])=>[k,num(c.base[k])||8]));
+}
+function classChoices(c,L){
+  const C=CL[c.cls];if(!C)return[];const out=[];
+  const fl=C.features.filter(f=>f.lvl<=L).map(f=>f.id);
+  if(c.sub&&c.sub!=='custom'&&SUBS[c.sub])SUBS[c.sub].features.filter(f=>f.lvl<=L).forEach(f=>fl.push(f.id));
+  for(const fid of fl){const f=F[fid];for(const ch of (f&&f.choices)||[]){if(ch.lvl>L)continue;
+    let pool=[...ch.pool];if(ch.sub==='fightingStyle')pool=Object.keys(FT).filter(k=>FT[k].cat==='fightingStyle').concat(pool);
+    pool=pool.filter(p=>thing(p));if(!pool.length)continue;
+    out.push({key:fid+'@'+ch.lvl,fid,n:ch.n,pool,lvl:ch.lvl});}}
+  return out;
+}
+function derive(c){
+  const C=CL[c.cls], L=clamp(num(c.level),1,20), pb=2+Math.floor((L-1)/4);
+  const base=baseScores(c), ab={...base};
+  const BG0=bgOf(c), bgB=c.bonusMode==='111'?Object.fromEntries(((BG0&&BG0.abilities)||[]).map(k=>[k,1])):(c.bgBonus||{});
+  for(const [k,v] of Object.entries(bgB))ab[k]+=num(v);
+  for(const [lv,inc] of Object.entries(c.asi||{}))if(num(lv)<=L)for(const [k,v] of Object.entries(inc))ab[k]+=num(v);
+  for(const [k] of AB)ab[k]=Math.min(20,ab[k]);
+  const M=Object.fromEntries(AB.map(([k])=>[k,mod(ab[k])]));
+  const D={c,C,L,pb,ab,base,M,BG:BG0,bgB,SP:SPC[c.species]};
+  // compétences
+  const prof={};
+  (D.BG?D.BG.skills:[]).forEach(s=>{if(s)prof[s]='historique'});
+  (c.skills||[]).forEach(s=>{prof[s]=prof[s]||'classe'});
+  if(D.SP)for(const ch of D.SP.choices)if(ch.type==='skill')(c.spChoices[ch.from]||[]).forEach(s=>{prof[s]=prof[s]||'espèce'});
+  D.prof=prof;
+  // aptitudes
+  const fl=[];
+  if(C){C.features.filter(f=>f.lvl<=L).forEach(f=>fl.push({id:f.id,lvl:f.lvl,src:'Classe'}));
+    if(c.sub==='custom'){(c.customSub.feats||[]).filter(f=>num(f.lvl)<=L).forEach(f=>fl.push({custom:true,name:f.name,text:f.text,lvl:num(f.lvl),src:'Sous-classe'}))}
+    else if(c.sub&&SUBS[c.sub])SUBS[c.sub].features.filter(f=>f.lvl<=L).forEach(f=>fl.push({id:f.id,lvl:f.lvl,src:'Sous-classe'}));
+    for(const ch of classChoices(c,L))(c.choices[ch.key]||[]).forEach(id=>fl.push({id,lvl:ch.lvl,src:'Option de '+nameOf(ch.fid)}));}
+  if(D.SP){D.SP.traits.forEach(id=>fl.push({id,src:'Espèce'}));
+    for(const ch of D.SP.choices)if(ch.type==='item')(c.spChoices[ch.from]||[]).forEach(id=>{if(id!=='@perso')fl.push({id,src:nameOf(ch.from)})});}
+  if(D.BG&&D.BG.feat)fl.push({id:D.BG.feat,src:'Don d\'origine ('+D.BG.name+')'});
+  (c.customFeats||[]).forEach((f,i)=>fl.push({custom:true,ci:i,name:f.name,text:f.text,lvl:num(f.lvl)||0,src:'Perso'}));
+  D.features=fl;
+  const has=id=>fl.some(f=>f.id===id);
+  const E=fxAggregate(c,D,fl);D.E=E;
+  // ressources
+  const res=[];
+  for(const f of fl){if(f.custom)continue;const t=thing(f.id);if(!t||!t.uses)continue;if(t.uses.max==='20')continue;
+    const rec=t.uses.rec.filter(r=>['lr','sr'].includes(r.p)||String(r.p).startsWith('@'));if(!rec.length)continue;
+    const max=evalF(t.uses.max,D);if(max<=0)continue;res.push({key:'u:'+f.id,id:f.id,name:t.name,max,rec,pool:max>10})}
+  // sorts
+  D.spells=null;
+  if(C&&C.caster){
+    const prog=C.caster.prog;let slots=[],pact=null;
+    if(prog==='full')slots=FULL[L-1];else if(prog==='half')slots=FULL[Math.ceil(L/2)-1];
+    else if(prog==='pact'){const n=L<2?1:L<11?2:L<17?3:4, lv=L<3?1:L<5?2:L<7?3:L<9?4:5;pact={n,lv}}
+    const maxLvl=pact?pact.lv:slots.length, abk=C.caster.ab;
+    D.spells={ab:abk,dc:8+pb+M[abk],atk:pb+M[abk],slots,pact,maxLvl,maxPrep:scaleAt(C.scales['max-prepared'],L),nCantrips:scaleAt(C.scales['cantrips-known'],L)};
+  }
+  const always=[];
+  for(const f of fl){if(f.custom)continue;const t=thing(f.id);for(const g of (t&&t.grants)||[]){if(g.lvl>L)continue;for(const s of g.spells){if(!SP[s])continue;
+    always.push({id:s,from:t.name});if(g.free){const max=evalF(g.free,D);if(max>0)res.push({key:'s:'+s,id:s,spell:true,name:SP[s].name+' (gratuit)',max,rec:[{p:'lr',t:'recoverAll'}],pool:false})}}}}
+  if(c.sub==='custom')(c.customSub.spells||[]).filter(s=>num(s.lvl)<=L&&SP[s.id]).forEach(s=>always.push({id:s.id,from:c.customSub.name||'Sous-classe perso'}));
+  for(const [k,arr] of Object.entries(c.cantripPicks||{}))if(has(k))arr.forEach(s=>SP[s]&&always.push({id:s,from:nameOf(k)}));
+  D.always=always;D.res=res;
+  // PV
+  const hd=C?C.hd:8;
+  const gains=(c.hpGains||[]).slice(0,L-1);while(gains.length<L-1)gains.push(hd/2+1);
+  const dwarf=has('phbsptDwarvenTou')?L:0;
+  D.hpFx=E.hpMax.reduce((a,e)=>a+(e.n||0),0);
+  D.hpMax=Math.max(1,hd+gains.reduce((a,b)=>a+b,0)+L*M.con+dwarf+num(c.hpAdjust)+D.hpFx);
+  D.hd=hd;
+  // CA et attaques
+  let armor=null,shield=false;
+  for(const it of c.inventory||[]){const d=IT[it.id];if(!d||!it.eq)continue;if(d.k==='armor'){if(d.cat==='shield')shield=true;else armor=d}}
+  let ac;
+  if(armor){const cap=armor.dex===0?0:(armor.dex==null?99:armor.dex);ac=armor.ac+Math.min(M.dex,cap)}
+  else if(c.cls==='barbarian')ac=10+M.dex+M.con;
+  else if(c.cls==='monk'&&!shield)ac=10+M.dex+M.wis;
+  else ac=10+M.dex;
+  const acParts=[];
+  if(!armor&&E.acBase){const alt=E.acBase.n+M.dex;if(alt>ac){ac=alt;acParts.push(`${E.acBase.src} : ${E.acBase.n} + Dextérité`)}}
+  if(shield)ac+=2;
+  if(armor&&has('phbfstDefense000'))ac+=1;
+  for(const e of E.ac){ac+=e.n||0;acParts.push(`${e.src} ${sg(e.n||0)}`)}
+  if(E.acMin&&ac<E.acMin.n){ac=E.acMin.n;acParts.push(`${E.acMin.src} : au moins ${E.acMin.n}`)}
+  D.ac=ac;D.acParts=acParts;D.armor=armor;D.shield=shield;
+  D.init=M.dex+(has('phbftAlert000000')?pb:0)+E.init.reduce((a,e)=>a+(e.n||0),0);
+  let spd=D.SP?D.SP.speed:30;if(has('phbsptWoodElfLin'))spd=35;
+  spd+=E.speed.reduce((a,e)=>a+(e.n||0),0)-5*num(c.exh);for(const x of E.spdMul)spd*=x.n;spd=Math.max(0,Math.floor(spd/5)*5);if(E.spd0.length)spd=0;
+  D.speedFt=spd;D.speed=m(spd);D.speedFx=!!(E.speed.length||E.spdMul.length||E.spd0.length||num(c.exh));
+  D.speedWhy=[...E.speed.map(e=>`${e.src} ${e.n<0?'−':'+'}${m(Math.abs(e.n))}`),...E.spdMul.map(x=>`${x.src} ×${x.n}`),...(num(c.exh)?[`épuisement −${m(5*num(c.exh))}`]:[]),...E.spd0.map(x=>`${x} : vitesse 0`)];
+  const atk=[];
+  for(const it of c.inventory||[]){const d=IT[it.id];if(!d||d.k!=='weapon'||!it.eq)continue;
+    const ranged=/R$/.test(d.cat||''), fin=(d.props||[]).includes('fin');
+    const abk=ranged?'dex':(fin&&M.dex>M.str?'dex':'str');
+    const pr=C&&((C.weapons.includes('sim')&&/^simple/.test(d.cat))||(C.weapons.includes('mar')&&/^martial/.test(d.cat)));
+    let bonus=M[abk]+(pr?pb:0);if(ranged&&has('phbfstArchery000'))bonus+=2;
+    const kind=ranged?'rw':'mw',dice=[];let fx=false;
+    if(E.wpn){bonus+=E.wpn.n;fx=true}
+    if(kind==='mw')for(const e of E.wpnAtk){bonus+=e.n||0;fx=true}
+    for(const e of E.atk[kind]){fx=true;if(e.d)dice.push(e);else bonus+=e.n}
+    const df=M[abk]+(E.wpn?E.wpn.n:0),extra=E.dmg[kind].slice();
+    atk.push({name:d.name+(E.wpn?' '+sg(E.wpn.n):''),bonus,dice,fx,extra,dmg:d.dmg?(d.dmg+(df?sg(df):'')):'1'+sg(df),type:DMG[d.dt]||d.dt||''})}
+  D.attacks=atk;
+  D.saves=C?C.saves:[];
+  D.aura=has('phbpdnProtection')&&!E.inc?Math.max(1,M.cha):0;
+  return D;
+}
+
+/* ---------- validation de l'assistant ---------- */
+function spellOk(c,D){
+  if(!D.spells)return'';
+  const alw=new Set(D.always.map(a=>a.id)), cant=(c.cantrips||[]).length, prep=(c.prepared||[]).filter(id=>SP[id]&&!alw.has(id)&&SP[id].lvl>=1&&SP[id].lvl<=D.spells.maxLvl).length;
+  if(D.spells.nCantrips&&cant!==D.spells.nCantrips)return`Choisis ${D.spells.nCantrips} sort${D.spells.nCantrips>1?'s':''} mineur${D.spells.nCantrips>1?'s':''} (${cant} pour l'instant).`;
+  if(prep!==D.spells.maxPrep)return`Prépare ${D.spells.maxPrep} sorts (${prep} pour l'instant).`;
+  return'';
+}
+function bonusOk(c,D){
+  const b=D.BG;if(!b)return'Choisis d\'abord un historique.';
+  const ks=Object.keys(c.bgBonus||{});
+  if(c.bonusMode==='111')return b.abilities.length===3?'':'Ton historique doit indiquer 3 caractéristiques.';
+  const two=ks.find(k=>c.bgBonus[k]===2), one=ks.find(k=>c.bgBonus[k]===1);
+  return two&&one&&two!==one?'':'Répartis le bonus de ton historique : +2 et +1.';
+}
+const STEPS=[
+  {id:'classe',t:'Classe',show:()=>true,why:c=>c.cls?'':'Choisis une classe.'},
+  {id:'sous',t:'Sous-classe',show:c=>c.cls&&num(c.level)>=(CL[c.cls].subLvl||3),why:c=>!c.sub?'Choisis une sous-classe.':(c.sub==='custom'&&!(c.customSub.name||'').trim()?'Donne un nom à ta sous-classe.':'')},
+  {id:'hist',t:'Historique',show:()=>true,why:c=>{if(!c.bg)return'Choisis un historique.';if(c.bg==='custom'){const b=c.customBg;if(!(b.name||'').trim())return'Donne un nom à ton historique.';if((b.abilities||[]).length!==3)return'Coche 3 caractéristiques.';if((b.skills||[]).filter(Boolean).length!==2||b.skills[0]===b.skills[1])return'Choisis 2 compétences différentes.';if(!b.feat)return'Choisis le don d\'origine.'}return''}},
+  {id:'espece',t:'Espèce',show:()=>true,why:c=>{if(!c.species)return'Choisis une espèce.';for(const ch of SPC[c.species].choices){const v=c.spChoices[ch.from]||[];if(v.length!==ch.n)return'Fais le choix : '+nameOf(ch.from)+'.'}return''}},
+  {id:'carac',t:'Caractéristiques',show:()=>true,why:c=>{const D=derive(c);
+    if(c.abMethod==='standard'&&AB.some(([k])=>!c.std[k]))return'Attribue les 6 valeurs du tableau standard.';
+    if(c.abMethod==='point'){const sp=AB.reduce((t,[k])=>t+(PCOST[num(c.base[k])]??99),0);if(sp>27)return`Tu dépasses les 27 points (${sp}).`}
+    const bo=bonusOk(c,D);if(bo)return bo;
+    for(const lv of asiLevels(c)){const a=c.asi[lv]||{};const tot=Object.values(a).reduce((x,y)=>x+num(y),0);if(tot!==2)return`Niveau ${lv} : répartis ton amélioration (+2).`}
+    return''}},
+  {id:'comp',t:'Compétences',show:()=>true,why:c=>{const C=CL[c.cls];const n=C.skills.n;const v=(c.skills||[]).length;return v===n?'':`Choisis ${n} compétence${n>1?'s':''} de classe (${v} pour l'instant).`}},
+  {id:'options',t:'Options de classe',show:c=>c.cls&&classChoices(c,num(c.level)).length>0,why:c=>{for(const ch of classChoices(c,num(c.level))){const v=c.choices[ch.key]||[];if(v.length!==ch.n)return'Fais le choix : '+nameOf(ch.fid)+'.';for(const o of v)if(cantripNeed(o)&&(c.cantripPicks[o]||[]).length!==2)return'Choisis les 2 sorts mineurs de '+nameOf(o)+'.'}return''}},
+  {id:'equip',t:'Équipement',show:()=>!(W&&W.edit),why:c=>c.equipClass==null?'Choisis l\'équipement de classe.':(c.equipBg==null?'Choisis l\'équipement d\'historique.':'')},
+  {id:'sorts',t:'Sorts',show:c=>c.cls&&!!CL[c.cls].caster,why:c=>spellOk(c,derive(c))},
+  {id:'fin',t:'Finaliser',show:()=>true,why:c=>(c.name||'').trim()?'':'Donne un nom à ton personnage.'}
+];
+const cantripNeed=o=>o==='phbfstBlessedWar'||o==='phbfstDruidicWar';
+const cantripList=o=>o==='phbfstBlessedWar'?'cleric':'druid';
+function asiLevels(c){const C=CL[c.cls];return C?C.asi.filter(l=>l<=num(c.level)&&l!==19).sort((a,b)=>a-b):[]}
+const visSteps=c=>STEPS.filter(s=>s.show(c));
+
+/* ---------- rendu : liste ---------- */
+function vList(){
+  const cards=store.chars.map(c=>{const D=derive(c);return`<div class="char"><h2>${esc(c.name||'Sans nom')}</h2><div class="sub">${esc(D.C?D.C.name:'?')} ${D.L}${c.sub?' · '+esc(subName(c)):''}</div><div class="soft">${esc(D.SP?D.SP.name:'')} · ${esc(D.BG?D.BG.name:'')}${c.sample?' · <span class="tag">exemple</span>':''}</div><div class="row-btns"><button class="btn blue" data-act="open" data-id="${c.id}">Ouvrir la fiche</button><button class="btn sm" data-act="del" data-id="${c.id}">Supprimer</button></div></div>`}).join('');
+  return`<h1>Mes personnages</h1><p class="lead">Crée un personnage pas à pas : chaque choix (classe, historique, espèce…) limite les options suivantes aux seules possibles. La fiche de jeu se remplit ensuite toute seule à partir des règles.</p>
+  <div class="chars">${cards}<div class="char new"><h2 style="color:var(--ink);font-family:'Barlow Condensed'">Nouveau personnage</h2><p class="soft" style="margin:0">Assistant guidé, du choix de la classe jusqu'aux sorts.</p><button class="btn green" data-act="new">Créer un personnage</button></div></div>
+  <div class="ctl"><button class="btn blue" data-act="aidedd">Importer depuis aide-dd (XML)</button><button class="btn" data-act="menu">Exporter ou importer</button><input type="file" id="xmlFile" accept=".xml,text/xml,application/xml" hidden></div>
+  <p class="note">Tu as déjà ta fiche sur le créateur d'aide-dd ? Exporte-la en XML, importe-la ici : l'assistant te fait compléter ce qui manque, tu la mets à jour, puis « Imprimer ma fiche » remplit ta fiche officielle.</p>
+  <p class="note">Ton paladin du Serment de vengeance, historique artisan : ce serment et cet historique ne sont pas dans le SRD gratuit. Crée-le quand même avec l'assistant en choisissant « Mon propre serment » et « Mon propre historique », puis recopie ce que dit ton manuel : ça reste sur ton appareil.</p>`;
+}
+const subName=c=>c.sub==='custom'?(c.customSub.name||'Sous-classe perso'):(SUBS[c.sub]?SUBS[c.sub].name:'');
+
+/* ---------- rendu : assistant ---------- */
+function vWizard(){
+  const c=W.c, steps=visSteps(c);
+  if(W.i>=steps.length)W.i=steps.length-1;
+  const st=steps[W.i];
+  let firstBad=steps.findIndex(s=>s.why(c));if(firstBad<0)firstBad=steps.length;
+  const chips=steps.map((s,i)=>`<button class="st${i===W.i?' cur':(i<firstBad||(W.edit&&!s.why(c))?' done':'')}" data-act="goto" data-i="${i}" ${i<=firstBad||W.edit?'':'disabled'}><b>${i+1}</b>${s.t}</button>`).join('');
+  const body={classe:wClass,sous:wSub,hist:wBg,espece:wSpecies,carac:wAbil,comp:wSkills,options:wOptions,equip:wEquip,sorts:wSpells,fin:wFinal}[st.id](c);
+  const why=st.why(c), allOk=steps.every(s=>!s.why(c)), last=W.i===steps.length-1;
+  return`<h1>${W.edit?'Modifier '+esc(c.name||'le personnage'):'Nouveau personnage'}</h1>
+  <nav class="steps" aria-label="Étapes">${chips}</nav>
+  <section class="wz">${body}</section>
+  <div class="nav"><button class="btn" data-act="${W.i?'prev':'wcancel'}">${W.i?'Précédent':'Annuler'}</button><span class="msg${why?' bad':''}" id="navmsg">${why?esc(why):(last?'Tout est prêt.':'Étape complète.')}</span>
+  ${W.edit?`<button class="btn green" data-act="wsave" ${allOk?'':'disabled'}>Enregistrer</button>`:''}
+  ${last?(W.edit?'':`<button class="btn green" data-act="wfinish" ${allOk?'':'disabled'}>Créer la fiche</button>`):`<button class="btn blue" data-act="next" id="nextBtn" ${why?'disabled':''}>Suivant</button>`}</div>`;
+}
+const flist=(items)=>`<ul class="flist">${items.map(x=>`<li><button class="fl" data-act="info" data-k="${esc(x.id)}"><span class="lv">${x.lvl!=null?'Niv. '+x.lvl:''}</span><span class="fn">${esc(nameOf(x.id))}</span>${thing(x.id)&&!thing(x.id).fr?'<span class="tag vo">VO</span>':''}<span class="chev">›</span></button></li>`).join('')}</ul>`;
+function wClass(c){
+  const C=c.cls&&CL[c.cls], L=num(c.level);
+  const cards=R.classes.map(k=>`<button class="opt${c.cls===k.id?' sel':''}" data-act="pick-class" data-v="${k.id}" aria-pressed="${c.cls===k.id}"><span class="on">${esc(k.name)}</span><span class="os">${esc(k.role||'')}</span><span class="oc"><span class="tag">d${k.hd}</span><span class="tag">${k.primary.map(a=>ABS[a]).join(k.primaryAll?' + ':' ou ')}</span>${k.caster?'<span class="tag">sorts</span>':''}</span></button>`).join('');
+  let det='';
+  if(C){det=`<div class="panel"><h3>${esc(C.name)} : ce que ça implique</h3><dl class="kv"><dt>Dé de vie</dt><dd>d${C.hd} par niveau</dd><dt>Caractéristique principale</dt><dd>${C.primary.map(a=>ABN[a]).join(C.primaryAll?' et ':' ou ')}</dd><dt>Jets de sauvegarde maîtrisés</dt><dd>${C.saves.map(a=>ABN[a]).join(', ')}</dd><dt>Armures</dt><dd>${C.armor.length?C.armor.map(a=>ARMOR[a]).join(', '):'aucune'}</dd><dt>Armes</dt><dd>${C.weapons.includes('mar')?'armes courantes et de guerre':C.weapons.some(w=>w.startsWith('mar:'))?'armes courantes et certaines armes de guerre':'armes courantes'}</dd><dt>Compétences</dt><dd>${C.skills.n} au choix${C.skills.pool[0]==='*'?' parmi toutes':' parmi '+C.skills.pool.map(s=>SKILLS[s][0]).join(', ')}</dd>${C.caster?`<dt>Magie</dt><dd>Sorts de ${C.name.toLowerCase()}, caractéristique : ${ABN[C.caster.ab]}</dd>`:''}<dt>Sous-classe</dt><dd>au niveau ${C.subLvl}</dd></dl>
+    <h3 style="margin-top:14px">Aptitudes jusqu'au niveau ${L}</h3>${flist(C.features.filter(f=>f.lvl<=L))}</div>`}
+  return`<h2>Quelle classe ?</h2><p class="why">La classe est ton métier d'aventurier : elle décide de tes armes, de ta magie et de tes aptitudes. C'est le premier choix, car tout le reste en dépend.</p>
+  <div class="lvlpick"><span class="ck" style="min-height:0">Niveau du personnage</span><button class="q" data-act="lvl" data-d="-1" aria-label="Niveau moins un">−</button><b>${L}</b><button class="q" data-act="lvl" data-d="1" aria-label="Niveau plus un">+</button><span class="soft">Niveau 1 pour une première partie ; sinon, celui de ta campagne.</span></div>
+  <div class="opts">${cards}</div>${det}`;
+}
+function wSub(c){
+  const C=CL[c.cls], L=num(c.level);
+  const cards=C.subclasses.map(s=>`<button class="opt${c.sub===s.id?' sel':''}" data-act="pick-sub" data-v="${s.id}"><span class="on">${esc(s.name)}</span><span class="os">Sous-classe du SRD (gratuite).</span></button>`).join('')+`<button class="opt${c.sub==='custom'?' sel':''}" data-act="pick-sub" data-v="custom"><span class="on">Mon propre ${c.cls==='paladin'?'serment':'choix'}</span><span class="os">Pour une sous-classe de ton manuel (ex. Serment de vengeance) : tu saisis ses aptitudes et ses sorts.</span><span class="oc"><span class="tag perso">contenu perso</span></span></button>`;
+  let det='';
+  if(c.sub&&c.sub!=='custom'){const S=SUBS[c.sub];det=`<div class="panel"><h3>${esc(S.name)}</h3><div class="rules">${S.desc||''}</div><h3>Aptitudes jusqu'au niveau ${L}</h3>${flist(S.features.filter(f=>f.lvl<=L))}</div>`}
+  if(c.sub==='custom'){const cs=c.customSub;
+    const spOpts=Object.entries(SP).filter(([k,s])=>s.lvl>=1&&s.lvl<=5).sort((a,b)=>a[1].lvl-b[1].lvl||a[1].name.localeCompare(b[1].name,'fr'));
+    det=`<div class="panel"><h3>Ta sous-classe</h3><label class="f"><input data-bind="customSub.name" value="${esc(cs.name)}" placeholder="Serment de vengeance" autocomplete="off"><span class="lbl">Nom</span></label>
+    <h3 style="margin-top:14px">Aptitudes</h3><p class="note">Recopie le nom, le niveau et le texte de chaque aptitude depuis ton manuel. Elles apparaîtront dans ta fiche, consultables d'un appui.</p>
+    ${(cs.feats||[]).map((f,i)=>`<div class="cf"><label class="f"><select data-bind="customSub.feats.${i}.lvl" data-type="num">${[3,5,7,9,11,13,15,17,18,20].map(l=>`<option value="${l}"${num(f.lvl)===l?' selected':''}>Niv. ${l}</option>`).join('')}</select><span class="lbl">Niveau</span></label><label class="f"><input data-bind="customSub.feats.${i}.name" value="${esc(f.name)}" placeholder="Nom de l'aptitude"><span class="lbl">Nom</span></label><button class="x" data-act="csub-del" data-i="${i}" aria-label="Supprimer">×</button><label class="f" style="grid-column:1/-1"><textarea data-bind="customSub.feats.${i}.text" placeholder="Texte de l'aptitude">${esc(f.text)}</textarea></label></div>`).join('')}
+    <button class="btn sm" data-act="csub-add">Ajouter une aptitude</button>
+    <h3 style="margin-top:14px">Sorts toujours préparés</h3><p class="note">Ajoute les sorts de ton serment avec le niveau où ils arrivent ; seuls ceux du SRD ont leur description.</p>
+    ${(cs.spells||[]).map((s,i)=>`<div class="sprow"><span class="tag">niv. ${s.lvl}</span><span class="spn" style="flex:1">${esc(SP[s.id]?SP[s.id].name:'?')}</span><button class="x" data-act="cspell-del" data-i="${i}" aria-label="Retirer">×</button></div>`).join('')}
+    <div class="additem"><select id="csLvl" aria-label="Niveau d'obtention">${[3,5,9,13,17].map(l=>`<option value="${l}">Niv. ${l}</option>`).join('')}</select><select id="csSpell" aria-label="Sort">${[1,2,3,4,5].map(l=>`<optgroup label="Sorts de niveau ${l}">${spOpts.filter(([,s])=>s.lvl===l).map(([k,s])=>`<option value="${k}">${esc(s.name)}</option>`).join('')}</optgroup>`).join('')}</select><button class="btn sm" data-act="cspell-add">Ajouter</button></div></div>`}
+  return`<h2>Quelle ${c.cls==='paladin'?'serment':'sous-classe'} ?</h2><p class="why">Au niveau ${C.subLvl}, ta classe se spécialise. Ce choix ajoute des aptitudes à certains niveaux${C.caster?' et parfois des sorts toujours préparés':''}.</p><div class="opts">${cards}</div>${det}`;
+}
+function wBg(c){
+  const cards=R.backgrounds.map(b=>`<button class="opt${c.bg===b.id?' sel':''}" data-act="pick-bg" data-v="${b.id}"><span class="on">${esc(b.name)}</span><span class="os">${esc(b.sum||'')}</span><span class="oc"><span class="tag">${b.abilities.map(a=>ABS[a]).join(' ')}</span><span class="tag">${esc(nameOf(b.feat))}</span>${b.skills.map(s=>`<span class="tag">${SKILLS[s][0]}</span>`).join('')}</span></button>`).join('')+`<button class="opt${c.bg==='custom'?' sel':''}" data-act="pick-bg" data-v="custom"><span class="on">Mon propre historique</span><span class="os">Pour un historique de ton manuel (ex. Artisan) : saisis ce qu'il donne.</span><span class="oc"><span class="tag perso">contenu perso</span></span></button>`;
+  let det='';
+  if(c.bg&&c.bg!=='custom'){const b=BGS[c.bg];det=`<div class="panel"><h3>${esc(b.name)}</h3><dl class="kv"><dt>Caractéristiques</dt><dd>${b.abilities.map(a=>ABN[a]).join(', ')} (bonus à répartir à l'étape Caractéristiques)</dd><dt>Don d'origine</dt><dd><button class="rb" style="font:600 16px Barlow;color:var(--pen);padding:0" data-act="info" data-k="${b.feat}">${esc(nameOf(b.feat))} ›</button></dd><dt>Compétences</dt><dd>${b.skills.map(s=>SKILLS[s][0]).join(', ')}</dd><dt>Outil</dt><dd>${toolName(b.tool)}</dd></dl></div>`}
+  if(c.bg==='custom'){const b=c.customBg;const origin=Object.keys(FT).filter(k=>FT[k].cat==='origin');
+    det=`<div class="panel"><h3>Ton historique</h3><label class="f"><input data-bind="customBg.name" value="${esc(b.name)}" placeholder="Artisan" autocomplete="off"><span class="lbl">Nom</span></label>
+    <h3 style="margin-top:14px">Les 3 caractéristiques indiquées par ton manuel</h3><div class="cklist">${AB.map(([k,n])=>`<label class="ck"><input type="checkbox" data-act="cbg-ab" data-v="${k}" ${b.abilities.includes(k)?'checked':''} ${!b.abilities.includes(k)&&b.abilities.length>=3?'disabled':''}>${n}</label>`).join('')}</div>
+    <div class="fields" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 16px;margin-top:10px">${[0,1].map(i=>`<label class="f"><select data-bind="customBg.skills.${i}"><option value="">—</option>${SKEYS.map(s=>`<option value="${s}"${b.skills[i]===s?' selected':''}>${SKILLS[s][0]}</option>`).join('')}</select><span class="lbl">Compétence ${i+1}</span></label>`).join('')}
+    <label class="f"><select data-bind="customBg.feat"><option value="">—</option>${origin.map(k=>`<option value="${k}"${b.feat===k?' selected':''}>${esc(FT[k].name)}</option>`).join('')}</select><span class="lbl">Don d'origine (parmi ceux du SRD)</span></label>
+    <label class="f"><input data-bind="customBg.tool" value="${esc(b.tool)}" placeholder="Outils d'artisan"><span class="lbl">Outil</span></label></div>
+    <p class="note">Si le don de ton manuel n'est pas dans la liste, choisis le plus proche et ajoute le vrai dans la fiche (Aptitudes, « ajouter une aptitude perso »).</p></div>`}
+  return`<h2>Quel historique ?</h2><p class="why">L'historique raconte ce que ton personnage faisait avant l'aventure. Il donne 2 compétences, un outil, un don d'origine, et indique quelles 3 caractéristiques tu pourras augmenter.</p><div class="opts">${cards}</div>${det}`;
+}
+const toolName=t=>!t?'—':t.startsWith('choice:')?(t.includes('game')?'un jeu au choix':t.includes('music')?'un instrument au choix':'un outil au choix'):({'art:calligrapher':'matériel de calligraphe',thief:'outils de voleur',herb:'matériel d\'herboriste'}[t]||t);
+function wSpecies(c){
+  const cards=R.species.map(s=>`<button class="opt${c.species===s.id?' sel':''}" data-act="pick-sp" data-v="${s.id}"><span class="on">${esc(s.name)}</span><span class="os">${esc(s.sum||'')}</span><span class="oc"><span class="tag">vitesse ${m(s.speed)}</span>${s.dark?`<span class="tag">vision dans le noir ${m(s.dark)}</span>`:''}<span class="tag">${s.size.map(z=>z==='sm'?'P':'M').join(' ou ')}</span></span></button>`).join('');
+  let det='';
+  if(c.species){const s=SPC[c.species];
+    const chs=s.choices.map(ch=>{const v=c.spChoices[ch.from]||[];
+      if(ch.type==='skill'){const pool=ch.pool[0]==='*'?SKEYS:ch.pool;const D=derive(c);return`<h3 style="margin-top:14px">${esc(nameOf(ch.from))} : choisis ${ch.n} compétence</h3><div class="cklist">${pool.map(k=>{const own=D.prof[k]&&!v.includes(k);return`<label class="ck"><input type="radio" name="sk-${ch.from}" data-act="sp-skill" data-f="${ch.from}" data-v="${k}" ${v.includes(k)?'checked':''} ${own?'disabled':''}>${SKILLS[k][0]}${own?' <small>(déjà acquise)</small>':''}</label>`}).join('')}</div>`}
+      let pool=ch.pool;if(ch.sub==='origin')pool=[...Object.keys(FT).filter(k=>FT[k].cat==='origin'),'@perso'];
+      return`<h3 style="margin-top:14px">${esc(nameOf(ch.from))} : ton choix</h3><div class="opts">${pool.map(p=>`<button class="opt${v.includes(p)?' sel':''}" data-act="sp-item" data-f="${ch.from}" data-v="${p}"><span class="on" style="font-size:19px">${esc(nameOf(p))}</span></button>`).join('')}</div>${v[0]==='@perso'?`<p class="note">Ajoute ce don dans « Aptitudes perso » de ta fiche, avec le texte de ton manuel. Il reste sur ton appareil.</p>`:''}${v.length&&v[0]!=='@perso'&&ch.sub==='origin'?`<p class="note">Détail du don : <button class="rb" style="font:600 16px Barlow" data-act="info" data-k="${v[0]}">${esc(nameOf(v[0]))} ›</button>${v[0]==='phbftSkilled0000'?' Le choix de ses 3 compétences arrivera dans une prochaine version.':''}</p>`:''}`}).join('');
+    det=`<div class="panel"><h3>${esc(s.name)} : traits</h3>${flist(s.traits.map(id=>({id})))}${s.size.length>1?`<label class="f" style="max-width:240px;margin-top:10px"><select data-bind="size"><option value="">—</option><option value="sm"${c.size==='sm'?' selected':''}>Petite</option><option value="med"${c.size==='med'?' selected':''}>Moyenne</option></select><span class="lbl">Taille</span></label>`:''}${chs}</div>`}
+  return`<h2>Quelle espèce ?</h2><p class="why">L'espèce donne des traits physiques et parfois magiques : vision dans le noir, résistances, petits sorts. Elle ne change pas tes caractéristiques en 2024 : ce rôle revient à l'historique.</p><div class="opts">${cards}</div>${det}`;
+}
+function suggestStd(c){const C=CL[c.cls];const order=[...C.primary];for(const k of ['con','dex','wis','cha','str','int'])if(!order.includes(k))order.push(k);const o={};order.forEach((k,i)=>o[k]=STD[i]);return o}
+function wAbil(c){
+  const C=CL[c.cls], D=derive(c), b=D.BG;
+  const used=Object.values(c.std).map(Number);
+  const methods=`<div class="seg" role="group" aria-label="Méthode">${[['standard','Tableau standard'],['point','Achat de points'],['manual','Dés lancés à la table']].map(([k,l])=>`<button data-act="abm" data-v="${k}" aria-pressed="${c.abMethod===k}">${l}</button>`).join('')}</div>`;
+  const spent=AB.reduce((t,[k])=>t+(PCOST[num(c.base[k])]??0),0);
+  const rows=AB.map(([k,n])=>{
+    let inp='';
+    if(c.abMethod==='standard')inp=`<select data-act="std" data-k="${k}" aria-label="Valeur de ${n}"><option value="">—</option>${STD.map(v=>`<option value="${v}"${num(c.std[k])===v?' selected':''} ${used.includes(v)&&num(c.std[k])!==v&&STD.filter(x=>x===v).length<=used.filter(x=>x===v).length?'disabled':''}>${v}</option>`).join('')}</select>`;
+    else if(c.abMethod==='point')inp=`<span class="pb"><button class="q" data-act="pt" data-k="${k}" data-d="-1" aria-label="Moins">−</button><b>${num(c.base[k])}</b><button class="q" data-act="pt" data-k="${k}" data-d="1" aria-label="Plus">+</button></span>`;
+    else inp=`<select data-act="man" data-k="${k}" aria-label="Valeur de ${n}">${Array.from({length:16},(_,i)=>i+3).map(v=>`<option${num(c.base[k])===v?' selected':''}>${v}</option>`).join('')}</select>`;
+    const bon=num(D.bgB[k])+asiLevels(c).reduce((t,l)=>t+num((c.asi[l]||{})[k]),0);
+    return`<tr class="${C.primary.includes(k)?'prim':''}"><td>${n}${C.primary.includes(k)?' <span class="tag lock">principale</span>':''}</td><td>${inp}</td><td>${bon?sg(bon):''}</td><td class="tot">${D.ab[k]}</td><td>${sg(D.M[k])}</td></tr>`}).join('');
+  const bmode=`<div class="seg" role="group" aria-label="Répartition du bonus">${[['21','+2 et +1'],['111','+1, +1 et +1']].map(([k,l])=>`<button data-act="bmode" data-v="${k}" aria-pressed="${c.bonusMode===k}">${l}</button>`).join('')}</div>`;
+  let bsel='';
+  if(b&&c.bonusMode==='21'){const two=Object.keys(c.bgBonus).find(k=>c.bgBonus[k]===2)||'', one=Object.keys(c.bgBonus).find(k=>c.bgBonus[k]===1)||'';
+    bsel=`<div style="display:flex;flex-wrap:wrap;gap:10px 20px;margin-top:10px"><label class="f" style="min-width:180px"><select data-act="b2"><option value="">—</option>${b.abilities.map(k=>`<option value="${k}"${two===k?' selected':''} ${one===k?'disabled':''}>${ABN[k]}</option>`).join('')}</select><span class="lbl">+2 à</span></label><label class="f" style="min-width:180px"><select data-act="b1"><option value="">—</option>${b.abilities.map(k=>`<option value="${k}"${one===k?' selected':''} ${two===k?'disabled':''}>${ABN[k]}</option>`).join('')}</select><span class="lbl">+1 à</span></label></div>`}
+  const asis=asiLevels(c).map(l=>{const a=c.asi[l]||{};const ks=Object.keys(a);const mode=ks.length===1&&a[ks[0]]===2?'2':(ks.length?'11':'2');
+    return`<div class="panel"><h3>Niveau ${l} : amélioration de caractéristique</h3><p class="note">+2 à une caractéristique, ou +1 à deux, sans dépasser 20. (Les autres dons généraux arriveront plus tard.)</p><div style="display:flex;flex-wrap:wrap;gap:10px 20px">${[0,1].map(i=>`<label class="f" style="min-width:160px"><select data-act="asi" data-l="${l}" data-i="${i}"><option value="">${i?'(rien)':'—'}</option>${AB.map(([k,n])=>`<option value="${k}"${ks[i]===k||(i===0&&mode==='2'&&ks[0]===k)?' selected':''}>${n}</option>`).join('')}</select><span class="lbl">${i?'+1 à (facultatif)':'Caractéristique'}</span></label>`).join('')}</div></div>`}).join('');
+  return`<h2>Tes caractéristiques</h2><p class="why">Six valeurs décrivent ton personnage. Plus une valeur est haute, plus son modificateur (ajouté aux dés) est grand. Mets ta meilleure valeur dans la caractéristique principale de ta classe : ${C.primary.map(a=>ABN[a]).join(C.primaryAll?' et ':' ou ')}.</p>
+  ${methods} ${c.abMethod==='standard'?'<button class="btn sm" data-act="suggest" style="margin-left:6px">Répartition conseillée</button>':''}${c.abMethod==='point'?`<p class="note${spent>27?' warn':''}">Points dépensés : ${spent} / 27 (valeurs de 8 à 15).</p>`:''}
+  <div style="overflow-x:auto"><table class="abtab"><thead><tr><th>Caractéristique</th><th>Valeur</th><th>Bonus</th><th>Total</th><th>Mod.</th></tr></thead><tbody>${rows}</tbody></table></div>
+  <div class="panel"><h3>Bonus de l'historique ${b?'('+esc(b.name)+' : '+b.abilities.map(a=>ABN[a]).join(', ')+')':''}</h3>${bmode}${bsel}</div>${asis}`;
+}
+function wSkills(c){
+  const C=CL[c.cls], D=derive(c), n=C.skills.n, pool=C.skills.pool[0]==='*'?SKEYS:C.skills.pool, v=c.skills||[];
+  return`<h2>Tes compétences</h2><p class="why">Une compétence maîtrisée ajoute ton bonus de maîtrise (+${D.pb}) aux dés quand tu l'utilises. Ta classe t'en laisse choisir ${n} dans sa liste ; celles déjà données par ton historique ou ton espèce sont grisées.</p>
+  <span class="counter">${v.length} / ${n}</span>
+  <div class="cklist">${pool.map(k=>{const own=D.prof[k]&&D.prof[k]!=='classe';const on=v.includes(k);return`<label class="ck"><input type="checkbox" data-act="skill" data-v="${k}" ${on?'checked':''} ${own||(!on&&v.length>=n)?'disabled':''}><span>${SKILLS[k][0]} <small>${own?'acquise ('+D.prof[k]+')':SKILLS[k][2]}</small></span></label>`}).join('')}</div>`;
+}
+function wOptions(c){
+  return`<h2>Options de classe</h2><p class="why">Certaines aptitudes te demandent un choix. Seules les options permises à ton niveau sont proposées.</p>`+classChoices(c,num(c.level)).map(ch=>{const v=c.choices[ch.key]||[];
+    return`<div class="panel"><h3>${esc(nameOf(ch.fid))} (niveau ${ch.lvl}) : ${ch.n>1?ch.n+' choix':'1 choix'}</h3><div class="opts">${ch.pool.map(p=>`<button class="opt${v.includes(p)?' sel':''}" data-act="opt" data-k="${ch.key}" data-v="${p}" data-n="${ch.n}"><span class="on" style="font-size:19px">${esc(nameOf(p))}</span><span class="os">${esc(strip(thing(p).desc).slice(0,150))}…</span></button>`).join('')}</div>
+    ${v.map(o=>cantripNeed(o)?`<h3 style="margin-top:14px">${esc(nameOf(o))} : 2 sorts mineurs</h3><div class="cklist">${Object.keys(SP).filter(k=>SP[k].lvl===0&&SP[k].cls.includes(cantripList(o))).sort((a,b)=>SP[a].name.localeCompare(SP[b].name,'fr')).map(k=>{const on=(c.cantripPicks[o]||[]).includes(k);return`<div class="sprow"><label><input type="checkbox" data-act="cpick" data-o="${o}" data-v="${k}" ${on?'checked':''} ${!on&&(c.cantripPicks[o]||[]).length>=2?'disabled':''}><span class="spn">${esc(SP[k].name)}</span></label><button class="rb" data-act="spell" data-k="${k}" aria-label="Détail">ⓘ</button></div>`}).join('')}</div>`:'').join('')}</div>`}).join('');
+}
+const strip=h=>String(h||'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
+function eqItems(list){return list.map(x=>x.id?`${x.n>1?x.n+' × ':''}${esc((IT[x.id]||{}).name||x.id)}`:x.focus?'Symbole sacré':x.other?({music:'Instrument de musique (au choix)',game:'Jeu (au choix)',art:'Outils d\'artisan (au choix)'}[x.key]||x.key):'').filter(Boolean).join(', ')}
+function wEquip(c){
+  const C=CL[c.cls], b=bgOf(c);
+  const copts=C.equip.map((o,i)=>`<button class="opt${c.equipClass===i?' sel':''}" data-act="eqc" data-v="${i}"><span class="on">Option ${'ABC'[i]}</span><span class="os">${eqItems(o.items)}${o.gold?', '+o.gold+' po':''}</span></button>`).join('')+`<button class="opt${c.equipClass==='gold'?' sel':''}" data-act="eqc" data-v="gold"><span class="on">Option ${'ABC'[C.equip.length]}</span><span class="os">${C.wealth} po pour acheter toi-même ton matériel.</span></button>`;
+  const bopts=(b.equip||[]).map((o,i)=>`<button class="opt${c.equipBg===i?' sel':''}" data-act="eqb" data-v="${i}"><span class="on">Option A</span><span class="os">${eqItems(o.items)}${o.gold?', '+o.gold+' po':''}</span></button>`).join('')+`<button class="opt${c.equipBg==='gold'?' sel':''}" data-act="eqb" data-v="gold"><span class="on">${b.custom?'50 po (à ajuster)':'Option B'}</span><span class="os">50 po${b.custom?' ; ajoute ensuite le matériel de ton manuel dans la fiche':''}.</span></button>`;
+  return`<h2>Ton équipement de départ</h2><p class="why">Ta classe et ton historique proposent chacun un lot de matériel, ou de l'or à la place. L'armure et les armes choisies servent à calculer ta CA et tes attaques.</p><h3 style="font:700 21px 'Barlow Condensed'">${esc(C.name)}</h3><div class="opts">${copts}</div><h3 style="font:700 21px 'Barlow Condensed';margin-top:16px">${esc(b.name)}</h3><div class="opts">${bopts}</div>`;
+}
+function spellRow(c,k,checked,disabled,act,lock){const s=SP[k];return`<div class="sprow"><label><input type="checkbox" data-act="${act}" data-v="${k}" ${checked?'checked':''} ${disabled?'disabled':''}><span class="spn">${esc(s.name)}</span>${s.conc?'<span class="tag" title="Concentration">C</span>':''}${s.rit?'<span class="tag" title="Rituel">R</span>':''}${!s.fr?'<span class="tag vo">VO</span>':''}${lock?`<span class="tag lock">toujours préparé</span>`:''}</label><span class="soft" style="font-size:14px">${SCHOOL[s.school]||''}</span><button class="rb" data-act="spell" data-k="${k}" aria-label="Détail de ${esc(s.name)}">ⓘ</button></div>`}
+function wSpells(c){
+  const D=derive(c), S=D.spells, cls=c.cls;
+  const alw=new Set(D.always.map(a=>a.id));
+  const list=Object.keys(SP).filter(k=>SP[k].cls.includes(cls));
+  const prep=(c.prepared||[]).filter(id=>SP[id]&&!alw.has(id)&&SP[id].lvl>=1&&SP[id].lvl<=S.maxLvl);
+  const cant=c.cantrips||[];
+  let html=`<h2>Tes sorts</h2><p class="why">Au niveau ${D.L}, tu as des emplacements jusqu'aux sorts de niveau ${S.maxLvl}. Tu prépares ${S.maxPrep} sorts parmi la liste de ta classe ; ceux marqués « toujours préparé » viennent de tes aptitudes et ne comptent pas. Touche ⓘ pour lire un sort. ${CHANGE_RULE[cls]||''}</p>`;
+  if(D.always.length)html+=`<div class="panel"><h3>Toujours préparés</h3>${D.always.map(a=>`<div class="sprow"><span class="spn" style="flex:1">${esc(SP[a.id].name)} <span class="soft" style="font-size:14px">· ${esc(a.from)}</span></span><button class="rb" data-act="spell" data-k="${a.id}" aria-label="Détail">ⓘ</button></div>`).join('')}</div>`;
+  if(S.nCantrips){html+=`<h3 style="font:700 22px 'Barlow Condensed';margin:18px 0 0">Sorts mineurs</h3><span class="counter">${cant.length} / ${S.nCantrips}</span>`+list.filter(k=>SP[k].lvl===0).sort((a,b)=>SP[a].name.localeCompare(SP[b].name,'fr')).map(k=>spellRow(c,k,cant.includes(k),!cant.includes(k)&&cant.length>=S.nCantrips,'cant')).join('')}
+  html+=`<h3 style="font:700 22px 'Barlow Condensed';margin:18px 0 0">Sorts préparés</h3><span class="counter">${prep.length} / ${S.maxPrep}</span>`;
+  for(let l=1;l<=S.maxLvl;l++){const ls=list.filter(k=>SP[k].lvl===l).sort((a,b)=>SP[a].name.localeCompare(SP[b].name,'fr'));
+    html+=`<div class="splv"><h4>Niveau ${l}</h4>${ls.map(k=>spellRow(c,k,prep.includes(k)||alw.has(k),alw.has(k)||(!prep.includes(k)&&prep.length>=S.maxPrep),'prep',alw.has(k))).join('')}</div>`}
+  return html;
+}
+function wFinal(c){
+  const D=derive(W.edit?c:Object.assign({},c,{inventory:startKit(c).inv}));
+  return`<h2>Dernière touche</h2><p class="why">Donne un nom à ton personnage, puis vérifie le résumé. Tout restera modifiable depuis la fiche.</p>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px 20px"><label class="f"><input data-bind="name" value="${esc(c.name)}" placeholder="Nom du personnage" autocomplete="off"><span class="lbl">Nom</span></label><label class="f"><select data-bind="align"><option value="">—</option>${ALIGN.map(a=>`<option${c.align===a?' selected':''}>${a}</option>`).join('')}</select><span class="lbl">Alignement</span></label></div>
+  <label class="f" style="margin-top:10px"><textarea data-bind="looks" placeholder="Apparence, personnalité…">${esc(c.looks)}</textarea><span class="lbl">Apparence et personnalité</span></label>
+  <div class="panel"><h3>Résumé</h3><dl class="kv"><dt>Classe</dt><dd>${esc(D.C.name)} niveau ${D.L}${c.sub?' · '+esc(subName(c)):''}</dd><dt>Origine</dt><dd>${esc(D.SP?D.SP.name:'')} · ${esc(D.BG?D.BG.name:'')}</dd><dt>Caractéristiques</dt><dd>${AB.map(([k])=>ABS[k]+' '+D.ab[k]).join(' · ')}</dd><dt>Points de vie</dt><dd>${D.hpMax} (moyenne par niveau)</dd><dt>Classe d'armure</dt><dd>${D.ac}${W.edit?'':' (avec l\'équipement choisi)'}</dd><dt>Compétences</dt><dd>${Object.keys(D.prof).map(s=>SKILLS[s][0]).join(', ')}</dd>${D.spells?`<dt>Sorts</dt><dd>${[...D.always.map(a=>SP[a.id].name),...(c.prepared||[]).map(id=>SP[id]?SP[id].name:'')].filter(Boolean).join(', ')}</dd>`:''}<dt>Aptitudes</dt><dd>${D.features.map(f=>esc(f.custom?f.name:nameOf(f.id))).join(', ')}</dd></dl></div>`;
+}
+
+/* ---------- rendu : fiche ---------- */
+function vSheet(){
+  const c=cur();if(!c){view='list';return vList()}
+  const D=derive(c), L=D.L, S=D.spells;
+  const next=L<20?XP[L]:XP[19], base=XP[L-1];
+  const canLvl=L<20&&num(c.xp)>=XP[L];
+  const xpw=L>=20?100:clamp((num(c.xp)-base)/(next-base)*100,0,100);
+  document.body.classList.toggle('down',c.hp.cur<=0);
+  const hpw=clamp(c.hp.cur/D.hpMax*100,0,100);
+  const abil=AB.map(([k,n])=>{const ck=rollInfo(D,'check:'+k),sv=rollInfo(D,'save:'+k);return`<div class="ab"><h3>${n}</h3><button class="m${ck.fx?' fx':''}" data-act="roll" data-l="Test de ${n}" data-r="check:${k}">${rvh(ck)}</button><span class="sc">${D.ab[k]}</span><div class="sv"><i class="${D.saves.includes(k)?'on':''}" title="${D.saves.includes(k)?'Maîtrisée':'Non maîtrisée'}"></i>Sauvegarde<button class="rb${sv.fx?' fx':''}" data-act="roll" data-l="Sauvegarde de ${n}" data-r="save:${k}">${rvh(sv)}</button></div></div>`}).join('')+(D.aura?`<p class="note" style="grid-column:1/-1;margin:0">Sauvegardes avec ton Aura de protection (${sg(D.aura)}), inactive si tu es neutralisé.</p>`:'');
+  const skills=SKEYS.map(k=>{const r=rollInfo(D,'skill:'+k);return`<div class="sk"><i class="${D.prof[k]?'on':''}" title="${D.prof[k]?'Maîtrisée ('+D.prof[k]+')':''}"></i><span>${SKILLS[k][0]}</span><span class="ab3">${ABS[SKILLS[k][1]]}</span><button class="rb${r.fx?' fx':''}" data-act="roll" data-l="${SKILLS[k][0]}" data-r="skill:${k}">${rvh(r)}</button></div>`}).join('');
+  const prc=rollInfo(D,'skill:prc'),pp=10+prc.flat+(modeOf(prc)==='a'?5:modeOf(prc)==='d'?-5:0);
+  const atks=D.attacks.map((a,i)=>{const r=rollInfo(D,'atk:'+i);return`<div class="atk"><span class="an">${esc(a.name)}</span><button class="rb${r.fx?' fx':''}" data-act="roll" data-l="Attaque : ${esc(a.name)}" data-r="atk:${i}">${rvh(r)}</button><button class="rb dm${a.extra.length?' fx':''}" data-act="dmg-atk" data-i="${i}">${esc(a.dmg)}${a.extra.length?`<small class="xd">${a.extra.map(e=>e.d?(e.neg?'−':'+')+e.d:sg(e.n)).join('')}</small>`:''}<small>${esc(a.type)}</small></button></div>`}).join('')||'<p class="empty">Équipe une arme dans ton inventaire.</p>';
+  const res=D.res.map(r=>{const sp=num(c.uses[r.key]);const left=Math.max(0,r.max-sp);const recTxt=r.rec.some(x=>x.p==='sr'&&x.t==='recoverAll')?'repos court':(r.rec.some(x=>x.p==='sr')?'1 au repos court, toutes au repos long':'repos long');
+    const nm=`<button class="rn" data-act="${r.spell?'spell':'info'}" data-k="${r.id}">${esc(r.name)} <small>· ${recTxt}</small></button>`;
+    if(r.pool)return`<div class="res"><div class="rh">${nm}</div><div class="pool"><b>${left}</b><span class="soft">/ ${r.max}</span><input type="number" inputmode="numeric" min="1" id="pool-${r.key.replace(/\W/g,'')}" placeholder="0" aria-label="Montant"><button class="btn sm" data-act="pool-use" data-k="${r.key}">Utiliser</button><button class="btn sm" data-act="pool-reset" data-k="${r.key}">Remplir</button></div></div>`;
+    return`<div class="res"><div class="rh">${nm}<span class="pips">${Array.from({length:Math.min(r.max,12)},(_,i)=>`<button class="pip sq${i<sp?' on':''}" data-act="use" data-k="${r.key}" data-i="${i}" aria-label="${esc(r.name)} utilisation ${i+1}"></button>`).join('')}</span></div></div>`}).join('')||'<p class="empty">Aucune ressource limitée.</p>';
+  let spells='';
+  if(S){
+    const slots=S.pact?[S.pact.n]:S.slots;
+    const slotRows=slots.map((n,i)=>{const lv=S.pact?S.pact.lv:i+1;const used=num(c.slotsUsed[i]);return`<div class="slot"><span class="sl">Niv. ${lv}</span>${Array.from({length:n},(_,j)=>`<button class="pip${j<used?' on':''}" data-act="slot" data-i="${i}" data-j="${j}" aria-label="Emplacement de niveau ${lv}"></button>`).join('')}</div>`}).join('');
+    const alw=new Set(D.always.map(a=>a.id));
+    const mine=[...new Set([...(c.cantrips||[]),...D.always.map(a=>a.id),...(c.prepared||[])])].filter(k=>SP[k]).sort((a,b)=>SP[a].lvl-SP[b].lvl||SP[a].name.localeCompare(SP[b].name,'fr'));
+    const prepN=(c.prepared||[]).filter(k=>SP[k]&&!alw.has(k)&&SP[k].lvl>=1&&SP[k].lvl<=S.maxLvl).length;
+    spells=`<section class="card" style="--o:3"><h2>Sorts</h2><p class="hint">Touche un sort pour lire sa description et le lancer : ses effets s'appliquent aussitôt à la fiche. Les sorts toujours préparés viennent de tes aptitudes. ${CHANGE_RULE[c.cls]||''}</p>
+      <div class="mg"><div class="stat"><span class="v">${S.dc}</span><span class="lbl">DD des sorts</span></div>${(()=>{const r=rollInfo(D,'spell');return`<button class="stat${r.fx?' fx':''}" data-act="roll" data-l="Attaque de sort" data-r="spell"><span class="v">${rvh(r)}</span><span class="lbl">Attaque de sort</span></button>`})()}<div class="stat"><span class="v">${ABS[S.ab]}</span><span class="lbl">Caractéristique</span></div></div>
+      <h3 class="subh">Emplacements</h3><div class="slots">${slotRows}</div>
+      <h3 class="subh">Mes sorts <span class="soft" style="font-weight:500">· ${prepN} / ${S.maxPrep} préparés</span></h3>
+      <ul class="spl">${mine.map(k=>{const s=SP[k];return`<li><button data-act="spell" data-k="${k}"><span class="lvb">${s.lvl||'m'}</span><span class="spn">${esc(s.name)}</span>${s.conc?'<span class="tag">C</span>':''}${s.rit?'<span class="tag">R</span>':''}${alw.has(k)?'<span class="tag lock">toujours</span>':''}${!s.fr?'<span class="tag vo">VO</span>':''}${(c.fx||[]).some(x=>x.kind==='spell'&&x.ref===k)?'<span class="tag on">actif</span>':''}</button></li>`}).join('')}</ul>
+      <div class="row-btns" style="margin-top:10px"><button class="btn sm" data-act="edit-spells">Changer mes sorts préparés</button></div></section>`;
+  }
+  const groups={};D.features.forEach(f=>{(groups[f.src]=groups[f.src]||[]).push(f)});
+  const feats=Object.entries(groups).map(([g,fs])=>`<h3 class="subh">${esc(g)}</h3><ul class="flist">${fs.sort((a,b)=>(a.lvl||0)-(b.lvl||0)).map(f=>`<li><button class="fl" data-act="${f.custom?'cinfo':'info'}" data-k="${f.custom?f.ci??'':esc(f.id)}" data-src="${esc(f.src)}" data-lv="${f.lvl||''}" ${f.custom&&f.ci==null?`data-cs="${esc(f.name)}"`:''}><span class="lv">${f.lvl?'Niv. '+f.lvl:''}</span><span class="fn">${esc(f.custom?f.name:nameOf(f.id))}</span>${f.custom?'<span class="tag perso">perso</span>':(thing(f.id)&&!thing(f.id).fr?'<span class="tag vo">VO</span>':'')}<span class="chev">›</span></button></li>`).join('')}</ul>`).join('');
+  const gold=COINS.reduce((t,[k,,r])=>t+num(c.coins[k])*r,0);
+  const items=(c.inventory||[]).map((it,i)=>{const d=IT[it.id];const extra=d?(d.k==='armor'?(d.cat==='shield'?'+2 CA':'CA '+d.ac):(d.k==='weapon'?d.dmg+' '+(DMG[d.dt]||''):'')):'';return`<div class="it"><div class="qty"><button class="q" data-act="iq" data-i="${i}" data-d="-1" aria-label="Retirer un">−</button><b>${num(it.q)}</b><button class="q" data-act="iq" data-i="${i}" data-d="1" aria-label="Ajouter un">+</button></div><span class="in">${esc(it.name)}${extra?`<small>${esc(extra)}</small>`:''}</span><span class="row-btns">${d&&(d.k==='armor'||d.k==='weapon')?`<button class="chip sm${it.eq?' on2':''}" data-act="ieq" data-i="${i}" aria-pressed="${!!it.eq}">Équipé</button>`:''}<button class="x" data-act="idel" data-i="${i}" aria-label="Supprimer ${esc(it.name)}">×</button></span></div>`}).join('')||'<p class="empty">Sac vide.</p>';
+  const gear=Object.entries(IT).filter(([,d])=>d.k==='weapon'||d.k==='armor').sort((a,b)=>a[1].name.localeCompare(b[1].name,'fr'));
+  return`<div class="head"><div><h1>${esc(c.name||'Sans nom')}</h1><div class="sub">${esc(D.C.name)} niveau ${L}${c.sub?' · '+esc(subName(c)):''} · ${esc(D.SP?D.SP.name:'')} · ${esc(D.BG?D.BG.name:'')}${c.align?' · '+esc(c.align):''}${c.sample?' · <span class="tag">exemple</span>':''}</div></div>
+    <div class="row-btns"><button class="btn sm" data-act="list">Mes personnages</button><button class="btn sm" data-act="edit">Modifier</button></div></div>
+  <div class="xp"><span class="xpl">XP <b class="pen">${fmt(c.xp)}</b> / ${L>=20?'max.':fmt(next)}</span><div class="track" aria-hidden="true"><i style="width:${xpw}%"></i></div><span class="inl"><input id="xpAmt" class="mini" type="number" inputmode="numeric" placeholder="+ XP" aria-label="XP gagnés"><button class="btn sm" data-act="xp">Ajouter</button></span></div>
+  ${canLvl?`<div class="lvlup">Assez d'XP pour le niveau ${L+1}. <button class="btn sm green" data-act="levelup">Monter de niveau</button></div>`:''}
+  <div class="ctl"><button class="btn" data-act="rest-short">Repos court</button><button class="btn" data-act="rest-long">Repos long</button>${!canLvl&&L<20?'<button class="btn" data-act="levelup">Monter de niveau</button>':''}<button class="btn" data-act="help" aria-pressed="${help}">Aide débutant</button><button class="btn blue" data-act="print">Imprimer ma fiche</button><button class="btn" data-act="menu">Sauvegarde</button></div>
+  <div class="cols">
+   <div class="col c1">
+    <section class="card" style="--o:5"><h2>Caractéristiques</h2><p class="hint">Le grand chiffre est le modificateur ajouté au d20 : touche-le pour faire un test. La case pleine indique une sauvegarde maîtrisée par ta classe.</p><div class="abil">${abil}</div></section>
+    <section class="card" style="--o:6"><h2>Compétences</h2><p class="hint">Rond plein : compétence maîtrisée (+${D.pb}). Touche la valeur pour lancer le dé.</p>${skills}<div class="pp">Perception passive <b>${pp}</b></div></section>
+   </div>
+   <div class="col c2">
+    ${vEffects(c,D)}
+    <section class="card" style="--o:1"><h2>Combat</h2><p class="hint">CA calculée avec ton armure, ton bouclier et tes effets actifs. Saisis un montant puis Dégâts ou Soins ; les PV temporaires encaissent en premier.</p>
+     <div class="stats"><button class="stat shield${D.acParts.length?' fx':''}" data-act="acinfo"><span class="v">${D.ac}</span><span class="lbl">CA</span></button>${(()=>{const r=rollInfo(D,'init');return`<button class="stat${r.fx?' fx':''}" data-act="roll" data-l="Initiative" data-r="init"><span class="v">${rvh(r)}</span><span class="lbl">Initiative</span></button>`})()}<button class="stat${D.speedFx?' fx':''}" data-act="spdinfo"><span class="v" style="font-size:24px">${D.speed}</span><span class="lbl">Vitesse</span></button><div class="stat"><span class="v">${sg(D.pb)}</span><span class="lbl">Maîtrise</span></div></div>
+     <div class="hp"><div class="hpnum"><span class="cur">${c.hp.cur}</span><button class="max" data-act="hpmax" style="background:none;border:0;padding:0;cursor:pointer" aria-label="Ajuster les PV maximum">/ ${D.hpMax} PV</button><span class="tmp">${c.hp.temp?'+'+c.hp.temp+' PV temporaires':''}</span></div><div class="hpbar" aria-hidden="true"><i style="width:${hpw}%"></i></div>
+      <div class="hpact"><input id="amt" type="number" inputmode="numeric" min="0" placeholder="0" aria-label="Montant de PV"><button class="btn red" data-act="hp-dmg">Dégâts</button><button class="btn green" data-act="hp-heal">Soins</button><button class="btn" data-act="hp-temp">PV temp.</button></div></div>
+     <div class="row"><span><b>Dés de vie</b> <span class="pen">${Math.max(0,L-num(c.hdSpent))} / ${L}</span> <span class="soft">(d${D.hd})</span></span><button class="btn sm" data-act="hd">Dépenser 1 dé</button></div>
+     <div class="row death"><b>Jets contre la mort</b><span class="pips"><span class="grp"><span class="soft">Réussites</span>${[0,1,2].map(i=>`<button class="pip green${i<c.death.s?' on':''}" data-act="death" data-t="s" data-i="${i}" aria-label="Réussite ${i+1}"></button>`).join('')}</span><span class="grp"><span class="soft">Échecs</span>${[0,1,2].map(i=>`<button class="pip red${i<c.death.f?' on':''}" data-act="death" data-t="f" data-i="${i}" aria-label="Échec ${i+1}"></button>`).join('')}</span></span><button class="btn sm" data-act="roll-death">Lancer</button></div>
+     <div class="row"><b>Inspiration héroïque</b><button class="pip${c.insp?' on':''}" data-act="insp" aria-pressed="${!!c.insp}" aria-label="Inspiration héroïque"></button></div>
+     <div class="row"><b>Épuisement</b><span class="pips">${[1,2,3,4,5,6].map(v=>`<button class="pip red${v<=c.exh?' on':''}" data-act="exh" data-v="${v}" aria-label="Épuisement niveau ${v}"></button>`).join('')}</span><span class="soft">${c.exh?`−${c.exh*2} aux d20`:'aucun'}</span></div>
+    </section>
+    <section class="card" style="--o:4"><h2>Attaques</h2><p class="hint">Calculées depuis tes armes équipées. Touche le bonus pour attaquer, puis les dégâts si tu touches.</p>${atks}</section>
+    <section class="card" style="--o:2"><h2>Ressources</h2><p class="hint">Les aptitudes à usages limités, calculées selon ton niveau. Touche un nom pour relire l'aptitude ; les repos les rendent automatiquement.</p>${res}</section>
+   </div>
+   <div class="col c3">
+    ${spells}
+    <section class="card" style="--o:7"><h2>Aptitudes</h2><p class="hint">Tout ce que ta classe, ton espèce et ton historique te donnent jusqu'à ton niveau. Touche une ligne pour lire le détail.</p>${feats}<div class="row-btns" style="margin-top:10px"><button class="btn sm" data-act="cfeat-add">Ajouter une aptitude perso</button></div></section>
+    <section class="card" style="--o:8"><h2>Équipement et monnaie</h2>
+     <div class="coins">${COINS.map(([k,l])=>`<label class="coin"><input type="number" min="0" inputmode="numeric" data-coin="${k}" value="${num(c.coins[k])}" aria-label="Pièces ${l}"><span>${l}</span></label>`).join('')}</div>
+     <p class="soft" style="margin:8px 0">Valeur totale : <b class="pen">${gold.toLocaleString('fr-FR',{maximumFractionDigits:2})}</b> po</p>
+     ${items}
+     <div class="additem"><input id="itemName" placeholder="Objet libre" aria-label="Objet libre" autocomplete="off"><button class="btn sm" data-act="iadd">Ajouter</button></div>
+     <div class="additem" style="border-top:0;padding-top:0"><select id="itemPick" aria-label="Arme ou armure"><option value="">Ou une arme / armure…</option>${gear.map(([k,d])=>`<option value="${k}">${esc(d.name)}</option>`).join('')}</select><button class="btn sm" data-act="ipick">Ajouter</button></div>
+    </section>
+    <section class="card" style="--o:9"><h2>Notes de partie</h2><textarea class="ta" id="notes" placeholder="Indices, noms, dettes, promesses…" aria-label="Notes de partie">${esc(c.notes)}</textarea></section>
+   </div>
+  </div>`;
+}
+
+/* ---------- rendu global ---------- */
+function render(){
+  const app=$('app'), c=cur();
+  document.body.classList.toggle('help',help);
+  const inSheet=view==='sheet'&&c;
+  $('barRoll').hidden=!inSheet;$('barUndo').hidden=!inSheet;$('barHp').hidden=!inSheet;
+  if(inSheet){const D=derive(c);$('barName').textContent=c.name||'Sans nom';$('barHp').textContent=`${c.hp.cur} / ${D.hpMax} PV`}
+  else $('barName').textContent=view==='wizard'?'Création de personnage':'Compagnon de personnage';
+  document.querySelectorAll('[data-act=rollmode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===rollMode));
+  app.innerHTML=view==='wizard'?vWizard():view==='sheet'?vSheet():vList();
+}
+
+/* ---------- jets ---------- */
+let tt;
+function toast(t,d,n,cls){const el=$('toast');el.className='toast show'+(cls?' '+cls:'');el.querySelector('.t').textContent=t;el.querySelector('.d').textContent=d||'';el.querySelector('.n').textContent=n||'';clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('show'),4500)}
+const die=n=>1+Math.floor(Math.random()*n);
+const rollExpr=s=>{const mm=String(s).match(/^(\d*)d(\d+)$/i);if(!mm)return 0;let t=0;for(let i=0;i<Math.max(1,num(mm[1]||1));i++)t+=die(num(mm[2]));return t};
+function rollD20(label,spec,atk,dc){
+  const c=cur(),r=typeof spec==='number'?{flat:spec,dice:[],a:[],d:[],crit:20}:rollInfo(derive(c),spec);
+  atk=atk||/^(atk|spell)/.test(String(spec));
+  if(r.fail){toast(label,'Échec automatique ('+r.fail.join(', ')+')','✗','fumble');return{n:0,tot:-99}}
+  const A=[...r.a],Dd=[...r.d];if(rollMode==='adv')A.push('choisi');if(rollMode==='dis')Dd.push('choisi');
+  const x=die(20),y=die(20);let n=x,det;
+  if(A.length&&!Dd.length){n=Math.max(x,y);det=`Avantage (${A.join(', ')}) : ${x} et ${y}`}
+  else if(Dd.length&&!A.length){n=Math.min(x,y);det=`Désavantage (${Dd.join(', ')}) : ${x} et ${y}`}
+  else det=`d20 : ${x}`+(A.length?' (avantage et désavantage s\'annulent)':'');
+  let tot=n+r.flat;det+=`, ${sg(r.flat)}`;
+  for(const e of r.dice){const v=rollExpr(e.d);tot+=e.neg?-v:v;det+=`, ${e.neg?'−':'+'}${e.d} ${e.src} : ${v}`}
+  const ex=num(c&&c.exh)*2;if(ex){tot-=ex;det+=`, épuisement −${ex}`}
+  let cls='';if(n>=(atk?r.crit:20)){cls='crit';det+=atk?' · coup critique !':' · 20 naturel'}else if(n===1){cls='fumble';det+=' · 1 naturel'}
+  if(dc!=null){const ok=tot>=dc;det+=ok?' · réussie':' · ratée';cls=ok?'crit':'fumble'}
+  toast(label,det,String(tot),cls);return{n,tot};
+}
+function rollDmg(expr,label,type,extra,title){const mm=String(expr).replace(/\s/g,'').match(/^(\d*)d(\d+)([+−-]\d+)?$/i);if(!mm){toast(label,'Formule non reconnue','?','fumble');return}
+  const n=Math.max(1,num(mm[1]||1)),f=num(mm[2]),b=num((mm[3]||'0').replace('−','-'));const rs=Array.from({length:n},()=>die(f));let tot=rs.reduce((x,y)=>x+y,0)+b;
+  let det=`${n}d${f} : ${rs.join(' + ')}${b?', '+sg(b):''}${type?' '+type:''}`;
+  for(const e of extra||[]){if(e.d){const v=rollExpr(e.d);tot+=e.neg?-v:v;det+=` ; ${e.neg?'−':'+'}${e.d}${e.t?' '+(DMG[e.t]||e.t):''} (${e.src}) : ${v}`}else{tot+=e.n;det+=` ; ${sg(e.n)} (${e.src})`}}
+  toast((title||'Dégâts')+' : '+label,det,String(Math.max(0,tot)),title?'crit':'')}
+
+/* ---------- dialogues ---------- */
+let dlgFns=[];
+function openDlg(title,html,btns){$('dlgT').textContent=title;$('dlgB').innerHTML=html;dlgFns=btns.map(b=>b[2]);$('dlgA').innerHTML=btns.map((b,i)=>`<button class="btn ${b[1]||''}" data-act="dlg" data-i="${i}" ${b[3]?'disabled':''}>${esc(b[0])}</button>`).join('');$('ov').classList.add('open');const f=$('dlgA').querySelector('button');if(f)f.focus()}
+const closeDlg=()=>$('ov').classList.remove('open');
+const voNote='<p class="voinfo">Texte officiel du SRD en anglais : ce prototype n\'a traduit que le contenu du paladin. La version suivante reprendra le SRD officiel en français.</p>';
+function showInfo(id,src){
+  const t=thing(id);if(!t)return;
+  const c=view==='sheet'?cur():null;let extra='',btns=[];
+  if(c){const D=derive(c);const r=D.res.find(x=>x.id===id&&!x.spell);if(r)extra=`<p class="meta">Utilisations : ${Math.max(0,r.max-num(c.uses[r.key]))} / ${r.max}</p>`;
+    if(D.features.some(f=>f.id===id)){btns=featActs(t,D).map(a=>[a.label,'blue',()=>activateFeat(id,a),a.dis]);
+      const on=(c.fx||[]).filter(x=>x.kind==='feat'&&x.ref===id);if(on.length)extra+=`<p class="note">Actif : ${esc(on.map(x=>x.name+(x.left!=null?' ('+leftTxt(x.left)+')':'')).join(', '))}</p>`;
+      if(btns.length)extra+=`<p class="note">Une fois activée, ses effets s'appliquent à ta fiche${featActs(t,D).some(a=>a.e.d)?' pour sa durée':''}.</p>`}}
+  openDlg(t.name,`<p class="meta">${esc(src||'')}${t.fr?'':' · <span class="tag vo">VO</span>'}</p>${extra}<div class="rules">${t.desc||'<p>Pas de description.</p>'}</div>${t.fr?'':voNote}`,[...btns,['Fermer','',closeDlg]]);
+}
+function timeTxt(s){const [u,v,cnd]=s.time;const base={action:'1 action',bonus:'1 action bonus',reaction:'1 réaction',minute:(v||1)+' minute'+((v||1)>1?'s':''),hour:(v||1)+' heure'+((v||1)>1?'s':''),special:'spécial'}[u]||u;const cond=s.tc||cnd;return base+(cond?', '+cond:'')}
+function rangeTxt(s){const [u,v,sp]=s.range;return({self:'Personnelle',touch:'Contact',ft:m(v),mi:v+' km',any:'Illimitée',spec:sp||'Spéciale'}[u]||(sp||'—'))+(u==='self'&&v?' ('+m(v)+')':'')}
+function durTxt(s){const [u,v]=s.dur;const base={inst:'Instantanée',minute:v+' minute'+(v>1?'s':''),hour:v+' heure'+(v>1?'s':''),day:v+' jour'+(v>1?'s':''),round:v+' round'+(v>1?'s':''),perm:'Jusqu\'à dissipation',spec:'Spéciale',disp:'Jusqu\'à dissipation'}[u]||u||'—';return(s.conc?'Concentration, jusqu\'à ':'')+base}
+function showSpell(id){
+  const s=SP[id];if(!s)return;const c=view==='sheet'?cur():null;
+  const btns=[];
+  if(c&&s.lvl>0){const D=derive(c),S=D.spells;
+    if(S){const slots=S.pact?[S.pact.n]:S.slots;slots.forEach((n,i)=>{const lv=S.pact?S.pact.lv:i+1;if(lv>=s.lvl&&num(c.slotsUsed[i])<n)btns.push([`Lancer (emplacement niv. ${lv})`,'blue',()=>castSpell(id,{slot:i,lv})])})}
+    const fr=D.res.find(r=>r.key==='s:'+id);if(fr&&num(c.uses[fr.key])<fr.max)btns.push(['Lancer gratuitement','green',()=>castSpell(id,{free:fr.key,lv:s.lvl})])}
+  if(c&&s.lvl===0&&((s.rolls||[]).length||fxPlan(s,0).track))btns.push(['Lancer','blue',()=>castSpell(id,{lv:0})]);
+  const on=c?(c.fx||[]).find(x=>x.kind==='spell'&&x.ref===id):null;
+  if(on)btns.push(['Terminer l\'effet','red',()=>{commit(()=>endFx(c,x=>x.id===on.id));closeDlg()}]);
+  btns.push(['Fermer','',closeDlg]);
+  const cls=s.cls.map(k=>CL[k]?CL[k].name:k).join(', ');
+  openDlg(s.name,`${on?`<p class="note warn">Actif${on.left!=null?', encore '+leftTxt(on.left):''} : ${esc(descFx(on,derive(c)))}</p>`:''}<p class="meta">${s.lvl?'Sort de niveau '+s.lvl:'Sort mineur'} · ${SCHOOL[s.school]||''}${s.rit?' · rituel':''}${s.fr?'':' · <span class="tag vo">VO</span>'}</p>
+  <dl class="spmeta"><dt>Incantation</dt><dd>${esc(timeTxt(s))}</dd><dt>Portée</dt><dd>${esc(rangeTxt(s))}</dd><dt>Composantes</dt><dd>${[s.v?'V':'',s.s?'S':'',s.m?'M ('+esc(s.m)+')':''].filter(Boolean).join(', ')||'—'}</dd><dt>Durée</dt><dd>${esc(durTxt(s))}</dd>${cls?`<dt>Classes</dt><dd>${esc(cls)}</dd>`:''}</dl>
+  <div class="rules">${s.desc}${s.higher?`<p><strong>${s.lvl?'Avec un emplacement de niveau supérieur.':'Amélioration du sort mineur.'}</strong> ${s.fr?esc(s.higher):s.higher}</p>`:''}</div>${s.fr?'':voNote}`,btns);
+}
+function restLong(){const c=cur(),D=derive(c);
+  openDlg('Repos long',`<ul><li>PV au maximum (${D.hpMax}), PV temporaires retirés</li><li>Tous les dés de vie récupérés</li><li>Emplacements de sort et ressources rendus</li><li>Épuisement réduit de 1</li>${(c.fx||[]).length?'<li>Effets en cours terminés</li>':''}${D.features.some(f=>f.id==='phbsptResourcefu')?'<li>Inspiration héroïque (Ingénieux)</li>':''}</ul>${CHANGE_RULE[c.cls]?`<p class="note">${CHANGE_RULE[c.cls]}</p>`:''}`,
+  [['Faire le repos long','green',()=>{commit(()=>{c.hp.cur=D.hpMax;c.hp.temp=0;c.hdSpent=0;c.slotsUsed=c.slotsUsed.map(()=>0);c.uses={};c.exh=Math.max(0,c.exh-1);c.death={s:0,f:0};advance(c,28800,true);c.hp.cur=derive(c).hpMax;hpSync(c);if(D.features.some(f=>f.id==='phbsptResourcefu'))c.insp=true});closeDlg();toast('Repos long','Le personnage est reposé.','✓','crit')}],
+   ...(CHANGE_RULE[c.cls]?[['Repos puis changer un sort','',()=>{dlgFns[0]();openWizard(c,'sorts')}]]:[]),['Annuler','',closeDlg]]);}
+function restShort(){const c=cur(),D=derive(c);const log=[];
+  const body=()=>`<p>Dés de vie restants : <b class="pen">${Math.max(0,D.L-num(c.hdSpent))}</b> (d${D.hd} ${sg(D.M.con)} chacun). PV : <b class="pen">${c.hp.cur} / ${D.hpMax}</b></p><p class="pen">${log.map(esc).join(' · ')}</p><p class="note">En fin de repos, les ressources de repos court sont rendues (et une utilisation de Conduit divin, par exemple). Une heure passe : les effets plus courts se terminent.</p>`;
+  openDlg('Repos court',body(),[['Lancer un dé de vie','',()=>{const r=spendHD();if(r)log.push(`${r.r} ${sg(r.c)} = +${r.g} PV`);$('dlgB').innerHTML=body()}],['Terminer le repos','green',()=>{let gone=[];commit(()=>{gone=advance(c,3600);for(const r of D.res){const sp=num(c.uses[r.key]);for(const x of r.rec){if(x.p!=='sr')continue;if(x.t==='recoverAll')c.uses[r.key]=0;else if(x.t==='formula')c.uses[r.key]=Math.max(0,sp-evalF(x.f||'1',D))}}});closeDlg();toast('Repos court','Ressources de repos court rendues.'+(gone.length?' Fin de : '+gone.join(', ')+'.':''),'✓','crit')}],['Annuler','',closeDlg]]);}
+function spendHD(){const c=cur(),D=derive(c);if(num(c.hdSpent)>=D.L){toast('Dés de vie','Plus aucun dé de vie avant le prochain repos long.','0','fumble');return null}
+  const r=die(D.hd),g=Math.max(0,r+D.M.con);commit(()=>{c.hdSpent=num(c.hdSpent)+1;c.hp.cur=Math.min(D.hpMax,c.hp.cur+g)});toast('Dé de vie',`d${D.hd} : ${r}, ${sg(D.M.con)} de Constitution`,'+'+g,'crit');return{r,c:D.M.con,g}}
+function levelUp(){const c=cur(),D=derive(c),L=D.L;if(L>=20)return;
+  const C=D.C,nl=L+1, avg=D.hd/2+1;
+  const nf=[...C.features.filter(f=>f.lvl===nl).map(f=>nameOf(f.id)),...(c.sub&&c.sub!=='custom'&&SUBS[c.sub]?SUBS[c.sub].features.filter(f=>f.lvl===nl).map(f=>nameOf(f.id)):[]),...(c.sub==='custom'?(c.customSub.feats||[]).filter(f=>num(f.lvl)===nl).map(f=>f.name):[])];
+  const notes=[];if(nl===C.subLvl&&!c.sub)notes.push('choisir ta sous-classe');if(C.asi.includes(nl)&&nl!==19)notes.push('répartir une amélioration de caractéristique');
+  if(D.spells){const after=scaleAt(C.scales['max-prepared'],nl);if(after>D.spells.maxPrep)notes.push(`préparer ${after-D.spells.maxPrep} sort${after-D.spells.maxPrep>1?'s':''} de plus`)}
+  let gain=avg;
+  const body=()=>`<p>Au niveau ${nl}, ${esc(c.name)} gagne :</p><ul>${nf.map(n=>`<li>${esc(n)}</li>`).join('')||'<li>pas de nouvelle aptitude de classe</li>'}<li>${gain+D.M.con} PV maximum (${gain} au dé ${sg(D.M.con)} de Constitution)</li></ul>${notes.length?`<p class="note warn">Ensuite, l'assistant te demandera de : ${notes.join(', ')}.</p>`:''}`;
+  openDlg(`Passer au niveau ${nl}`,body(),[[`Lancer le d${D.hd}`,'',()=>{gain=die(D.hd);$('dlgB').innerHTML=body()}],['Monter de niveau','green',()=>{commit(()=>{c.level=nl;c.hpGains=(c.hpGains||[]).slice(0,L-1);while(c.hpGains.length<L-1)c.hpGains.push(avg);c.hpGains.push(gain);c.hp.cur+=gain+D.M.con});closeDlg();
+    const bad=visSteps(c).find(s=>s.id!=='equip'&&s.why(c));if(bad)openWizard(c,bad.id);else toast('Niveau supérieur',`Niveau ${nl}`,String(nl),'crit')}],['Annuler','',closeDlg]]);}
+function openMenu(){
+  openDlg('Sauvegarde',`<p class="soft">Tes personnages sont enregistrés dans ce navigateur. Exporte-les pour les garder ailleurs.</p><h4>Exporter</h4><textarea id="exp" readonly aria-label="Export JSON">${esc(JSON.stringify(store.chars,null,1))}</textarea><h4>Importer</h4><textarea id="imp" placeholder="Colle ici un export" aria-label="Import"></textarea><p><input type="file" id="impFile" accept=".json,application/json" aria-label="Fichier"></p>`,
+  [['Copier l\'export','',()=>{const t=$('exp');navigator.clipboard.writeText(t.value).then(()=>toast('Copié','Colle-le dans un fichier pour le garder.','✓','crit')).catch(()=>{t.focus();t.select();toast('Copie bloquée','Le texte est sélectionné : copie-le à la main.','!')})}],
+   ['Importer','',()=>{try{let a=JSON.parse($('imp').value);if(!Array.isArray(a))a=[a];a=a.filter(x=>x&&x.cls&&x.base);if(!a.length)throw 0;commit(()=>{a.forEach(x=>{x.id=uid();store.chars.push(Object.assign(blankChar(),x))})});closeDlg();toast('Import réussi',a.length+' personnage(s)','✓','crit')}catch(e){toast('Import impossible','Ce texte n\'est pas un export valide.','!','fumble')}}],['Fermer','',closeDlg]]);
+  const f=$('impFile');if(f){f.accept='.json,.xml,application/json,text/xml';f.addEventListener('change',()=>{const file=f.files&&f.files[0];if(!file)return;if(/\.xml$/i.test(file.name)){closeDlg();importAideDDFile(file);return}file.text().then(t=>{$('imp').value=t})})}
+}
+/* ---------- impression sur la fiche officielle fournie par l'utilisateur ---------- */
+/* Gabarit calibré sur la fiche D&D 2024 imprimée en A4 depuis le créateur d'aide-dd (3 pages).
+   Coordonnées en points, origine en haut à gauche ; la fiche elle-même n'est jamais livrée avec l'appli. */
+const GAB={
+ nom:"fiche D&D 2024 imprimée depuis le créateur d'aide-dd (A4, 3 pages)",
+ blank:[[0,50,35,98,12.5],[0,268,73,13,10],[0,425.5,150.5,13,5],[0,227.5,342.5,8,4],[0,399.5,342.5,8,4],[0,228.5,562,8,4.5],[0,398.5,562,8,4.5],[0,38,633,8,4.5],[0,38,687.5,8,4],[0,15,10,570,20],[0,15,815,570,22],[1,15,10,570,20],[1,15,815,570,22],[2,15,10,570,20],[2,15,815,570,22],
+  [1,393.5,56.5,8,4],[1,395,154,8,4],[1,395,290,8,4],[1,395,337,8,4],[1,395,398.5,8,4],
+  [1,404,661,12,11],[1,436,661,12,11],[1,468.5,661,12,11],[1,501,661,12,11],[1,533.5,661,12,11]],
+ txt:{name:[0,52,46,13,'l',135],bg:[0,48,67.5,8,'l',105],cls:[0,159,67.5,8,'l',85],species:[0,48,87.5,8,'l',105],sub:[0,159,87.5,8,'l',85],
+  level:[0,274,81,11,'c'],xp:[0,274,96,6,'c',30],ac:[0,330,76,16,'c'],hpTemp:[0,438,66,9,'c'],hpMax:[0,438,86,10,'c'],hdSpent:[0,481,66,9,'c'],hdMax:[0,481,86,9,'c'],
+  prof:[0,76,170,16,'c'],init:[0,261,151,13,'c'],speed:[0,346,151,11,'c'],size:[0,434,151,9,'c'],passive:[0,519,151,13,'c'],
+  spAbility:[1,45,52,8,'l',90],spMod:[1,52,79,12,'c'],spDc:[1,52,102,12,'c'],spAtk:[1,52,127,12,'c'],align:[1,397,293,7,'l',150]},
+ abil:{str:[62.5,227.5],dex:[62.5,334],con:[62.5,466],int:[160,157.5],wis:[160,315],cha:[160,472.5]},scoreX:{62.5:92.5,160:187.5},
+ saves:{str:[0,258],dex:[0,363],con:[0,494.5],int:[1,187.5],wis:[1,345],cha:[1,502.5]},
+ skills:{ath:[0,275],acr:[0,380.5],ste:[0,393.5],slt:[0,407],arc:[1,205],his:[1,218],inv:[1,231],nat:[1,244],rel:[1,257],ani:[1,362.5],ins:[1,375.5],med:[1,388],prc:[1,401.5],sur:[1,415],itm:[1,520],per:[1,533],prf:[1,546],dec:[1,559]},
+ colBox:[42.5,138.5],colVal:[55,152],
+ attacks:{rows:[211,229,247,265,283,301],x:[232,340,372,443],w:[96,0,68,112],size:7},
+ boxes:{features:[0,[[231,345,155],[398,345,155]],522],spTraits:[0,[[232,567,146]],708],feats:[0,[[400,567,155]],708],weapons:[0,[[40,637,165]],672],tools:[0,[[40,692,165]],708],
+  aspect:[1,[[397,60,158]],112],story:[1,[[397,158,158]],270],langs:[1,[[397,341,158]],357],equip:[1,[[397,402,158]],548],notes:[2,[[400,62,155]],605]},
+ armor:{lgt:[75,607.5],med:[106.5,607.5],hvy:[141,607.5],shl:[172.5,607.5]},shield:[330,91.5],insp:[76,557.5],
+ slots:{x:[192,270,343],y:[102.5,116,130]},
+ coins:{pc:410,pa:442,pe:474.5,po:507,pp:539.5,y:670},
+ spells:[{p:1,lines:[195.0,212.5,230.2,247.8,265.5,283.2,300.8,318.2,335.8,353.2,371.0,388.8,406.2,423.8,441.5,459.0,476.8,494.0,511.8,529.2,546.8,564.8,582.2,599.8,617.2,634.8,652.5,670.0,687.8,705.2]},
+  {p:2,lines:[89.2,106.5,124.2,141.8,159.5,177.2,194.8,212.2,229.8,247.2,265.0,283.2,300.8,318.2,335.8,353.2,371.0,388.8,406.2,423.8,441.5,459.0,476.8,494.0,511.8,529.2,546.8,564.8,582.2,599.8,617.2,634.8,652.5,670.0,687.8,705.2]}],
+ spellCols:{x:[43,62,161,193,235,299],w:[0,95,30,40,60,85],size:6}
+};
+const BLANK_KEY='compagnon-fiche-vierge';
+/* valeurs de la fiche, sans effets ni états en cours */
+function sheetData(c0){
+  const c=Object.assign(clone(c0),{fx:[],cond:[],exh:0}),D=derive(c),S=D.spells,C=D.C;
+  const r=spec=>rollInfo(D,spec).flat;
+  const V={name:c.name||'',bg:D.BG?D.BG.name:'',cls:C?C.name:'',species:D.SP?D.SP.name:'',sub:subName(c)||'',level:String(D.L),xp:c.xp?fmt(c.xp):'',
+    ac:String(D.ac),shield:D.shield,hpTemp:num(c.hp&&c.hp.temp)?String(c.hp.temp):'',hpMax:String(D.hpMax),hdSpent:num(c.hdSpent)?String(c.hdSpent):'',hdMax:`${D.L}d${D.hd}`,
+    prof:sg(D.pb),init:sg(r('init')),speed:D.speed,size:({sm:'Petite',med:'Moyenne'})[c.size||(D.SP&&D.SP.size[0])]||'',passive:String(10+r('skill:prc')),insp:!!c.insp,
+    abil:{},saves:{},skills:{}};
+  AB.forEach(([k])=>{V.abil[k]={score:String(D.ab[k]),mod:sg(D.M[k])};V.saves[k]={p:D.saves.includes(k),v:sg(r('save:'+k))}});
+  Object.keys(SKILLS).forEach(k=>{V.skills[k]={p:!!D.prof[k],v:sg(r('skill:'+k))}});
+  // attaques : armes équipées puis sorts mineurs offensifs
+  V.attacks=D.attacks.map(a=>[a.name,sg(a.bonus),a.dmg+' '+a.type,'']);
+  const mine=[...new Set([...(c.cantrips||[]),...D.always.map(a=>a.id),...(c.prepared||[])])].filter(k=>SP[k]).sort((a,b)=>SP[a].lvl-SP[b].lvl||SP[a].name.localeCompare(SP[b].name,'fr'));
+  for(const k of mine){const s=SP[k];if(s.lvl!==0)continue;const ro=(s.rolls||[]).find(x=>x.k==='dmg');if(!ro)continue;
+    const n=ro.n*(1+(D.L>=5)+(D.L>=11)+(D.L>=17));if(!S)continue;V.attacks.push([s.name,ro.at?sg(S.atk):'DD '+S.dc,`${n}d${ro.f} ${DMG[ro.t]||ro.t||''}`,ro.sv?'sauvegarde de '+ABN[ro.sv]:'sort mineur'])}
+  V.attacks=V.attacks.slice(0,6);
+  // aptitudes, traits, dons
+  const res=id=>{const x=D.res.find(y=>y.id===id&&!y.spell);return x?` (${x.pool?'réserve ':''}${x.max}${x.pool?'':' utilisation'+(x.max>1?'s':'')})`:''};
+  const feat=[],cap=[];
+  const spSrc=new Set(D.SP?D.SP.choices.map(ch=>nameOf(ch.from)):[]);
+  for(const f of D.features){
+    if(f.src==='Espèce')continue;
+    if(spSrc.has(f.src)){if(FT[f.id]&&FT[f.id].cat==='origin')feat.push(nameOf(f.id)+' ('+f.src+')');continue}
+    const nm=f.custom?f.name:nameOf(f.id);
+    if(f.custom&&f.src==='Perso'){feat.push(nm);continue}
+    if(!f.custom&&FT[f.id]){feat.push(nm+(f.src.startsWith('Don d')?' (origine)':''));continue}
+    cap.push([f.lvl||0,`${nm}${f.lvl?' (niv. '+f.lvl+')':''}${f.custom?'':res(f.id)}`]);
+  }
+  V.features=cap.sort((a,b)=>a[0]-b[0]).map(x=>x[1]).join('\n');V.feats=feat.join('\n');
+  const spT=[];if(D.SP){D.SP.traits.forEach(id=>spT.push(nameOf(id)));for(const ch of D.SP.choices)if(ch.sub!=='origin')(c.spChoices[ch.from]||[]).forEach(id=>spT.push(ch.type==='skill'?nameOf(ch.from)+' : '+(SKILLS[id]?SKILLS[id][0]:id):nameOf(id)));if(D.SP.dark)spT.push('Vision dans le noir '+m(D.SP.dark))}
+  V.spTraits=spT.join('\n');
+  V.armor={};((C&&C.armor)||[]).forEach(k=>V.armor[k]=true);
+  V.weapons=((C&&C.weapons)||[]).map(w=>({sim:'Armes courantes',mar:'Armes de guerre'})[w]||w).join(', ');
+  V.tools=[D.BG&&D.BG.tool?toolName(D.BG.tool):'',...((C&&C.tools)||[]).map(toolName)].filter(t=>t&&t!=='—').join(', ');
+  // sorts
+  V.slots=[];
+  if(S){V.spAbility=ABN[S.ab];V.spMod=sg(D.M[S.ab]);V.spDc=String(S.dc);V.spAtk=sg(S.atk);
+    V.slots=S.pact?Array.from({length:9},(_,i)=>i+1===S.pact.lv?S.pact.n:0):S.slots.slice(0,9)}
+  const alwFrom=Object.fromEntries(D.always.map(a=>[a.id,a.from]));
+  const tShort=s=>{const [u,v]=s.time;return({action:'1 A',bonus:'1 AB',reaction:'1 R',minute:(v||1)+' min',hour:(v||1)+' h'})[u]||timeTxt(s)};
+  const rShort=s=>{const [u,v]=s.range;return({self:'Personnelle',touch:'Contact',ft:m(v),mi:v+' km',any:'Illimitée'})[u]||'Spéciale'};
+  V.spells=mine.map(k=>{const s=SP[k];const fr=D.res.find(x=>x.key==='s:'+k);
+    return[s.lvl?String(s.lvl):'0',s.name,tShort(s),rShort(s),[s.conc?'C':'',s.rit?'R':'',[s.v?'V':'',s.s?'S':'',s.m?'M':''].filter(Boolean).join(',')].filter(Boolean).join(' · '),
+      [alwFrom[k]?(S&&C.caster&&s.cls.includes(c.cls)?'toujours préparé':alwFrom[k]):'',fr?'gratuit '+fr.max+'/RL':''].filter(Boolean).join(', ')]});
+  V.aspect=c.looks||'';V.story=c.story||'';V.align=c.align||'';V.langs=c.langs||'';
+  V.equip=(c.inventory||[]).map(it=>{const d=IT[it.id];const n=d?d.name:(it.name||'');return n+(num(it.q)>1?' ×'+it.q:'')}).filter(Boolean).join(', ');
+  V.coins={};COINS.forEach(([k])=>V.coins[k]=String(num(c.coins&&c.coins[k])));
+  V.notes=c.notes||'';
+  return V;
+}
+function loadScript(src){return new Promise((ok,ko)=>{if(window.PDFLib)return ok();const s=document.createElement('script');s.src=src;s.onload=()=>ok();s.onerror=()=>ko(new Error('script'));document.head.appendChild(s)})}
+async function fillSheet(bytes,V,off){
+  const {PDFDocument,StandardFonts,rgb}=window.PDFLib;
+  const pdf=await PDFDocument.load(bytes,{ignoreEncryption:true}),pages=pdf.getPages();
+  if(pages.length<3)throw new Error('La fiche doit avoir 3 pages.');
+  const font=await pdf.embedFont(StandardFonts.Helvetica),bold=await pdf.embedFont(StandardFonts.HelveticaBold);
+  const ink=rgb(0.07,0.15,0.55),white=rgb(1,1,1),G=GAB;
+  const X=x=>x+off.x,Y=(p,y)=>pages[p].getHeight()-y-off.y;
+  const san=t=>String(t??'').replace(/[−–]/g,'-').replace(/[  ]/g,' ').replace(/[^\n\x20-\x7E\xA0-\xFF€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•—˜™š›œžŸ]/g,'');
+  const fit=(t,f,size,maxw)=>{if(!maxw)return t;let s=t;while(s.length>1&&f.widthOfTextAtSize(s,size)>maxw)s=s.slice(0,-2)+'…';return s};
+  const put=(p,x,y,t,size,al,maxw,f)=>{f=f||font;t=san(t).replace(/\n/g,' ');if(!t)return;if(maxw)while(size>size0min(size)&&f.widthOfTextAtSize(t,size)>maxw)size-=0.25;t=fit(t,f,size,maxw);const w=f.widthOfTextAtSize(t,size);pages[p].drawText(t,{x:X(al==='c'?x-w/2:x),y:Y(p,y),size,font:f,color:ink})};
+  const size0min=sz=>Math.max(4.5,sz*0.75);
+  const mark=(p,x,y)=>pages[p].drawText('X',{x:X(x-2.4),y:Y(p,y+2.5),size:7.5,font:bold,color:ink});
+  const wrap=(t,size,maxw)=>{const out=[];for(const para of san(t).split('\n')){const words=para.split(/\s+/).filter(Boolean);let ln='';for(const w of words){const tr=ln?ln+' '+w:w;if(font.widthOfTextAtSize(tr,size)<=maxw)ln=tr;else{if(ln)out.push(ln);ln=fit(w,font,size,maxw)}}if(ln)out.push(ln)}return out};
+  const flow=(spec,text,size0)=>{if(!text)return;const [p,cols,yEnd]=spec;let size=size0||7,lines;
+    for(;;){lines=wrap(text,size,cols[0][2]);const lh=size*1.3,capa=cols.reduce((a,cl)=>a+Math.floor((yEnd-cl[1])/lh)+1,0);if(lines.length<=capa||size<=5)break;size-=0.5}
+    const lh=size*1.3;let ci=0,y=cols[0][1];for(const ln of lines){if(y>yEnd){ci++;if(ci>=cols.length)break;y=cols[ci][1]}put(p,cols[ci][0],y,ln,size,'l',cols[ci][2]);y+=lh}};
+  for(const [p,x,y,w,h] of G.blank)pages[p].drawRectangle({x:X(x),y:Y(p,y+h),width:w,height:h,color:white});
+  for(const [k,[p,x,y,size,al,maxw]] of Object.entries(G.txt))if(V[k])put(p,x,y,V[k],size,al,maxw,k==='name'?bold:font);
+  if(V.shield)mark(0,G.shield[0],G.shield[1]);if(V.insp)mark(0,G.insp[0],G.insp[1]);
+  for(const [k,[cx,cy]] of Object.entries(G.abil)){put(0,cx,cy+5,V.abil[k].mod,14,'c',0,bold);put(0,G.scoreX[cx],cy+2,V.abil[k].score,9,'c')}
+  const row=(col,top,o)=>{if(o.p)mark(0,G.colBox[col],top+2);put(0,G.colVal[col],top+4.5,o.v,7,'c')};
+  for(const [k,[col,top]] of Object.entries(G.saves))row(col,top,V.saves[k]);
+  for(const [k,[col,top]] of Object.entries(G.skills))if(V.skills[k])row(col,top,V.skills[k]);
+  V.attacks.forEach((a,i)=>{const y=G.attacks.rows[i];a.forEach((t,j)=>put(0,G.attacks.x[j],y,t,G.attacks.size,j===1?'c':'l',G.attacks.w[j]))});
+  for(const k of ['features','spTraits','feats','weapons','tools'])flow(G.boxes[k],V[k],k==='features'?7:6.5);
+  for(const [k,[x,y]] of Object.entries(G.armor))if(V.armor[k])mark(0,x,y);
+  (V.slots||[]).forEach((n,i)=>{if(n)put(1,G.slots.x[Math.floor(i/3)],G.slots.y[i%3],String(n),7,'c')});
+  const rows=[];for(const t of G.spells)for(let i=0;i<t.lines.length-1;i++)rows.push([t.p,t.lines[i+1]-4.5]);
+  V.spells.slice(0,rows.length).forEach((s,i)=>{const [p,y]=rows[i];s.forEach((t,j)=>put(p,G.spellCols.x[j],y,t,G.spellCols.size,j===0?'c':'l',G.spellCols.w[j]))});
+  for(const k of ['aspect','story','langs','equip','notes'])flow(G.boxes[k],V[k],6.5);
+  for(const [k] of COINS)put(1,G.coins[k],G.coins.y,V.coins[k],8,'c');
+  return pdf.save();
+}
+const b64=buf=>{const a=new Uint8Array(buf);let s='';for(let i=0;i<a.length;i+=0x8000)s+=String.fromCharCode.apply(null,a.subarray(i,i+0x8000));return btoa(s)};
+const unb64=s=>{const b=atob(s),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a};
+/* enregistrement via la plateforme quand la page tourne dans la visionneuse d'artefacts, sinon simple lien */
+let dlNs=null;
+function getDownloads(){if(!dlNs)dlNs=(window.claude&&typeof window.claude.use==='function')?Promise.race([window.claude.use('downloads').catch(()=>null),new Promise(r=>setTimeout(()=>r(null),4000))]):Promise.resolve(null);return dlNs}
+setTimeout(getDownloads,0);
+async function savePdf(dl,fname,blob,out){
+  try{await dl.save({filename:fname,data:blob});toast('Fiche enregistrée',fname,'✓','crit')}
+  catch(e){const code=e&&e.code;
+    if(code==='declined')toast('Enregistrement annulé','Tu peux relancer avec « Enregistrer le PDF ».','!');
+    else if(code==='rate_limited')toast('Une demande est déjà ouverte','Réponds-y, puis réessaie.','!');
+    else if(code==='host_unavailable'){out.textContent='Cette appli ne peut pas enregistrer de fichier ici : ouvre la page dans un navigateur ou sur ordinateur.'}
+    else toast('Enregistrement impossible',String(e&&e.message||code||e),'!','fumble')}
+}
+function printDlg(){
+  const c=cur();let stored=null;try{stored=localStorage.getItem(BLANK_KEY)}catch(e){}
+  let off={x:0,y:0};try{off=JSON.parse(localStorage.getItem(BLANK_KEY+'-off'))||off}catch(e){}
+  let picked=null,url=null;
+  openDlg('Imprimer ma fiche',`<p>L'appli remplit <b>ta</b> fiche officielle vierge avec les valeurs de ${esc(c.name||'ton personnage')}, sans les effets ni les états en cours. La fiche reste sur ton appareil, pour ton usage personnel.</p>
+   <p class="meta" id="blankState">${stored?'Fiche vierge enregistrée : '+esc(localStorage.getItem(BLANK_KEY+'-nom')||'fiche.pdf'):'Aucune fiche vierge enregistrée pour l\'instant.'}</p>
+   <label class="f"><input type="file" id="blankFile" accept="application/pdf,.pdf"><span class="lbl">${stored?'Remplacer la fiche vierge (PDF)':'Choisir ta fiche vierge (PDF)'}</span></label>
+   <details><summary>Ajuster le placement</summary><div class="form2"><label class="f"><input id="offX" type="number" step="0.5" value="${(off.x/2.835).toFixed(1)}"><span class="lbl">Vers la droite (mm)</span></label><label class="f"><input id="offY" type="number" step="0.5" value="${(off.y/2.835).toFixed(1)}"><span class="lbl">Vers le bas (mm)</span></label></div><p class="note">Utile seulement si ta fiche a été imprimée avec d'autres marges.</p></details>
+   <p class="note">Placement calibré sur la ${esc(GAB.nom)}. Les PV actuels restent vides, à remplir au crayon.</p><p id="pdfOut"></p>`,
+   [['Créer le PDF rempli','blue',async()=>{
+     const out=$('pdfOut');try{
+       let bytes=picked;if(!bytes){const s=localStorage.getItem(BLANK_KEY);if(!s){toast('Fiche vierge manquante','Choisis d\'abord ton PDF vierge.','!','fumble');return}bytes=unb64(s)}
+       const mm=id=>parseFloat(String($(id).value).replace(',','.'))||0,o={x:mm('offX')*2.835,y:mm('offY')*2.835};
+       try{localStorage.setItem(BLANK_KEY+'-off',JSON.stringify(o))}catch(e){}
+       out.textContent='Création du PDF…';await loadScript('lib/pdf-lib.min.js');
+       const res=await fillSheet(bytes,sheetData(c),o);
+       const fname=('Fiche '+(c.name||'personnage')).replace(/[^\p{L}\p{N} ._-]/gu,'').trim()+'.pdf',blob=new Blob([res],{type:'application/pdf'});
+       const dl=await getDownloads();
+       if(dl){out.innerHTML='<button class="btn green" id="pdfSave">Enregistrer le PDF</button>';const go=()=>savePdf(dl,fname,blob,out);$('pdfSave').onclick=go;go()}
+       else{if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(blob);
+         out.innerHTML=`<a class="btn green" href="${url}" download="${esc(fname)}">Télécharger le PDF</a>`;
+         const a=document.createElement('a');a.href=url;a.download=fname;document.body.appendChild(a);a.click();a.remove();toast('Fiche prête',fname,'✓','crit')}
+     }catch(e){out.textContent='';toast('Impossible de remplir la fiche',String(e&&e.message||e),'!','fumble')}}],['Fermer','',closeDlg]]);
+  const f=$('blankFile');f.addEventListener('change',async()=>{const file=f.files&&f.files[0];if(!file)return;const buf=await file.arrayBuffer();picked=new Uint8Array(buf);
+    try{localStorage.setItem(BLANK_KEY,b64(buf));localStorage.setItem(BLANK_KEY+'-nom',file.name);$('blankState').textContent='Fiche vierge enregistrée : '+file.name}
+    catch(e){$('blankState').textContent='Fiche chargée pour cette fois (trop lourde pour être gardée dans le navigateur).'}});
+}
+
+/* ---------- import d'un personnage du créateur d'aide-dd (XML) ---------- */
+const SK_EN=['acr','ani','arc','ath','dec','his','ins','itm','inv','med','nat','prc','prf','per','rel','slt','ste','sur'];
+const CL_EN=['barbarian','bard','cleric','druid','fighter','monk','paladin','ranger','rogue','sorcerer','warlock','wizard'];
+const nrm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[’`]/g,"'").replace(/\s+/g,' ').trim();
+function importAideDD(text){
+  const doc=new DOMParser().parseFromString(text,'application/xml');
+  if(doc.querySelector('parsererror')||!doc.querySelector('creator'))throw new Error('Ce fichier n\'est pas un export XML du créateur d\'aide-dd.');
+  const g=t=>{const e=doc.querySelector('creator > '+t);return e?e.textContent.trim():''},list=t=>g(t).split(',').map(s=>s.trim());
+  const empty=s=>!s||s==='...'||s==='…';
+  const rep={ok:[],perso:[],notes:[]};
+  const c=blankChar();c.name=!empty(g('name'))&&g('name')!=='Character Name'?g('name'):'Personnage importé';
+  const cls=Object.keys(CL).find(k=>nrm(CL[k].name)===nrm(g('className')))||CL_EN[num(g('class1'))-1];
+  if(!CL[cls])throw new Error('Classe inconnue : '+g('className'));
+  const C=CL[cls];c.cls=cls;c.level=clamp(num(g('level1'))||1,1,20);c.xp=num(g('XP'));
+  rep.ok.push(`${C.name} niveau ${c.level}`);
+  if(num(g('level2'))>0)rep.notes.push('Le multiclassage n\'est pas encore pris en charge : seule la première classe est importée.');
+  const subN=g('subClassName');
+  if(!empty(subN)){const s=C.subclasses.find(x=>nrm(x.name)===nrm(subN));if(s){c.sub=s.id;rep.ok.push('Sous-classe : '+s.name)}else{c.sub='custom';c.customSub.name=subN;rep.perso.push(`Sous-classe « ${subN} » : ses aptitudes et sorts toujours préparés sont à recopier depuis ton manuel`)}}
+  // espèce
+  const sp=Object.keys(SPC).find(k=>nrm(SPC[k].name)===nrm(g('speciesName')));
+  if(sp){c.species=sp;const S=SPC[sp];c.size=S.size.length===1?S.size[0]:'med';rep.ok.push('Espèce : '+S.name);
+    const lin=g('lineage');if(!empty(lin))for(const ch of S.choices)if(ch.type==='item'){const id=ch.pool.find(p=>nrm(nameOf(p))===nrm(lin));if(id)c.spChoices[ch.from]=[id]}}
+  else if(!empty(g('speciesName')))rep.notes.push(`Espèce « ${g('speciesName')} » absente du SRD : choisis la plus proche dans l'assistant`);
+  // historique et caractéristiques
+  const bonus={};AB.forEach(([k])=>{const v=num(String(g('b'+k)).replace('+',''));if(v)bonus[k]=v});
+  const bg=Object.keys(BGS).find(k=>nrm(BGS[k].name)===nrm(g('backName')));
+  const feats=list('feats').filter(Boolean);
+  const originFeat=n=>Object.keys(FT).find(k=>FT[k].cat==='origin'&&nrm(FT[k].name)===nrm(n));
+  if(bg){c.bg=bg;rep.ok.push('Historique : '+BGS[bg].name)}
+  else if(!empty(g('backName'))){c.bg='custom';const sk=list('skillB').filter(x=>x!=='').map(i=>SK_EN[num(i)]).filter(Boolean);
+    c.customBg={name:g('backName'),abilities:Object.keys(bonus).slice(0,3),skills:[sk[0]||'',sk[1]||''],feat:originFeat(feats[0])||'',tool:list('tool').filter(Boolean)[0]||''};
+    rep.perso.push(`Historique « ${g('backName')} » : vérifie ses 3 caractéristiques, ses compétences et son don d'origine dans l'assistant`)}
+  c.abMethod='manual';AB.forEach(([k])=>{c.base[k]=num(g(k))||10});
+  const BG=bgOf(c),bk=Object.keys(bonus);
+  if(bk.length===3&&bk.every(k=>bonus[k]===1)&&BG&&bk.every(k=>(BG.abilities||[]).includes(k)))c.bonusMode='111';else{c.bonusMode='21';c.bgBonus=bonus}
+  rep.ok.push('Caractéristiques : '+AB.map(([k,n,a])=>`${a} ${c.base[k]}${bonus[k]?'+'+bonus[k]:''}`).join(', '));
+  if(C.asi.some(l=>l<=c.level&&l!==19))rep.notes.push('Améliorations de caractéristique : vérifie qu\'elles ne sont pas déjà comptées dans les scores importés');
+  // compétences de classe
+  const skc=list('skillC').map(num).filter(i=>i>0).map(i=>SK_EN[i]).filter(k=>k&&(C.skills.pool.includes('*')||C.skills.pool.includes(k)));
+  c.skills=[...new Set(skc)].slice(0,C.skills.n);
+  // dons
+  for(const n of feats){
+    if(BG&&BG.feat&&nrm(nameOf(BG.feat))===nrm(n))continue;
+    let done=false;
+    if(c.species)for(const ch of SPC[c.species].choices)if(ch.type==='item'&&ch.sub==='origin'&&!(c.spChoices[ch.from]||[]).length){const id=originFeat(n);if(id){c.spChoices[ch.from]=[id];done=true;rep.ok.push('Don d\'espèce : '+FT[id].name)}}
+    if(!done)for(const ch of classChoices(c,c.level)){const id=ch.pool.find(p=>nrm(nameOf(p))===nrm(n));if(id){c.choices[ch.key]=[id];done=true;rep.ok.push('Option de classe : '+nameOf(id));break}}
+    if(!done){c.customFeats.push({lvl:0,name:n,text:'Importé depuis aide-dd. Ce don n\'est pas dans le SRD : recopie son effet depuis ton manuel.'});rep.perso.push(`Don « ${n} » : recopie son effet depuis ton manuel`);
+      if(c.species){const ch=SPC[c.species].choices.find(x=>x.type==='item'&&x.sub==='origin'&&!(c.spChoices[x.from]||[]).length);if(ch)c.spChoices[ch.from]=['@perso']}}
+  }
+  // sorts
+  const extra=[],spId=n=>Object.keys(SP).find(k=>nrm(SP[k].name)===nrm(n)||nrm(SP[k].en)===nrm(n));
+  const MI='phbftMagicInitia',hasMI=derive(c).features.some(f=>f.id===MI),opt=[];for(let i=0;i<=6;i++)opt.push(...list('option'+i));
+  for(const n of [...new Set(opt.filter(x=>x&&x!=='0'&&x!=='RFU'))]){const id=spId(n);if(id&&hasMI){(c.cantripPicks[MI]=c.cantripPicks[MI]||[]).push(id)}else extra.push(id?SP[id].name:n)}
+  if(hasMI&&(c.cantripPicks[MI]||[]).length)rep.ok.push('Sorts d\'Initié à la magie : '+c.cantripPicks[MI].map(k=>SP[k].name).join(', '));
+  const cs=[];for(let i=0;i<=19;i++)cs.push(...list('spells'+i));
+  for(const n of [...new Set(cs.filter(x=>x&&x!=='0'&&x!=='RFU'))]){const id=spId(n);
+    if(id&&C.caster&&SP[id].cls.includes(cls)){(SP[id].lvl===0?c.cantrips:c.prepared).push(id)}else extra.push(id?SP[id].name:n)}
+  c.cantrips=[...new Set(c.cantrips)];c.prepared=[...new Set(c.prepared)];
+  if(extra.length)rep.notes.push('Sorts venus d\'un don ou hors de ta liste de classe, notés dans tes notes : '+extra.join(', '));
+  // équipement et pièces
+  const seen=new Set(),addItem=(n,q,eq)=>{n=String(n||'').trim();if(empty(n)||nrm(n)==='sans bouclier')return;const key=nrm(n).replace(/s$/,'');if(seen.has(key))return;seen.add(key);
+    const id=Object.keys(IT).find(k=>nrm(IT[k].name)===nrm(n)||nrm(IT[k].name).replace(/s$/,'')===key);c.inventory.push(id?{id,name:IT[id].name,q:q||1,eq:!!eq&&['weapon','armor'].includes(IT[id].k)}:{name:n.charAt(0).toUpperCase()+n.slice(1),q:q||1})};
+  list('armor').forEach(n=>addItem(n,1,true));
+  const w=list('weapons');for(let i=0;i<w.length;i+=2)addItem(w[i],num(w[i+1])||1,true);
+  list('tool').forEach(n=>addItem(n,1,false));
+  for(const part of g('equipment').split(/[,\n]/)){const t=part.trim();if(!t)continue;const mm=t.match(/^(\d+)\s+(.*)$/);addItem(mm?mm[2]:t,mm?num(mm[1]):1,false)}
+  c.equipClass='import';c.equipBg='import';
+  c.coins={pc:num(g('cp')),pa:num(g('sp')),pe:num(g('ep')),po:num(g('gp')),pp:num(g('pp'))};
+  const hp=list('hp');c.hpGains=[];for(let l=2;l<=c.level;l++){const v=num(hp[l]);c.hpGains.push(v>0?v:C.hd/2+1)}
+  if(!empty(g('appearance')))c.looks=g('appearance');if(!empty(g('backstory')))c.story=g('backstory');
+  if(extra.length)c.notes=(c.notes?c.notes+'\n':'')+'Sorts importés d\'aide-dd (hors liste de classe) : '+extra.join(', ');
+  c.hp={cur:derive(c).hpMax,temp:0};
+  return{c,rep};
+}
+function importAideDDFile(file){
+  file.text().then(t=>{let out;try{out=importAideDD(t)}catch(e){toast('Import impossible',String(e&&e.message||e),'!','fumble');return}
+    const {c,rep}=out;commit(()=>{store.chars.push(c);store.cur=c.id});
+    const bad=visSteps(c).filter(s=>s.id!=='equip'&&s.why(c));
+    openDlg('Personnage importé',`<p><b>${esc(c.name)}</b> est importé depuis aide-dd.</p><ul>${rep.ok.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>${rep.perso.length?`<h4>Devenu du contenu perso (hors SRD)</h4><ul>${rep.perso.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}${rep.notes.length?`<h4>À vérifier</h4><ul>${rep.notes.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}${bad.length?`<p class="note warn">L'assistant va maintenant te faire compléter ${bad.length} étape${bad.length>1?'s':''} : ${esc(bad.map(s=>s.t).join(', '))}.</p>`:'<p class="note">Tout est complet.</p>'}`,
+      [[bad.length?'Compléter avec l\'assistant':'Ouvrir la fiche','green',()=>{closeDlg();if(bad.length)openWizard(c,bad[0].id);else{view='sheet';render()}}]]);
+  });
+}
+function openWizard(c,stepId){W={c:c?clone(c):blankChar(),edit:!!c,i:0};if(stepId){const i=visSteps(W.c).findIndex(s=>s.id===stepId);if(i>=0)W.i=i}view='wizard';render();window.scrollTo(0,0)}
+function startKit(c){
+  const inv=[];let gold=0,weapon=false;
+  const addList=o=>{if(!o)return;gold+=o.gold||0;for(const x of o.items){if(x.id&&IT[x.id]){const d=IT[x.id];let eq=d.k==='armor';if(d.k==='weapon'&&!weapon){eq=true;weapon=true}inv.push({id:x.id,name:d.name,q:x.n||1,eq})}else if(x.focus)inv.push({name:'Symbole sacré',q:1});else if(x.other)inv.push({name:{music:'Instrument de musique',game:'Jeu',art:'Outils d\'artisan'}[x.key]||x.key,q:1})}};
+  const C=CL[c.cls];if(c.equipClass==='gold')gold+=C.wealth;else if(c.equipClass!=null)addList(C.equip[c.equipClass]);
+  const b=bgOf(c);if(c.equipBg==='gold')gold+=50;else if(b&&b.equip&&c.equipBg!=null)addList(b.equip[c.equipBg]);
+  return{inv,gold};
+}
+function finishWizard(){
+  const c=W.c, D=derive(c);
+  if(!W.edit){
+    const kit=startKit(c);
+    c.inventory=kit.inv;c.coins.po=kit.gold;c.hpGains=Array.from({length:D.L-1},()=>D.hd/2+1);
+    const D2=derive(c);c.hp={cur:D2.hpMax,temp:0};c.xp=XP[D.L-1];
+    snap();store.chars.push(c);store.cur=c.id;
+  }else{
+    snap();const i=store.chars.findIndex(x=>x.id===c.id);c.hp.cur=Math.min(c.hp.cur,derive(c).hpMax);store.chars[i]=c;store.cur=c.id;
+  }
+  W=null;view='sheet';save();render();window.scrollTo(0,0);
+}
+
+/* ---------- effets : rendu ---------- */
+function vEffects(c,D){
+  const E=D.E,fx=c.fx||[],conc=fx.find(x=>x.conc);
+  const items=fx.map(x=>`<li><button class="fxn" data-act="fx-info" data-k="${x.id}">${esc(x.name)}${x.sub?` <small class="soft">${esc(x.sub)}</small>`:''}</button><span class="fxr">${x.conc?'<span class="tag on" title="Concentration">C</span>':''}<span class="left">${leftTxt(x.left)}</span><button class="x" data-act="fx-end" data-k="${x.id}" aria-label="Terminer ${esc(x.name)}">×</button></span><span class="fxt">${esc(descFx(x,D))}${x.note?` <span class="soft">· ${esc(x.note)}</span>`:''}</span></li>`).join('');
+  const cl=E.conds.map(cn=>`<li class="cnd"><span class="fxn">${esc(cn.n)}${cn.src!=='manuel'?` <small class="soft">(${esc(cn.src)})</small>`:''}</span><span class="fxr">${cn.src==='manuel'?`<button class="x" data-act="cond" data-v="${esc(cn.n)}" aria-label="Retirer l'état ${esc(cn.n)}">×</button>`:''}</span><span class="fxt">${esc(COND_FX[cn.n]?COND_FX[cn.n].txt:'')}</span></li>`).join('');
+  const sum=[];
+  if(E.vs.a.length||E.vs.d.length){const md=E.vs.a.length&&E.vs.d.length?'':E.vs.a.length?'avantage':'désavantage';sum.push(`<p><b>Attaques contre toi :</b> ${md?md+' ('+esc((md==='avantage'?E.vs.a:E.vs.d).join(', '))+')':'avantage et désavantage s\'annulent'}</p>`)}
+  const dr=Object.entries(E.dr);if(dr.length)sum.push(`<p><b>Résistances :</b> ${E.dr.all?'tous les dégâts ('+esc(E.dr.all)+')':esc(dr.map(([t,s])=>(DMG[t]||t)+' ('+s+')').join(', '))}</p>`);
+  const di=Object.entries(E.di);if(di.length)sum.push(`<p><b>Immunités :</b> ${esc(di.map(([t,s])=>(DMG[t]||t)+' ('+s+')').join(', '))}</p>`);
+  if(E.imm.length)sum.push(`<p><b>Immunisé contre l'état :</b> ${esc(E.imm.join(', '))}</p>`);
+  const mv=Object.entries(E.move).map(([k,v])=>({fly:'vol',climb:'escalade',swim:'nage'}[k]||k)+' '+(v==='walk'?D.speed:m(v)));if(mv.length)sum.push(`<p><b>Déplacements :</b> ${esc(mv.join(', '))}</p>`);
+  if(E.sense.darkvision)sum.push(`<p><b>Vision dans le noir :</b> ${m(E.sense.darkvision)}</p>`);
+  if(E.temp)sum.push(`<p><b>PV temporaires à chaque tour :</b> ${E.temp.n} (${esc(E.temp.src)})</p>`);
+  if(E.crit<20)sum.push(`<p><b>Coup critique :</b> sur ${E.crit}–20</p>`);
+  const lib=(c.fxLib||[]).map((t,i)=>`<span class="libc"><button class="chip sm on2" data-act="fx-lib" data-i="${i}">${esc(t.name)}</button><button class="xs" data-act="fx-libdel" data-i="${i}" aria-label="Supprimer le modèle ${esc(t.name)}">×</button></span>`).join('');
+  return`<section class="card" style="--o:0"><h2>Effets et états</h2><p class="hint">Sorts lancés sur toi, aptitudes activées et états : leurs bonus et malus sont déjà comptés partout sur la fiche (valeurs surlignées). En combat, touche « Round suivant » au début de chacun de tes tours pour décompter les durées.</p>
+   ${conc?`<div class="conc"><span>Concentration : ${esc(conc.name)}</span><button class="btn sm" data-act="fx-end" data-k="${conc.id}">Rompre</button></div>`:''}
+   ${items||cl?`<ul class="fxl">${items}${cl}</ul>`:'<p class="empty">Aucun effet en cours. Lance un sort ou active une aptitude : la fiche s\'adapte toute seule.</p>'}
+   ${sum.length?`<div class="fxsum">${sum.join('')}</div>`:''}
+   <div class="row"><b>Ajouter un état</b><div class="chips">${COND.map(x=>`<button class="chip${c.cond.includes(x)?' on':''}" data-act="cond" data-v="${esc(x)}" aria-pressed="${c.cond.includes(x)}">${esc(x)}</button>`).join('')}</div></div>
+   ${lib?`<div class="row"><b>Mes effets</b><div class="chips">${lib}</div></div>`:''}
+   <div class="row-btns" style="margin-top:10px"><button class="btn sm" data-act="fx-round" ${fx.length?'':'disabled'}>Round suivant</button><button class="btn sm" data-act="fx-new">Ajouter un effet</button></div></section>`;
+}
+
+/* ---------- lancer un sort, activer une aptitude ---------- */
+function castSpell(id,how){
+  const c=cur(),s=SP[id],P=fxPlan(s,how.lv);
+  const concOld=s.conc?(c.fx||[]).find(x=>x.conc):null;
+  const needT=P.vars.length>0&&s.range[0]!=='self',needV=P.vars.length>1;
+  if(!needT&&!needV&&!concOld){doCast(id,how,P,{self:P.vars.length>0,vi:0});return}
+  const D=derive(c),tg=P.other?'other':'me';
+  openDlg('Lancer '+s.name,`${needT?`<h4>Sur qui ?</h4><div class="seg" role="group" aria-label="Cible">${[['me','Sur moi'],['other','Sur une autre créature']].map(([k,l])=>`<button type="button" data-act="cast-t" data-v="${k}" aria-pressed="${k===tg}">${l}</button>`).join('')}</div><p class="note">Sur toi, l'effet modifie directement ta fiche. Sur une autre créature, il reste listé pour suivre sa durée${s.conc?' et ta concentration':''}.</p>`:''}
+   ${needV?`<h4>Quel effet ?</h4><label class="f"><select id="castV">${P.vars.map((v,i)=>[i,fxText(v.ch,v.st,D)]).sort((a,b)=>a[1].localeCompare(b[1],'fr')).map(([i,l])=>`<option value="${i}">${esc(l)}</option>`).join('')}</select></label>`:''}
+   ${concOld?`<p class="note warn">Tu te concentres déjà sur ${esc(concOld.name)} : lancer ce sort y met fin.</p>`:''}`,
+   [['Lancer','blue',()=>{const t=document.querySelector('#dlgB [data-act=cast-t][aria-pressed=true]');doCast(id,how,P,{self:P.vars.length>0&&(!needT||!t||t.dataset.v==='me'),vi:needV?num($('castV').value):0})}],['Annuler','',closeDlg]]);
+}
+function doCast(id,how,P,o){
+  const c=cur(),s=SP[id],D0=derive(c),S=D0.spells,mod=S?D0.M[S.ab]:0,v=P.vars[o.vi]||null;let ended=[],x=null;
+  commit(()=>{
+    if(how.slot!=null)c.slotsUsed[how.slot]=num(c.slotsUsed[how.slot])+1;
+    if(how.free)c.uses[how.free]=num(c.uses[how.free])+1;
+    if(s.conc)ended=endFx(c,y=>y.conc);
+    endFx(c,y=>y.kind==='spell'&&y.ref===id);
+    if(P.track){const self=!!(o.self&&v);x={id:uid(),kind:'spell',ref:id,name:s.name,lvl:how.lv,conc:!!s.conc,left:P.left||null,self,rs:s.range[0]==='self',ch:v?v.ch:[],st:v?v.st:[],cc:P.cc,note:P.note,mod};
+      if(P.vars.length>1&&v)x.sub=fxText(v.ch,v.st,D0,mod);
+      c.fx.push(x);fxStart(c,x)}
+  });
+  closeDlg();
+  const D1=derive(c),diff=[];
+  if(D0.ac!==D1.ac)diff.push(`CA ${D0.ac} → ${D1.ac}`);if(D0.hpMax!==D1.hpMax)diff.push(`PV max ${D0.hpMax} → ${D1.hpMax}`);if(D0.speed!==D1.speed)diff.push(`vitesse ${D0.speed} → ${D1.speed}`);
+  const what=x?(x.self?'Sur toi : '+(fxText(x.ch,x.st,D1,mod)||'effet actif'):descFx(x,D1)):'';
+  const info=[how.slot!=null?`Emplacement de niveau ${how.lv} dépensé`:how.free?'Lancement gratuit utilisé':'',ended.length?'concentration sur '+ended.join(', ')+' terminée':'',what,diff.join(', ')].filter(Boolean);
+  const rolls=castRolls(s,how.lv,D1),sv=(s.rolls||[]).find(r=>r.sv);
+  if(rolls.length)openDlg(s.name,`<p class="meta">${esc(info.join(' · '))}</p>${sv&&S?`<p>La cible fait une sauvegarde de ${ABN[sv.sv]||sv.sv} contre ton DD <b>${S.dc}</b>.</p>`:''}<p class="note">Lance les dés ici ou à la table.</p>`,[...rolls,['Fermer','',closeDlg]]);
+  else toast(s.name,info.join(' · ')||'Sort lancé.','✓','crit');
+}
+function castRolls(s,lv,D){
+  const S=D.spells,mod=S?D.M[S.ab]:0,out=[];
+  for(const r of s.rolls||[]){let n=r.n;if(s.lvl>0)n+=num(r.sc)*Math.max(0,lv-s.lvl);else if(r.k==='dmg')n*=1+(D.L>=5)+(D.L>=11)+(D.L>=17);
+    const b=r.b?(String(r.b).includes('@mod')?mod:evalF(r.b,D)):0,ex=`${n}d${r.f}${b?sg(b):''}`,tl=ROLLNM[r.nm]!=null?ROLLNM[r.nm]:'';
+    if(r.k==='heal'){const temp=r.t==='temphp';out.push([`${temp?'PV temporaires':'Soins'} : ${ex}`,'green',()=>rollDmg(ex,s.name,'',[],temp?'PV temporaires':'Soins')]);out.push([`Sur moi (${ex})`,'',()=>healSelf(ex,s.name,temp)])}
+    else out.push([`Dégâts ${tl?tl+' ':''}: ${ex} ${DMG[r.t]||r.t||''}`.trim(),'red',()=>rollDmg(ex,s.name+(tl?' ('+tl+')':''),DMG[r.t]||r.t||'')]);
+  }
+  if((s.rolls||[]).some(r=>r.at))out.unshift(['Jet d\'attaque de sort','blue',()=>rollD20('Attaque : '+s.name,'spell',true)]);
+  return out;
+}
+function healSelf(ex,name,temp){const c=cur(),mx=derive(c).hpMax,mm=ex.match(/^(\d+)d(\d+)([+−-]\d+)?$/);const rs=Array.from({length:num(mm[1])},()=>die(num(mm[2]))),b=num((mm[3]||'0').replace('−','-')),tot=Math.max(0,rs.reduce((a,x)=>a+x,0)+b);
+  commit(()=>{if(temp)c.hp.temp=Math.max(c.hp.temp,tot);else{if(c.hp.cur<=0)c.death={s:0,f:0};c.hp.cur=Math.min(mx,c.hp.cur+tot)}hpSync(c)});
+  toast(name,`${ex} : ${rs.join(' + ')}${b?', '+sg(b):''} · ${temp?'PV temporaires':'PV '+c.hp.cur+' / '+mx}`,'+'+tot,'crit')}
+function featActs(t,D){const c=D.c;
+  const vs=(t.eff||[]).filter(e=>(e.lk||(e.tr&&e.dis))&&!(e.st||[]).some(x=>BAD_ST.has(x))&&(e.ch.length?e.ch.every(fxPos):!!(e.c||e.d||(e.st||[]).includes('invisible'))));
+  return vs.map(e=>{const r=e.c?D.res.find(x=>x.key==='u:'+e.c):null,named=vs.length>1||!!FXN[e.n],nm=named?(FXN[e.n]||fxText(e.ch,e.st,D)||e.n):t.name;
+    return{e,r,nm,label:'Activer'+(named?' : '+nm:'')+(r?' ('+r.name+' −1)':''),dis:r?r.max-num(c.uses[r.key])<=0:false}})}
+function activateFeat(id,a){const c=cur();
+  commit(()=>{if(a.r)c.uses[a.r.key]=num(c.uses[a.r.key])+1;endFx(c,x=>x.kind==='feat'&&x.ref===id&&x.en===a.e.n);const x={id:uid(),kind:'feat',ref:id,en:a.e.n,name:a.nm,conc:false,left:a.e.d??null,self:true,ch:a.e.ch,st:a.e.st||[],cc:[]};c.fx.push(x);fxStart(c,x)});
+  closeDlg();const D=derive(c);toast(a.nm,[fxText(a.e.ch,a.e.st,D),a.r?a.r.name+' : '+Math.max(0,a.r.max-num(c.uses[a.r.key]))+' restant(s)':''].filter(Boolean).join(' · ')||'Activé.','✓','crit')}
+function useTpl(tpl){const c=cur(),D=derive(c);const r=tpl.cost?D.res.find(x=>x.key===tpl.cost):null;
+  if(r&&r.max-num(c.uses[r.key])<=0){toast(tpl.name,`Plus d'utilisation de ${r.name}.`,'0','fumble');return false}
+  let ended=[];commit(()=>{if(r)c.uses[r.key]=num(c.uses[r.key])+1;if(tpl.conc)ended=endFx(c,x=>x.conc);endFx(c,x=>x.kind==='custom'&&x.name===tpl.name);const x={id:uid(),kind:'custom',name:tpl.name,conc:!!tpl.conc,left:tpl.dur||null,self:true,ch:tpl.ch||[],st:[],cc:[],note:tpl.note||''};c.fx.push(x);fxStart(c,x)});
+  toast(tpl.name,[fxText(tpl.ch,[],derive(c))||'Effet actif',r?r.name+' −1':'',ended.length?'fin de '+ended.join(', '):''].filter(Boolean).join(' · '),'✓','crit');return true}
+const pv=s=>{s=String(s||'').trim().replace(/−/g,'-').replace(/\s/g,'');if(!s)return null;if(/^[+-]?\d+$/.test(s))return parseInt(s,10);if(/^[+-]?\d*d\d+$/i.test(s))return s.replace(/^\+/,'').toLowerCase();return undefined};
+function fxNewDlg(pre){const c=cur(),D=derive(c);
+  const durs=[[6,'1 round'],[60,'1 minute (10 rounds)'],[600,'10 minutes'],[3600,'1 heure'],[28800,'8 heures'],['','Jusqu\'au repos long']];
+  openDlg('Ajouter un effet',`<p class="note">Pour une aptitude de ton manuel (Vœu d'hostilité…), un objet, une potion ou un sort lancé sur toi par un allié. Ne remplis que ce qui change.</p>
+  <div class="form2">
+   <label class="f"><input id="ceName" value="${esc(pre||'')}" autocomplete="off" placeholder="Vœu d'hostilité"><span class="lbl">Nom</span></label>
+   <label class="f"><select id="ceDur">${durs.map(([v,l])=>`<option value="${v}" ${v===60?'selected':''}>${l}</option>`).join('')}</select><span class="lbl">Durée</span></label>
+   <label class="f"><select id="ceCost"><option value="">Rien</option>${D.res.map(r=>`<option value="${r.key}">${esc(r.name)}</option>`).join('')}</select><span class="lbl">Consomme 1 utilisation de</span></label>
+   <label class="chk"><input type="checkbox" id="ceConc"> Demande ta concentration</label>
+   <label class="f"><input id="ceAc" inputmode="numeric" autocomplete="off" placeholder="+2"><span class="lbl">CA</span></label>
+   <label class="f"><select id="ceAtkM"><option value="">Normal</option><option value="1">Avantage</option><option value="-1">Désavantage</option></select><span class="lbl">Tes jets d'attaque</span></label>
+   <label class="f"><input id="ceAtk" autocomplete="off" placeholder="+1 ou 1d4"><span class="lbl">Bonus aux attaques</span></label>
+   <label class="f"><input id="ceDmg" autocomplete="off" placeholder="1d6"><span class="lbl">Dégâts en plus avec tes armes</span></label>
+   <label class="f"><select id="ceDmgT"><option value="">Type de dégâts…</option>${Object.entries(DMG).map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select><span class="lbl">Type des dégâts en plus</span></label>
+   <label class="f"><input id="ceSave" autocomplete="off" placeholder="+1 ou 1d4"><span class="lbl">Bonus aux sauvegardes</span></label>
+   <label class="f"><input id="ceSpd" inputmode="decimal" autocomplete="off" placeholder="+3"><span class="lbl">Vitesse (en mètres)</span></label>
+   <label class="f"><input id="ceHp" inputmode="numeric" autocomplete="off" placeholder="+5"><span class="lbl">PV maximum</span></label>
+   <label class="f"><select id="ceVs"><option value="">Normal</option><option value="1">Avec avantage</option><option value="-1">Avec désavantage</option></select><span class="lbl">Attaques contre toi</span></label>
+   <label class="f"><input id="ceRes" autocomplete="off" placeholder="feu, froid"><span class="lbl">Résistances</span></label>
+  </div>
+  <label class="f"><input id="ceNote" autocomplete="off" placeholder="contre la cible du vœu"><span class="lbl">Précision (facultatif)</span></label>
+  <label class="chk"><input type="checkbox" id="ceKeep" checked> Garder dans « Mes effets » pour le réactiver d'une touche</label>`,
+  [['Activer','green',()=>{
+    const name=$('ceName').value.trim();if(!name){$('ceName').focus();return}
+    const val={ac:pv($('ceAc').value),atk:pv($('ceAtk').value),dmg:pv($('ceDmg').value),save:pv($('ceSave').value),hp:pv($('ceHp').value)};
+    const bad=Object.entries(val).find(([k,v])=>v===undefined||(['ac','hp'].includes(k)&&v!=null&&typeof v!=='number'));if(bad){toast('Valeur non comprise','Écris un nombre (+2, −1) ou un dé (1d4).','?','fumble');return}
+    const ch=[];if(typeof val.ac==='number'&&val.ac)ch.push(['ac','add',val.ac]);
+    if(val.atk)['mw','rw','ms','rs'].forEach(k=>ch.push(['atk.'+k,'add',val.atk]));
+    if($('ceAtkM').value)ch.push(['mode.atk','add',num($('ceAtkM').value)]);
+    if(val.dmg){const t=$('ceDmgT').value,dv=typeof val.dmg==='number'?val.dmg:val.dmg+(t?'['+t+']':'');['mw','rw'].forEach(k=>ch.push(['dmg.'+k,'add',dv]))}
+    if(val.save)ch.push(['save','add',val.save]);
+    const sp=parseFloat(String($('ceSpd').value).replace(',','.').replace(/−/g,'-'));if(sp)ch.push(['speed','add',Math.round(sp/1.5*5)]);
+    if(typeof val.hp==='number'&&val.hp)ch.push(['hpMax','add',val.hp]);
+    if($('ceVs').value)ch.push(['vs','add',num($('ceVs').value)]);
+    const rev=Object.fromEntries(Object.entries(DMG).map(([k,l])=>[l,k]));String($('ceRes').value).split(/[,;]/).map(x=>x.trim().toLowerCase()).filter(x=>rev[x]).forEach(x=>ch.push(['dr','add',rev[x]]));
+    const tpl={name,dur:num($('ceDur').value)||null,conc:$('ceConc').checked,cost:$('ceCost').value,ch,note:$('ceNote').value.trim()};
+    if($('ceKeep').checked){const lib=c.fxLib||(c.fxLib=[]);const i=lib.findIndex(x=>x.name===name);if(i>=0)lib[i]=tpl;else lib.push(tpl)}
+    closeDlg();useTpl(tpl)}],['Annuler','',closeDlg]]);
+}
+function concCheck(dmg){const c=cur(),cc=(c.fx||[]).find(x=>x.conc);if(!cc)return;const dc=Math.min(30,Math.max(10,Math.floor(dmg/2))),r=rollInfo(derive(c),'save:con');
+  const fail=()=>{commit(()=>endFx(c,x=>x.conc));closeDlg();toast('Concentration rompue',cc.name+' prend fin.','✗','fumble')};
+  openDlg('Concentration',`<p>Tu as pris des dégâts en te concentrant sur <b>${esc(cc.name)}</b>. Fais une sauvegarde de Constitution <b>DD ${dc}</b> pour la garder.</p>`,
+  [[`Lancer (${rvTxt(r)})`,'blue',()=>{const res=rollD20(`Concentration (DD ${dc})`,'save:con',false,dc);if(res&&res.tot<dc){commit(()=>endFx(c,x=>x.conc))}closeDlg()}],['Réussie','green',closeDlg],['Ratée','red',fail]]);
+}
+
+/* ---------- personnage d'exemple ---------- */
+function sample(){
+  const c=blankChar();Object.assign(c,{sample:true,name:'Sire Aldric',cls:'paladin',level:6,sub:'phbpdnOathOfDevo',bg:'phbbgSoldier0000',species:'phbspHuman000000',size:'med',
+    spChoices:{phbsptSkillful00:['prc'],phbsptVersatile0:['phbftAlert000000']},abMethod:'standard',std:{str:15,cha:14,con:13,wis:12,dex:10,int:8},bonusMode:'21',bgBonus:{str:2,con:1},asi:{4:{str:1,cha:1}},
+    skills:['per','ins'],choices:{'phbpdnFightingSt@2':['phbfstDefense000']},prepared:['phbsplBless00000','phbsplCommand000','phbsplCureWounds','phbsplSearingSmi','phbsplLesserRest','phbsplShiningSmi'],equipClass:0,equipBg:0,align:'Loyal bon',xp:15200,
+    notes:'Séance 9 : la tour de guet abandonnée. Le baron Merrow nous doit 200 po.'});
+  W={c,edit:false};finishWizard();const s=cur();s.xp=15200;s.hp.cur=41;s.slotsUsed[0]=1;s.uses['u:phbpdnLayOnHands']=8;save();view='list';
+}
+
+/* ---------- évènements ---------- */
+const toggleIn=(a,v)=>{const j=a.indexOf(v);j<0?a.push(v):a.splice(j,1)};
+const setPath=(o,p,v)=>{const ks=p.split('.');for(let i=0;i<ks.length-1;i++)o=o[ks[i]];o[ks.at(-1)]=v};
+function showPanel(){const pn=document.querySelector('.wz .panel');if(pn&&window.innerWidth<900)pn.scrollIntoView({behavior:'smooth',block:'start'})}
+function amount(){const el=$('amt'),n=num(el.value);if(n<=0){el.focus();toast('Quel montant ?','Saisis un nombre de PV, puis choisis.','—');return 0}el.value='';return n}
+document.addEventListener('click',e=>{
+  if(e.target.closest('#toast')){$('toast').classList.remove('show');return}
+  if(e.target.id==='ov'){closeDlg();return}
+  const t=e.target.closest('[data-act]');if(!t||t.disabled)return;
+  const a=t.dataset.act, v=t.dataset.v, k=t.dataset.k, i=num(t.dataset.i);
+  const c=view==='sheet'?cur():null, w=W&&W.c;
+  switch(a){
+    case 'rollmode':rollMode=v;render();break;
+    case 'undo':if(undo.length){store=JSON.parse(undo.pop());save();render();toast('Annulé','Dernière modification annulée.','↶')}break;
+    case 'new':openWizard(null);break;
+    case 'open':store.cur=t.dataset.id;view='sheet';save();render();window.scrollTo(0,0);break;
+    case 'del':{const id=t.dataset.id,ch=store.chars.find(x=>x.id===id);openDlg('Supprimer ce personnage ?',`<p>${esc(ch.name)} sera supprimé de ce navigateur.</p>`,[['Supprimer','red',()=>{commit(()=>{store.chars=store.chars.filter(x=>x.id!==id)});closeDlg()}],['Annuler','',closeDlg]]);break}
+    case 'list':view='list';render();window.scrollTo(0,0);break;
+    case 'edit':openWizard(cur(),'classe');break;
+    case 'menu':openMenu();break;
+    case 'help':help=!help;render();break;
+    case 'print':printDlg();break;
+    case 'aidedd':{const f=$('xmlFile');f.value='';f.onchange=()=>{const file=f.files&&f.files[0];if(file)importAideDDFile(file)};f.click();break}
+    case 'dlg':{const f=dlgFns[i];if(f)f();break}
+    case 'info':showInfo(k,t.dataset.src?(t.dataset.src+(t.dataset.lv?' · niveau '+t.dataset.lv:'')):'');break;
+    case 'cinfo':{const cc=cur(),D=derive(cc);const f=t.dataset.cs?D.features.find(x=>x.custom&&x.name===t.dataset.cs):D.features.find(x=>x.custom&&x.ci===num(k));if(!f)break;
+      openDlg(f.name,`<p class="meta">${esc(f.src)}${f.lvl?' · niveau '+f.lvl:''} · <span class="tag perso">perso</span></p><div class="rules">${esc(f.text||'').split(/\n+/).map(p=>`<p>${p}</p>`).join('')||'<p class="soft">Pas de texte : ajoute-le via Modifier.</p>'}</div><p class="note">Si cette aptitude modifie tes valeurs pendant un temps (avantage, bonus de CA…), crée-en un effet : tu pourras ensuite l'activer d'une touche.</p>`,[[(cc.fxLib||[]).some(x=>x.name===f.name)?'Activer l\'effet':'Créer un effet','blue',()=>{const tpl=(cc.fxLib||[]).find(x=>x.name===f.name);if(tpl){closeDlg();useTpl(tpl)}else fxNewDlg(f.name)}],...(f.ci!=null?[['Supprimer','red',()=>{commit(()=>cc.customFeats.splice(f.ci,1));closeDlg()}]]:[]),['Fermer','',closeDlg]]);break}
+    case 'spell':showSpell(k);break;
+    /* assistant */
+    case 'goto':W.i=i;render();window.scrollTo(0,0);break;
+    case 'next':W.i++;render();window.scrollTo(0,0);break;
+    case 'prev':W.i--;render();window.scrollTo(0,0);break;
+    case 'wcancel':view=W&&W.edit&&cur()?'sheet':'list';W=null;render();window.scrollTo(0,0);break;
+    case 'wfinish':case 'wsave':finishWizard();break;
+    case 'lvl':w.level=clamp(num(w.level)+num(t.dataset.d),1,20);if(w.cls&&w.level<CL[w.cls].subLvl)w.sub=null;for(const l of Object.keys(w.asi))if(num(l)>w.level)delete w.asi[l];render();break;
+    case 'pick-class':if(w.cls!==v){Object.assign(w,{cls:v,sub:null,skills:[],choices:{},cantripPicks:{},cantrips:[],prepared:[],equipClass:null,asi:{},hpGains:[]})}render();showPanel();break;
+    case 'pick-sub':w.sub=v;render();showPanel();break;
+    case 'csub-add':w.customSub.feats.push({lvl:3,name:'',text:''});render();break;
+    case 'csub-del':w.customSub.feats.splice(i,1);render();break;
+    case 'cspell-add':{const id=$('csSpell').value;if(id&&!w.customSub.spells.some(s=>s.id===id))w.customSub.spells.push({lvl:num($('csLvl').value),id});render();break}
+    case 'cspell-del':w.customSub.spells.splice(i,1);render();break;
+    case 'pick-bg':if(w.bg!==v){w.bg=v;w.bgBonus={};w.equipBg=null;const b=bgOf(w);w.skills=(w.skills||[]).filter(s=>!b.skills.includes(s))}render();showPanel();break;
+    case 'cbg-ab':toggleIn(w.customBg.abilities,v);w.bgBonus={};render();break;
+    case 'pick-sp':if(w.species!==v){w.species=v;w.spChoices={};w.size=SPC[v].size.length===1?SPC[v].size[0]:''}render();showPanel();break;
+    case 'sp-item':w.spChoices[t.dataset.f]=[v];render();break;
+    case 'sp-skill':w.spChoices[t.dataset.f]=[v];w.skills=w.skills.filter(s=>s!==v);render();break;
+    case 'abm':w.abMethod=v;if(v==='point')AB.forEach(([x])=>w.base[x]=8);if(v==='manual')AB.forEach(([x])=>w.base[x]=num(w.std[x])||10);render();break;
+    case 'suggest':w.std=suggestStd(w);render();break;
+    case 'pt':{const nv=num(w.base[k])+num(t.dataset.d);if(nv>=8&&nv<=15)w.base[k]=nv;render();break}
+    case 'bmode':w.bonusMode=v;w.bgBonus={};if(v==='111')bgOf(w).abilities.forEach(x=>w.bgBonus[x]=1);render();break;
+    case 'skill':toggleIn(w.skills,v);render();break;
+    case 'opt':{const n=num(t.dataset.n),arr=w.choices[k]||(w.choices[k]=[]);if(n===1)w.choices[k]=[v];else toggleIn(arr,v),arr.length>n&&arr.shift();render();break}
+    case 'cpick':{const arr=w.cantripPicks[t.dataset.o]||(w.cantripPicks[t.dataset.o]=[]);toggleIn(arr,v);render();break}
+    case 'eqc':w.equipClass=v==='gold'?'gold':num(v);render();break;
+    case 'eqb':w.equipBg=v==='gold'?'gold':num(v);render();break;
+    case 'cant':toggleIn(w.cantrips,v);render();break;
+    case 'prep':toggleIn(w.prepared,v);render();break;
+    /* fiche */
+    case 'roll':rollD20(t.dataset.l,t.dataset.r||num(t.dataset.b),!!t.dataset.atk);break;
+    case 'dmg':rollDmg(t.dataset.d,t.dataset.l,t.dataset.t);break;
+    case 'dmg-atk':{const a=derive(c).attacks[i];if(a)rollDmg(a.dmg,a.name,a.type,a.extra);break}
+    case 'cast-t':t.parentElement.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===t)));break;
+    case 'fx-end':{let g=[];commit(()=>{g=endFx(c,x=>x.id===k)});if(g.length)toast('Effet terminé',g.join(', '),'✓');break}
+    case 'fx-info':{const x=(c.fx||[]).find(y=>y.id===k);if(!x)break;const D=derive(c);
+      openDlg(x.name,`<p class="meta">${x.kind==='spell'?'Sort'+(x.lvl?' lancé au niveau '+x.lvl:''):x.kind==='feat'?'Aptitude':'Effet perso'}${x.conc?' · concentration':''}${x.left!=null?' · encore '+leftTxt(x.left):''}</p><p>${esc(descFx(x,D))}</p>${x.note?`<p class="note">${esc(x.note)}</p>`:''}`,
+      [...(x.kind==='spell'?[['Lire le sort','',()=>showSpell(x.ref)]]:x.kind==='feat'?[['Lire l\'aptitude','',()=>showInfo(x.ref)]]:[]),['Terminer l\'effet','red',()=>{commit(()=>endFx(c,y=>y.id===x.id));closeDlg()}],['Fermer','',closeDlg]]);break}
+    case 'fx-round':{let g=[];commit(()=>{g=advance(c,6);const D=derive(c);if(D.E.temp&&D.E.temp.n>c.hp.temp)c.hp.temp=D.E.temp.n});toast('Round suivant',g.length?'Fin de : '+g.join(', '):'Durées décomptées de 6 secondes.','↻');break}
+    case 'fx-new':fxNewDlg('');break;
+    case 'fx-lib':{const tpl=(c.fxLib||[])[i];if(tpl)useTpl(tpl);break}
+    case 'fx-libdel':{const tpl=(c.fxLib||[])[i];if(!tpl)break;openDlg('Supprimer ce modèle ?',`<p>${esc(tpl.name)} ne sera plus proposé dans « Mes effets ».</p>`,[['Supprimer','red',()=>{commit(()=>c.fxLib.splice(i,1));closeDlg()}],['Annuler','',closeDlg]]);break}
+    case 'spdinfo':{const D=derive(c);openDlg('Vitesse',`<p>Vitesse de base de ton espèce, puis les modifications en cours.</p>${D.speedWhy.length?`<ul>${D.speedWhy.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<p class="soft">Aucune modification en cours.</p>'}<p>Vitesse actuelle : <b class="pen">${D.speed}</b> par tour.</p>`,[['Fermer','',closeDlg]]);break}
+    case 'acinfo':{const D=derive(c);openDlg('Classe d\'armure',`<p>${D.armor?`${esc(D.armor.name)} : ${D.armor.ac}${D.armor.dex===0?'':` + Dextérité (${sg(D.M.dex)}${D.armor.dex?', max +'+D.armor.dex:''})`}`:`Sans armure : 10 + Dextérité (${sg(D.M.dex)})${c.cls==='barbarian'?' + Constitution':c.cls==='monk'?' + Sagesse':''}`}${D.shield?' ; bouclier +2':''}${D.armor&&D.features.some(f=>f.id==='phbfstDefense000')?' ; style Défense +1':''}.</p>${D.acParts.length?`<p>Effets en cours :</p><ul>${D.acParts.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><p>Total : <b class="pen">${D.ac}</b></p>`:''}<p class="note">Équipe ou retire armure et bouclier dans l'inventaire : la CA se recalcule.</p>`,[['Fermer','',closeDlg]]);break}
+    case 'hp-dmg':{const n=amount();if(!n)break;let ab=0;let broke=[];const hadConc=(c.fx||[]).some(x=>x.conc);commit(()=>{ab=Math.min(c.hp.temp,n);c.hp.temp-=ab;const rest=n-ab,was=c.hp.cur;c.hp.cur=Math.max(0,c.hp.cur-rest);if(was===0&&rest>0)c.death.f=Math.min(3,c.death.f+1);broke=hpSync(c)});toast('Dégâts',(ab?ab+' encaissés par les PV temporaires. ':'')+(c.hp.cur===0?'Inconscient : jets contre la mort.':'Reste '+c.hp.cur+' PV.')+(broke.length?' Concentration perdue ('+broke.join(', ')+').':''),'−'+n,'fumble');if(hadConc&&c.hp.cur>0)concCheck(n);break}
+    case 'hp-heal':{const n=amount();if(!n)break;const mx=derive(c).hpMax;commit(()=>{if(c.hp.cur<=0)c.death={s:0,f:0};c.hp.cur=Math.min(mx,c.hp.cur+n);hpSync(c)});toast('Soins',`PV : ${c.hp.cur} / ${mx}`,'+'+n,'crit');break}
+    case 'hp-temp':{const n=amount();if(!n)break;commit(()=>{c.hp.temp=Math.max(c.hp.temp,n)});toast('PV temporaires','Ils ne se cumulent pas : on garde le plus élevé.','+'+c.hp.temp);break}
+    case 'hd':spendHD();break;
+    case 'death':commit(()=>{const kk=t.dataset.t;c.death[kk]=i<c.death[kk]?i:i+1});break;
+    case 'roll-death':{if(c.hp.cur>0){toast('Jet contre la mort','Il ne se fait qu\'à 0 PV.','—');break}const Dd=derive(c),ri=rollInfo(Dd,'death'),A=ri.a.length+(rollMode==='adv'?1:0),Ds=ri.d.length+(rollMode==='dis'?1:0),r1=die(20),r2=die(20),r=A&&!Ds?Math.max(r1,r2):Ds&&!A?Math.min(r1,r2):r1,ex=c.exh*2;let msg,cls='';commit(()=>{if(r===20){c.hp.cur=1;c.death={s:0,f:0};hpSync(c);msg='20 naturel : tu reprends 1 PV !';cls='crit'}else if(r===1){c.death.f=Math.min(3,c.death.f+2);msg='1 naturel : deux échecs';cls='fumble'}else if(r-ex>=10){c.death.s=Math.min(3,c.death.s+1);msg='réussite';cls='crit'}else{c.death.f=Math.min(3,c.death.f+1);msg='échec';cls='fumble'}if(c.death.s>=3)msg+=' · stabilisé';if(c.death.f>=3)msg+=' · le personnage meurt'});toast('Jet contre la mort',`${A&&!Ds?'Avantage ('+ri.a.join(', ')+') : '+r1+' et '+r2:Ds&&!A?'Désavantage : '+r1+' et '+r2:'d20 : '+r} · ${msg}`,String(r-ex),cls);break}
+    case 'insp':commit(()=>{c.insp=!c.insp});break;
+    case 'exh':commit(()=>{const nv=num(v);c.exh=c.exh===nv?nv-1:nv});break;
+    case 'cond':{let g=[];commit(()=>{toggleIn(c.cond,v);if(v==='Inconscient')c.autoUnc=false;if(c.cond.includes(v)&&INCAP.has(v))g=endFx(c,x=>x.conc)});if(g.length)toast('Concentration rompue',`${v} : ${g.join(', ')} prend fin.`,'✗','fumble');break}
+    case 'xp':{const el=$('xpAmt'),n=num(el.value);if(!n){el.focus();break}commit(()=>{c.xp=Math.max(0,num(c.xp)+n)});toast('Expérience',`${sg(n)} XP, total ${fmt(c.xp)}`,sg(n));break}
+    case 'levelup':levelUp();break;
+    case 'rest-long':restLong();break;
+    case 'rest-short':restShort();break;
+    case 'slot':commit(()=>{const u=num(c.slotsUsed[i]),j=num(t.dataset.j);c.slotsUsed[i]=j<u?j:j+1});break;
+    case 'use':commit(()=>{const u=num(c.uses[k]);c.uses[k]=i<u?i:i+1});break;
+    case 'pool-use':{const el=$('pool-'+k.replace(/\W/g,'')),n=num(el.value);if(n<=0){el.focus();break}const D=derive(c),r=D.res.find(x=>x.key===k),left=r.max-num(c.uses[k]);if(n>left){toast(r.name,`Il ne reste que ${left} points.`,'!','fumble');break}commit(()=>{c.uses[k]=num(c.uses[k])+n});toast(r.name,`${n} points dépensés, reste ${left-n}.`,'−'+n);break}
+    case 'pool-reset':commit(()=>{c.uses[k]=0});break;
+    case 'edit-spells':openWizard(c,'sorts');break;
+    case 'hpmax':{const D=derive(c),base=D.hpMax-num(c.hpAdjust)-D.hpFx;openDlg('PV maximum',`<p>Calcul automatique : <b>${base}</b> (dé de vie moyen à chaque niveau, plus la Constitution). Si ta table a lancé les dés, indique ton vrai maximum.</p><label class="f" style="max-width:180px"><input id="hpReal" type="number" inputmode="numeric" min="1" value="${D.hpMax-D.hpFx}">${D.hpFx?`<p class="note">Sans compter les effets actifs (${sg(D.hpFx)}).</p>`:''}<span class="lbl">PV maximum réels</span></label>`,[['Enregistrer','green',()=>{const v=num($('hpReal').value);if(v<1)return;commit(()=>{c.hpAdjust=v-base;c.hp.cur=Math.min(c.hp.cur,v)});closeDlg()}],['Revenir au calcul','',()=>{commit(()=>{c.hpAdjust=0});closeDlg()}],['Annuler','',closeDlg]]);break}
+    case 'cfeat-add':openDlg('Aptitude perso',`<p class="note">Pour une aptitude de ton manuel (serment, historique, don…). Elle reste sur ton appareil.</p><label class="f"><input id="cfName" placeholder="Nom" autocomplete="off"><span class="lbl">Nom</span></label><label class="f" style="max-width:160px"><input id="cfLvl" type="number" min="0" max="20" placeholder="0" inputmode="numeric"><span class="lbl">Niveau (facultatif)</span></label><label class="f"><textarea id="cfText" placeholder="Texte de l'aptitude"></textarea><span class="lbl">Texte</span></label>`,[['Ajouter','green',()=>{const nm=$('cfName').value.trim();if(!nm){$('cfName').focus();return}commit(()=>c.customFeats.push({name:nm,lvl:num($('cfLvl').value),text:$('cfText').value}));closeDlg()}],['Annuler','',closeDlg]]);break;
+    case 'iq':commit(()=>{const it=c.inventory[i];it.q=Math.max(0,num(it.q)+num(t.dataset.d))});break;
+    case 'ieq':commit(()=>{c.inventory[i].eq=!c.inventory[i].eq});break;
+    case 'idel':commit(()=>c.inventory.splice(i,1));break;
+    case 'iadd':{const el=$('itemName'),nm=el.value.trim();if(!nm){el.focus();break}commit(()=>c.inventory.push({name:nm,q:1}));break}
+    case 'ipick':{const id=$('itemPick').value;if(!id)break;commit(()=>c.inventory.push({id,name:IT[id].name,q:1,eq:false}));break}
+  }
+});
+document.addEventListener('change',e=>{
+  const t=e.target, w=W&&W.c;
+  if(view==='wizard'&&w){
+    const a=t.dataset.act;
+    if(t.dataset.bind){let v=t.value;if(t.dataset.type==='num')v=num(v);setPath(w,t.dataset.bind,v);if(t.tagName==='SELECT')render();return}
+    if(a==='std'){const val=num(t.value);for(const [x] of AB)if(x!==t.dataset.k&&num(w.std[x])===val)delete w.std[x];if(val)w.std[t.dataset.k]=val;else delete w.std[t.dataset.k];render();return}
+    if(a==='man'){w.base[t.dataset.k]=num(t.value);render();return}
+    if(a==='b2'||a==='b1'){const val=a==='b2'?2:1;for(const x of Object.keys(w.bgBonus))if(w.bgBonus[x]===val)delete w.bgBonus[x];if(t.value)w.bgBonus[t.value]=val;render();return}
+    if(a==='asi'){const l=t.dataset.l,ix=num(t.dataset.i);const cur=w.asi[l]||{};let ks=Object.keys(cur);if(ks.length===1&&cur[ks[0]]===2)ks=[ks[0]];
+      const arr=[ks[0]||'',ks[1]||''];arr[ix]=t.value;const o={};if(arr[0]&&arr[1]&&arr[0]!==arr[1]){o[arr[0]]=1;o[arr[1]]=1}else if(arr[0])o[arr[0]]=2;else if(arr[1])o[arr[1]]=2;w.asi[l]=o;render();return}
+    return;
+  }
+  if(view==='sheet'){const c=cur();if(!c)return;
+    if(t.dataset.coin){commit(()=>{c.coins[t.dataset.coin]=Math.max(0,num(t.value))});return}
+    if(t.id==='notes'){c.notes=t.value;save()}}
+});
+document.addEventListener('input',e=>{
+  const t=e.target;
+  if(view==='wizard'&&W&&t.dataset.bind&&(t.tagName==='TEXTAREA'||t.type==='text'||!t.type||t.type==='search')){
+    setPath(W.c,t.dataset.bind,t.value);
+    const steps=visSteps(W.c),st=steps[W.i],why=st.why(W.c),nb=$('nextBtn'),msg=$('navmsg');
+    if(nb)nb.disabled=!!why;if(msg){msg.textContent=why||'Étape complète.';msg.className='msg'+(why?' bad':'')}
+    const fb=document.querySelector('[data-act=wfinish],[data-act=wsave]');if(fb)fb.disabled=!steps.every(s=>!s.why(W.c));
+  }
+  if(view==='sheet'&&t.id==='notes'){const c=cur();c.notes=t.value;save()}
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape')closeDlg();
+  if(e.key==='Enter'&&e.target.id==='itemName')document.querySelector('[data-act=iadd]').click();
+  if(e.key==='Enter'&&e.target.id==='xpAmt')document.querySelector('[data-act=xp]').click();
+});
+
+/* ---------- démarrage ---------- */
+async function boot(){
+  try{
+    const res=await fetch('data/srd.json');if(!res.ok)throw new Error(res.status);
+    const reader=res.body&&res.body.getReader?res.body.getReader():null;let text='';
+    if(reader){const dec=new TextDecoder();let got=0;for(;;){const {done,value}=await reader.read();if(done)break;got+=value.length;text+=dec.decode(value,{stream:true});$('app').innerHTML=`<p class="soft">Chargement des règles… ${Math.round(got/1024)} Ko</p>`}text+=dec.decode()}else text=await res.text();
+    R=JSON.parse(text);
+  }catch(e){$('app').innerHTML='<p>Impossible de charger les règles (data/srd.json). Recharge la page.</p>';return}
+  R.classes.sort((a,b)=>a.name.localeCompare(b.name,'fr'));R.species.sort((a,b)=>a.name.localeCompare(b.name,'fr'));
+  R.classes.forEach(c=>{CL[c.id]=c;c.subclasses.forEach(s=>SUBS[s.id]=s)});R.species.forEach(s=>SPC[s.id]=s);R.backgrounds.forEach(b=>BGS[b.id]=b);
+  F=R.features;FT=R.feats;SP=R.spells;IT=R.items;
+  load();if(!store.chars.length)sample();
+  render();
+}
+boot();
+}
+</script>
+</body>
+</html>

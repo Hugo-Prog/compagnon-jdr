@@ -1,0 +1,13 @@
+{
+  "name": "@compagnon/moteur",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Domaine générique : dés, formules, effets, grille, et contrats que chaque système de jeu remplit. Fonctions pures, sans React.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  }
+}

@@ -1,0 +1,37 @@
+import asyncio, subprocess, sys, time
+from playwright.async_api import async_playwright
+srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8766', '--bind', '127.0.0.1'], cwd='prototype', stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+time.sleep(1)
+async def main():
+    async with async_playwright() as p:
+        b = await p.chromium.launch(args=['--no-sandbox'])
+        errs=[]
+        pg = await b.new_page(viewport={'width': 1280, 'height': 900})
+        pg.on('pageerror', lambda e: errs.append(str(e)))
+        await pg.goto('http://127.0.0.1:8766/index.html'); await pg.wait_for_timeout(1500)
+        await pg.click('[data-act=open]'); await pg.wait_for_timeout(300)
+        await pg.screenshot(path='prototype/tests/captures/v2-desk-sheet.png')
+        # sous-classe perso
+        await pg.click('[data-act=edit]'); await pg.wait_for_timeout(200)
+        await pg.click('.st >> text=Sous-classe'); await pg.click('[data-act=pick-sub][data-v=custom]'); await pg.wait_for_timeout(200)
+        await pg.fill('input[data-bind="customSub.name"]','Serment de vengeance')
+        await pg.click('[data-act=csub-add]'); await pg.fill('input[data-bind="customSub.feats.0.name"]','Vœu d\'inimitié'); await pg.fill('textarea[data-bind="customSub.feats.0.text"]','Texte recopié depuis mon manuel.')
+        await pg.select_option('#csLvl','3'); await pg.select_option('#csSpell','phbsplHuntersMar'); await pg.click('[data-act=cspell-add]'); await pg.wait_for_timeout(200)
+        await pg.screenshot(path='prototype/tests/captures/v2-desk-sub.png', full_page=True)
+        msg = await pg.evaluate("document.getElementById('navmsg').textContent")
+        print('sub msg', msg)
+        await pg.click('[data-act=wsave]'); await pg.wait_for_timeout(300)
+        print('after save:', await pg.evaluate("document.querySelector('.head .sub').textContent"))
+        print('spells:', await pg.evaluate("[...document.querySelectorAll('.spl .spn')].map(e=>e.textContent)"))
+        print('feats perso:', await pg.evaluate("[...document.querySelectorAll('.fl')].filter(e=>e.querySelector('.perso')).map(e=>e.textContent)"))
+        await pg.click('.fl >> text=Vœu'); await pg.wait_for_timeout(200)
+        print('cinfo:', await pg.evaluate("document.getElementById('dlgB').innerText"))
+        await pg.keyboard.press('Escape')
+        pg2 = await b.new_page(viewport={'width': 1280, 'height': 900}, color_scheme='dark')
+        await pg2.goto('http://127.0.0.1:8766/index.html'); await pg2.wait_for_timeout(1200)
+        await pg2.click('[data-act=new]'); await pg2.click('[data-act=pick-class][data-v=cleric]'); await pg2.wait_for_timeout(200)
+        await pg2.screenshot(path='prototype/tests/captures/v2-desk-wz-dark.png')
+        print('errors', errs)
+        await b.close()
+    srv.terminate()
+asyncio.run(main())

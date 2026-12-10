@@ -1,0 +1,56 @@
+.page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.bandeau {
+  background: var(--bandeau);
+  color: var(--bandeau-texte);
+  padding: 0.5rem 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.nomAppli {
+  color: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--cible);
+}
+
+.fil {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.95rem;
+}
+
+.fil a {
+  color: inherit;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--cible);
+}
+
+.contenu {
+  flex: 1;
+  width: 100%;
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 2rem;
+}
+
+.pied {
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: 1rem;
+  font-size: 0.75rem;
+  color: var(--texte-doux);
+}

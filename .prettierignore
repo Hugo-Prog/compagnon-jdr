@@ -1,0 +1,9 @@
+# Documents rédigés à la main et prototype : Prettier n'y touche pas
+*.md
+docs/
+prototype/
+scripts/
+package-lock.json
+dist/
+dev-dist/
+coverage/
