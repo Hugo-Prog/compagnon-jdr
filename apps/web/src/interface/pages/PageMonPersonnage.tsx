@@ -16,7 +16,7 @@ import styles from './pages.module.css';
 export function PageMonPersonnage() {
   const univers = useUniversCourant();
   const { personnageId = '' } = useParams();
-  const { personnages: services } = useServices();
+  const { personnages: services, impression } = useServices();
   const [editeur, setEditeur] = useState<EditeurPersonnage | null>(null);
   const [personnage, setPersonnage] = useState<Personnage | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -86,18 +86,15 @@ export function PageMonPersonnage() {
         >
           {fr.monPersonnage.modifier}
         </Link>
-        <button
-          type="button"
-          className={styles.bouton}
-          disabled
-          aria-describedby="impression-bientot"
-        >
-          {fr.monPersonnage.imprimer}
-        </button>
+        {impression.proposee(univers.id) && (
+          <Link
+            className={styles.bouton}
+            to={`/univers/${univers.id}/joueur/${personnageId}/imprimer`}
+          >
+            {fr.monPersonnage.imprimer}
+          </Link>
+        )}
       </div>
-      <p id="impression-bientot" className={styles.intro}>
-        {fr.monPersonnage.imprimerBientot}
-      </p>
       {erreur && (
         <p role="alert" className={styles.erreurDetaillee}>
           {erreur}

@@ -35,7 +35,7 @@ export const fr = {
     intro: 'Tes personnages restent sur cet appareil et sont enregistrés à chaque modification.',
     chargement: 'Chargement de tes personnages…',
     vide: 'Aucun personnage pour l’instant.',
-    bientot: 'Bientôt dans la version 0.2 : l’impression de ta fiche.',
+    imprimer: 'Imprimer',
     completer: 'Compléter avec l’assistant',
     ouvrir: (nom: string) => `Ouvrir ${nom}`,
     nom: 'Nom du nouveau personnage',
@@ -85,6 +85,41 @@ export const fr = {
     nonAccepte: 'Cet univers n’accepte pas encore de pack perso.',
     retour: 'Revenir à mes personnages',
   },
+  impression: {
+    titre: (nom: string) => `Imprimer la fiche de ${nom}`,
+    chargement: 'Préparation…',
+    intro:
+      'Ta fiche est imprimée avec les valeurs calculées, sans les effets ni les états en cours. Les PV actuels restent vides, à remplir au crayon.',
+    officielle: 'Ma fiche officielle',
+    officielleIntro:
+      'L’appli remplit ta propre fiche officielle vierge (PDF de 3 pages), fournie une fois. Elle reste sur cet appareil, pour ton usage personnel : l’appli ne l’envoie nulle part et ne la livre jamais.',
+    calibrage: (nom: string) => `Placement calibré sur la ${nom}.`,
+    aucuneFiche: 'Aucune fiche vierge enregistrée pour l’instant.',
+    ficheEnregistree: (nom: string, date: string) =>
+      `Fiche vierge enregistrée : ${nom} (ajoutée le ${date}).`,
+    reconnue: (nom: string) => `Fiche reconnue : ${nom}.`,
+    inconnue:
+      'Cette fiche n’est pas reconnue : elle reste imprimable, mais vérifie le résultat et ajuste le placement si besoin.',
+    empreinte: (empreinte: string) => `Empreinte du fichier : ${empreinte}`,
+    choisir: 'Choisir ma fiche vierge (PDF)',
+    remplacer: 'Remplacer ma fiche vierge (PDF)',
+    oublier: 'Oublier cette fiche',
+    placement: 'Ajuster le placement',
+    placementAide:
+      'Utile seulement si ta fiche a été imprimée avec d’autres marges. Le réglage est mémorisé.',
+    droite: 'Vers la droite (mm)',
+    bas: 'Vers le bas (mm)',
+    imprimerOfficielle: 'Imprimer ma fiche officielle',
+    maison: 'Fiche maison',
+    maisonIntro:
+      'Sans fiche officielle, l’appli dessine sa propre fiche de même structure : 3 pages A4 (identité, caractéristiques et combat ; sorts ; équipement et histoire).',
+    imprimerMaison: 'Imprimer la fiche maison',
+    enCours: 'Création du PDF…',
+    pret: (fichier: string) => `PDF prêt : ${fichier}`,
+    telecharger: 'Télécharger le PDF',
+    nonProposee: 'Cet univers ne sait pas encore imprimer de fiche.',
+    retour: 'Revenir à mes personnages',
+  },
   blocs: {
     perso: 'perso',
     vo: 'VO',
@@ -113,7 +148,6 @@ export const fr = {
     retour: 'Revenir à mes personnages',
     modifier: 'Modifier avec l’assistant',
     imprimer: 'Imprimer ma fiche',
-    imprimerBientot: 'L’impression arrive dans la prochaine étape de la version 0.2.',
     aCompleter: 'Étapes à compléter',
     aCompleterIntro:
       'Il manque encore des choix pour que ta fiche soit juste (un import ne peut pas tout deviner). Complète ces étapes avec l’assistant :',

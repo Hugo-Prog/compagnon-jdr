@@ -6,6 +6,7 @@ import { echec, succes, validerPersonnage, type SystemeDeJeu } from '@compagnon/
 import { creerServicesAccueil, CHOIX_VIDE } from '../application/cas-usage/accueil.ts';
 import { creerServicesPacksPerso } from '../application/cas-usage/packs-perso.ts';
 import { creerServicesPersonnages } from '../application/cas-usage/personnages.ts';
+import { impressionFactice } from './impression-factice.ts';
 import { FournisseurServices } from './services.tsx';
 import { routes } from './routes.tsx';
 
@@ -82,7 +83,14 @@ function monter(adresse: string, stockes: unknown[] = []) {
     identifiants: { nouveau: () => `p${++n}` },
   });
   render(
-    <FournisseurServices services={{ accueil, personnages, packsPerso: sansPacksPerso(catalogue) }}>
+    <FournisseurServices
+      services={{
+        accueil,
+        personnages,
+        packsPerso: sansPacksPerso(catalogue),
+        impression: impressionFactice(catalogue, personnages),
+      }}
+    >
       <RouterProvider router={createMemoryRouter(routes, { initialEntries: [adresse] })} />
     </FournisseurServices>,
   );

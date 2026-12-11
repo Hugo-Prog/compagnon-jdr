@@ -17,7 +17,7 @@ const formatDate = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeSty
 /** Espace du joueur : ses personnages, enregistrés sur l'appareil. */
 export function PagePersonnages() {
   const univers = useUniversCourant();
-  const { personnages: services, packsPerso } = useServices();
+  const { personnages: services, packsPerso, impression } = useServices();
   const [liste, setListe] = useState<ListePersonnages | null>(null);
   const [nom, setNom] = useState('');
   const [erreur, setErreur] = useState<string | null>(null);
@@ -192,6 +192,15 @@ export function PagePersonnages() {
                     <small>{fr.personnages.modifieLe(formatDate.format(new Date(p.majLe)))}</small>
                   </span>
                   <span className={styles.actions}>
+                    {impression.proposee(univers.id) && (
+                      <Link
+                        className={styles.bouton}
+                        to={`/univers/${univers.id}/joueur/${p.id}/imprimer`}
+                        aria-label={`${fr.personnages.imprimer} ${nomAffiche(p)}`}
+                      >
+                        {fr.personnages.imprimer}
+                      </Link>
+                    )}
                     {aSupprimer === p.id ? (
                       <>
                         <button
@@ -236,7 +245,6 @@ export function PagePersonnages() {
           </Link>
         </p>
       )}
-      <p className={styles.intro}>{fr.personnages.bientot}</p>
     </Gabarit>
   );
 }

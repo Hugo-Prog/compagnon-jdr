@@ -1,6 +1,6 @@
 /**
  * La base IndexedDB de l'appli (Dexie). Tout ce que l'utilisateur crée vit ici, sur son
- * appareil seulement : personnages, packs perso, puis campagnes.
+ * appareil seulement : personnages, packs perso, fiches vierges, puis campagnes.
  *
  * Chaque changement de structure ajoute une version (`version(n).stores(…)`) : Dexie
  * met à niveau la base de l'utilisateur sans rien perdre.
@@ -20,9 +20,19 @@ export interface LignePackPersoStockee {
   systeme: string;
 }
 
+/** Ce que la table `fichesVierges` indexe : une fiche par système, rangée telle quelle. */
+export interface LigneFicheVierge {
+  systeme: string;
+  nom: string;
+  octets: Uint8Array;
+  empreinte: string;
+  ajouteeLe: string;
+}
+
 export class BaseLocale extends Dexie {
   personnages!: EntityTable<LignePersonnage, 'id'>;
   packsPerso!: EntityTable<LignePackPersoStockee, 'cle'>;
+  fichesVierges!: EntityTable<LigneFicheVierge, 'systeme'>;
 
   constructor(nom = 'compagnon-jdr', options?: ConstructorParameters<typeof Dexie>[1]) {
     super(nom, options);
@@ -33,6 +43,10 @@ export class BaseLocale extends Dexie {
     // Version 2 : les packs perso (contenu des livres de l'utilisateur, sur l'appareil).
     this.version(2).stores({
       packsPerso: 'cle, systeme',
+    });
+    // Version 3 : la fiche officielle vierge fournie par l'utilisateur, une par système.
+    this.version(3).stores({
+      fichesVierges: 'systeme',
     });
   }
 }

@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { RouterProvider, createMemoryRouter } from 'react-router';
 import {
+  echec,
   validerPersonnage,
   type EditeurPersonnage,
   type Personnage,
@@ -11,6 +12,7 @@ import {
 import { creerServicesAccueil, CHOIX_VIDE } from '../application/cas-usage/accueil.ts';
 import { creerServicesPacksPerso } from '../application/cas-usage/packs-perso.ts';
 import { creerServicesPersonnages } from '../application/cas-usage/personnages.ts';
+import { impressionFactice } from './impression-factice.ts';
 import { FournisseurServices } from './services.tsx';
 import { routes } from './routes.tsx';
 
@@ -228,6 +230,12 @@ const systeme: SystemeDeJeu = {
     valider: validerPersonnage,
     editeur: async () => editeur,
   },
+  // Le système sait imprimer : « Mon personnage » propose alors « Imprimer ma fiche ».
+  impression: {
+    fichesOfficielles: [],
+    planFicheOfficielle: async () => echec('Aucune fiche officielle.'),
+    planFicheMaison: async () => echec('Pas de fiche maison dans ce test.'),
+  },
 };
 
 function monter(adresse: string, stockes: Personnage[] = []) {
@@ -262,7 +270,14 @@ function monter(adresse: string, stockes: Personnage[] = []) {
   });
   const routeur = createMemoryRouter(routes, { initialEntries: [adresse] });
   render(
-    <FournisseurServices services={{ accueil, personnages, packsPerso }}>
+    <FournisseurServices
+      services={{
+        accueil,
+        personnages,
+        packsPerso,
+        impression: impressionFactice(catalogue, personnages),
+      }}
+    >
       <RouterProvider router={routeur} />
     </FournisseurServices>,
   );
@@ -355,7 +370,10 @@ describe('mon personnage', () => {
     await utilisateur.click(await screen.findByRole('link', { name: 'Ouvrir Thorin' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Thorin' })).toBeInTheDocument();
     expect(screen.getByText('Niveau 1', { selector: 'p' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Imprimer ma fiche' })).toBeDisabled();
+    expect(screen.getByRole('link', { name: 'Imprimer ma fiche' })).toHaveAttribute(
+      'href',
+      '/univers/alpha/joueur/t/imprimer',
+    );
     const aCompleter = screen.getByRole('region', { name: 'Étapes à compléter' });
     expect(
       within(aCompleter)

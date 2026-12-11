@@ -73,3 +73,22 @@ export {
   type PackPersoLu,
   type PacksPersoDuSysteme,
 } from './contrats/pack-perso.ts';
+export {
+  A4,
+  decalerPlan,
+  POINTS_PAR_MM,
+  SANS_DECALAGE,
+  type ContexteImpression,
+  type Decalage,
+  type Encre,
+  type FicheOfficielle,
+  type ImpressionDuSysteme,
+  type InstructionCadre,
+  type InstructionCroix,
+  type InstructionImpression,
+  type InstructionMasque,
+  type InstructionTexte,
+  type InstructionTrait,
+  type InstructionZone,
+  type PlanImpression,
+} from './contrats/impression.ts';

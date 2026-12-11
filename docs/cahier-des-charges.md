@@ -328,7 +328,7 @@ La fiche doit tenir une séance de 4 heures sur un téléphone sans réseau ; la
 | Fiabilité | Sauvegarde automatique à chaque modification | Aucune perte après rechargement ou fermeture brutale |
 | Données personnelles | Ni compte, ni e-mail, ni pistage ; salles identifiées par un code aléatoire | Salles inactives effacées après une durée fixée ; mention RGPD dans l'appli |
 | Sécurité | Code de salle non devinable, MJ seul à exclure un participant ; packs importés validés par schéma, sans code exécutable ; politique CSP stricte | Tests d'import de fichiers malformés ; limite de débit côté relais |
-| Coût | Hébergement gratuit pour l'usage d'un groupe d'amis | Appli sur Cloudflare Pages ; relais sur Cloudflare Workers, dans l'offre gratuite |
+| Coût | Hébergement gratuit pour l'usage d'un groupe d'amis | Appli sur GitHub Pages ; relais sur Cloudflare Workers, dans l'offre gratuite |
 | Accessibilité | WCAG 2.1 niveau AA, thème clair et sombre | Zones tactiles d'au moins 44 px ; plateau utilisable au clavier |
 | Évolutivité | Schémas versionnés (personnage, pack, campagne, événements) avec migrations | Un export v1 s'importe dans toute version ultérieure |
 | Qualité | TypeScript strict, ESLint, Prettier ; clean architecture dont les frontières sont vérifiées par ESLint | Couverture d'au moins 80 % sur le moteur de règles, les packs et la synchronisation |
@@ -369,8 +369,8 @@ Principes :
 | Impression | pdf-lib | Fiche maison et remplissage d'une fiche importée |
 | Temps réel | WebSocket + Cloudflare Workers et Durable Objects | Une salle = un objet ; ordre des événements garanti |
 | Tests | Vitest, Testing Library, Playwright | Moteur, et synchronisation testée avec plusieurs navigateurs |
-| CI/CD | GitHub Actions, Cloudflare Pages | Lint, types, tests et build sur chaque PR ; l'appli est déployée par Cloudflare Pages depuis main (aperçu pour chaque branche), le relais par GitHub Actions à partir de la v3 |
-| Hébergement | Cloudflare Pages (appli), Cloudflare Workers (relais) | Gratuit, compatible avec un dépôt GitHub privé, un seul fournisseur |
+| CI/CD | GitHub Actions, GitHub Pages | Lint, types, tests et build sur chaque PR ; l'appli est déployée sur GitHub Pages depuis main, le relais par GitHub Actions à partir de la v3 |
+| Hébergement | GitHub Pages (appli), Cloudflare Workers (relais) | Gratuit avec un dépôt public, déployé par GitHub Actions |
 
 Arborescence de départ (monorepo en npm workspaces) :
 
@@ -483,7 +483,7 @@ interface GabaritImpression {
 }
 ```
 
-Le gabarit mesuré de la v0.2 (`docs/gabarit-fiche-dnd2024-aidedd.json`, fiche A4 en points) garde son format propre ; l'interface générique `GabaritImpression` ci-dessus en sera tirée en v1.5, à partir de deux systèmes réels.
+Le gabarit mesuré de la v0.2 (`packages/packs/5e-srd/src/impression/gabarit-fiche-dnd2024-aidedd.json`, fiche A4 en points) garde son format propre ; l'interface générique `GabaritImpression` ci-dessus en sera tirée en v1.5, à partir de deux systèmes réels.
 
 Toute modification d'un schéma incrémente son `schemaVersion` et ajoute une fonction de migration testée. Le prototype (schéma 1, 5e seulement) se migre vers le schéma 2 en rangeant ses champs dans `choix` et `compteurs`.
 
@@ -491,7 +491,7 @@ Toute modification d'un schéma incrémente son `schemaVersion` et ajoute une fo
 
 Le projet suit Gitflow (Atlassian), Conventional Commits et le versionnage sémantique, comme le Cockpit. Chaque version a son document de périmètre dans `docs/versions/` : rédigé « à venir » au début, complété en « bilan » à la sortie.
 
-Le dépôt est un monorepo (npm workspaces) : l'appli, le moteur, les packs et, à partir de la v3, le relais vivent ensemble et partagent les types d'événements. Cloudflare Pages déploie l'appli depuis main, avec une adresse d'aperçu pour chaque branche ; le relais est déployé sur Cloudflare depuis main et a son propre environnement de test, alimenté depuis develop.
+Le dépôt est un monorepo (npm workspaces) : l'appli, le moteur, les packs et, à partir de la v3, le relais vivent ensemble et partagent les types d'événements. GitHub Pages publie l'appli depuis main, par GitHub Actions ; le relais est déployé sur Cloudflare depuis main et a son propre environnement de test, alimenté depuis develop.
 
 ![Gitflow · cycle d'une fonctionnalité, d'une version et d'un correctif](images/gitflow.png)
 
@@ -501,7 +501,7 @@ Conventions :
 
 - Branches : `feature/fiche-pv`, `release/0.1.0`, `hotfix/0.1.1`.
 - Commits : `feat(fiche): dégâts et soins`, `fix(creator): …`, `docs: …`, `test: …`, `refactor: …`, `chore: …`, `ci: …`.
-- Le dépôt reste privé pour l'instant. L'offre GitHub gratuite n'y permet pas de protéger les branches : la règle « PR obligatoire, CI verte, seul Hugo fusionne » est une discipline. Si le dépôt devient public, on active la protection de main et develop.
+- Le dépôt est public depuis le 11 décembre 2026. La règle « PR obligatoire, CI verte, seul Hugo fusionne » s'impose par la protection de main et develop, à activer dans les réglages du dépôt.
 - Dependabot propose chaque mois les mises à jour des dépendances, en PR vers develop.
 
 **1. Récupérer le dépôt** (il existe déjà, avec main et develop) :
@@ -580,7 +580,7 @@ Après le socle (v0.1), sept étapes, chacune livrable et utile seule : d'abord 
 | Version | Contenu | Jalon |
 | --- | --- | --- |
 | v0.1 | Le socle : monorepo en clean architecture, CI, accueil « univers puis rôle », dés, formules et premières règles 5e | La CI est verte et les tests retrouvent les chiffres de Sire Aldric |
-| v0.2 | Ta fiche à jour, imprimée : import aide-dd, mise à jour guidée avec l'assistant, pack perso, fiche officielle remplie ou fiche maison, export JSON, appli en ligne sur Cloudflare Pages | Une vraie fiche importée, mise à jour et imprimée avant une séance |
+| v0.2 | Ta fiche à jour, imprimée : import aide-dd, mise à jour guidée avec l'assistant, pack perso, fiche officielle remplie ou fiche maison, export JSON, appli en ligne sur GitHub Pages | Une vraie fiche importée, mise à jour et imprimée avant une séance |
 | v1.0 | Le joueur, hors ligne (MVP) : pack 5e complet, assistant, fiche, effets, dés, compendium, mode débutant | Une séance entière jouée depuis la fiche |
 | v1.5 | Systèmes au choix : Fate et Basic Roleplaying, choisis dans l'appli | Un personnage créé et joué dans chaque système |
 | v2 | Outils du MJ, en solo | Une séance menée avec les outils, sans salle |
@@ -623,8 +623,8 @@ Ces décisions ne bloquent pas le démarrage, mais doivent être tranchées avan
 - [ ] Fonds de carte : images importées par le MJ, tuiles libres à assembler, ou les deux ? (avant v4)
 - [ ] Terrain généré automatiquement au bord de la carte : utile à ta table, ou les régions assemblées par le MJ suffisent ? (fin de v4)
 - [ ] IA en option : quel fournisseur, et faut-il la proposer du tout ? (après v5)
-- [x] Dépôt public dès le départ, ou privé jusqu'à la v1.0 ? **Privé pour l'instant**, public plus tard (décision du 10 décembre 2026).
-- [x] Hébergement de l'appli : GitHub Pages, Netlify ou Cloudflare Pages ? **Cloudflare Pages** : gratuit avec un dépôt privé, même fournisseur que le relais (décision du 10 décembre 2026).
+- [x] Dépôt public dès le départ, ou privé jusqu'à la v1.0 ? **Privé** le 10 décembre 2026, puis **public** à partir du 11 décembre 2026, après vérification de l'historique.
+- [x] Hébergement de l'appli : GitHub Pages, Netlify ou Cloudflare Pages ? **GitHub Pages** : gratuit avec le dépôt public, déployé par GitHub Actions (décision du 11 décembre 2026, qui remplace Cloudflare Pages retenu le 10 décembre).
 
 ## Brief de démarrage pour une session Claude
 
@@ -649,7 +649,7 @@ Décisions déjà prises :
   d'événements et un relais Cloudflare (Durable Object par salle).
 
 Priorité : l'import aide-dd et l'impression de la fiche officielle remplie forment la v0.2, juste après
-le socle (v0.1). Le prototype les a déjà : reprends son gabarit (docs/gabarit-fiche-dnd2024-aidedd.json).
+le socle (v0.1). Le prototype les a déjà : reprends son gabarit (packages/packs/5e-srd/src/impression/gabarit-fiche-dnd2024-aidedd.json).
 
 Pour Git et la CI/CD, à chaque étape, donne-moi les commandes exactes
 et un schéma Gitflow quand on change de branche.

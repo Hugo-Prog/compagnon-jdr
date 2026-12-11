@@ -1,5 +1,6 @@
 import type { SystemeDeJeu } from '@compagnon/moteur';
 import { chargerDonnees5e } from './donnees/chargement.ts';
+import { creerImpression5e } from './impression/impression-5e.ts';
 import { creerEditeur5e } from './editeur/editeur.ts';
 import { importerAideDD } from './import-aidedd/importer-aidedd.ts';
 import { manifeste5e } from './manifeste.ts';
@@ -63,6 +64,7 @@ export const systeme5e: SystemeDeJeu = {
     },
     modele: modelePackPerso,
   },
+  impression: creerImpression5e(donneesAvecPacksPerso),
 };
 export {
   aptitudePerso,
@@ -109,4 +111,9 @@ export {
   type Incantation,
   type Ressource,
 } from './fiche/calculer-fiche.ts';
+export { donneesFiche, type ValeursFiche5e } from './impression/donnees-fiche.ts';
+export { gabaritFiche5e, lireGabarit5e, type GabaritFiche5e } from './impression/gabarit.ts';
+export { planFiche } from './impression/plan-fiche.ts';
+export { gabaritFicheMaison, planFicheMaison } from './impression/fiche-maison.ts';
+export { creerImpression5e, FICHE_AIDEDD, gabaritsOfficiels } from './impression/impression-5e.ts';
 export { creerEditeur5e } from './editeur/editeur.ts';

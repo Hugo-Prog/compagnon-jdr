@@ -7,6 +7,7 @@ import { creerServicesAccueil, CHOIX_VIDE } from '../application/cas-usage/accue
 import { creerServicesPacksPerso } from '../application/cas-usage/packs-perso.ts';
 import { creerServicesPersonnages } from '../application/cas-usage/personnages.ts';
 import type { LignePackPerso } from '../application/ports/depot-packs-perso.ts';
+import { impressionFactice } from './impression-factice.ts';
 import { FournisseurServices } from './services.tsx';
 import { routes } from './routes.tsx';
 
@@ -58,18 +59,20 @@ function monter(adresse: string, stockes: LignePackPerso[] = []) {
     enregistrer: async () => {},
     supprimer: async () => {},
   };
+  const personnages = creerServicesPersonnages({
+    catalogue,
+    depot: vide,
+    horloge: { maintenant: () => new Date(0) },
+    packsPerso: { lister: async () => [] },
+    identifiants: { nouveau: () => 'id' },
+  });
   const services = {
     accueil: creerServicesAccueil({
       catalogue,
       depot: { lire: () => CHOIX_VIDE, enregistrer: () => {} },
     }),
-    personnages: creerServicesPersonnages({
-      catalogue,
-      depot: vide,
-      horloge: { maintenant: () => new Date(0) },
-      packsPerso: { lister: async () => [] },
-      identifiants: { nouveau: () => 'id' },
-    }),
+    personnages,
+    impression: impressionFactice(catalogue, personnages),
     packsPerso: creerServicesPacksPerso({
       catalogue,
       depot: {

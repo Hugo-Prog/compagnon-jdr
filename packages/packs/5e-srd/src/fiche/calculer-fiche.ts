@@ -90,6 +90,11 @@ export interface Attaque {
   readonly degats: string;
   /** Type de dégâts, code des données (`slashing`…). */
   readonly type: string;
+  /**
+   * Dégâts en plus d'une aptitude passive, en notation de dés avec leur type en code des
+   * données : `1d8 radiant` (Frappes radieuses du paladin, niveau 11).
+   */
+  readonly degatsEnPlus: readonly string[];
 }
 
 export interface Incantation {
@@ -150,6 +155,37 @@ const CATEGORIES: Readonly<Record<string, CategorieArmure>> = {
   medium: 'intermediaire',
   heavy: 'lourde',
 };
+
+/**
+ * Conditions d'une aptitude passive que les effets des données ne portent pas.
+ * Hypothèse : on les code par identifiant, comme le prototype le faisait pour la Défense.
+ */
+const CONDITIONS_PASSIVES: Readonly<
+  Record<string, (porte: { armure: Objet | undefined; bouclier: boolean }) => boolean>
+> = {
+  // Déplacement rapide du barbare : sans armure lourde.
+  phbbrbFastMoveme: ({ armure }) => !(armure?.k === 'armor' && armure.cat === 'heavy'),
+  // Déplacement sans armure du moine : ni armure ni bouclier.
+  phbmnkUnarmoredM: ({ armure, bouclier }) => !armure && !bouclier,
+};
+
+/** Aptitudes passives déjà calculées à part (Défense, Archerie, Aura de protection). */
+const PASSIVES_A_PART = new Set<string>([SRD.defense, SRD.archerie, SRD.auraDeProtection]);
+
+/**
+ * Maîtrise d'une arme : catégorie courante (`sim`) ou de guerre (`mar`), ou arme nommée
+ * (`mar:rapier`, d'après le nom anglais sans espaces : « Hand Crossbow » → `handcrossbow`).
+ */
+function armeMaitrisee(maitrises: readonly string[], arme: Extract<Objet, { k: 'weapon' }>) {
+  const categorie = arme.cat.startsWith('simple')
+    ? 'sim'
+    : arme.cat.startsWith('martial')
+      ? 'mar'
+      : '';
+  if (!categorie) return false;
+  const nom = arme.en.toLowerCase().replace(/[^a-z]/g, '');
+  return maitrises.includes(categorie) || maitrises.includes(`${categorie}:${nom}`);
+}
 
 export function calculerFiche(personnage: Personnage5e, d: Donnees5e): Fiche5e {
   const choix = personnage.choix;
@@ -246,6 +282,19 @@ export function calculerFiche(personnage: Personnage5e, d: Donnees5e): Fiche5e {
   const possede = (id: string) => aptitudes.some((a) => a.id === id);
 
   // --- Formules des données (`@prof`, `@abilities.cha.mod`, `@scale.…`) -----------------
+  /** Valeur d'une échelle au niveau du personnage : nombre, dé ou période (`lr`, `sr`). */
+  const valeurEchelle = (chemin: string) => {
+    const echelle = /^scale\.([\w-]+)\.([\w-]+)$/.exec(chemin);
+    if (!echelle || !classe) return undefined;
+    const [, porteur, cle] = echelle;
+    const valeurs =
+      porteur === classe.id
+        ? classe.scales[cle!]
+        : aptitudes
+            .map((a) => (a.id ? d.aptitudes[a.id]?.scale : undefined))
+            .find((s) => s?.id === porteur)?.values[cle!];
+    return valeurs && valeurAuNiveau(valeurs, niveau);
+  };
   const contexte: Contexte = (chemin) => {
     if (chemin === 'prof') return maitrise;
     if (chemin === 'details.level') return niveau;
@@ -256,16 +305,8 @@ export function calculerFiche(personnage: Personnage5e, d: Donnees5e): Fiche5e {
         : undefined;
     const classeNiveau = /^classes\.([\w-]+)\.levels$/.exec(chemin)?.[1];
     if (classeNiveau) return classeNiveau === classe?.id ? niveau : 0;
-    const echelle = /^scale\.([\w-]+)\.([\w-]+)$/.exec(chemin);
-    if (echelle && classe) {
-      const [, porteur, cle] = echelle;
-      const valeurs =
-        porteur === classe.id
-          ? classe.scales[cle!]
-          : aptitudes
-              .map((a) => (a.id ? d.aptitudes[a.id]?.scale : undefined))
-              .find((s) => s?.id === porteur)?.values[cle!];
-      const valeur = valeurs && valeurAuNiveau(valeurs, niveau);
+    if (chemin.startsWith('scale.') && classe) {
+      const valeur = valeurEchelle(chemin);
       return typeof valeur === 'number' ? valeur : 0;
     }
     return undefined;
@@ -282,7 +323,11 @@ export function calculerFiche(personnage: Personnage5e, d: Donnees5e): Fiche5e {
     const uses = element?.uses;
     // « 20 » : en Foundry, un nombre d'utilisations « illimité » de fait.
     if (!a.id || !uses || uses.max === '20') continue;
-    const recharges = uses.rec.map((r) => r.p).filter((p) => p === 'lr' || p === 'sr');
+    // La période peut venir d'une échelle : l'Inspiration bardique se recharge au repos
+    // long, puis au repos court à partir du niveau 5 (`@scale.bardic-inspiration.recovery`).
+    const recharges = uses.rec
+      .map((r) => (r.p.startsWith('@') ? valeurEchelle(r.p.slice(1)) : r.p))
+      .filter((p): p is 'lr' | 'sr' => p === 'lr' || p === 'sr');
     if (!recharges.length) continue;
     const max = evaluer(uses.max);
     if (max <= 0) continue;
@@ -339,9 +384,15 @@ export function calculerFiche(personnage: Personnage5e, d: Donnees5e): Fiche5e {
       }
     }
   }
+  // Sous-classe saisie dans l'assistant : la saisie ne donne pas le niveau d'obtention. On
+  // garde les sorts lançables avec les emplacements du personnage (décision d'Hugo du
+  // 11 décembre 2026). Un pack perso, lui, donne ces niveaux.
   if (choix.sousClasse === PERSO)
     choix.sousClassePerso.sorts
-      .filter((s) => d.sorts[s])
+      .filter((s) => {
+        const sort = d.sorts[s];
+        return sort !== undefined && sort.lvl <= (incantation?.niveauMax ?? 0);
+      })
       .forEach((s) =>
         sortsToujoursPrepares.push({
           id: s,
@@ -392,6 +443,40 @@ export function calculerFiche(personnage: Personnage5e, d: Donnees5e): Fiche5e {
     ca = classeArmure({ modDex: mod('dex'), bouclier: bouclier ? 2 : 0, bonus: [sansArmure] });
   }
 
+  // --- Aptitudes passives chiffrées (effets « transfer » des données) ----------------------
+  // Les autres (avantages, résistances, critique…) attendent les effets de la v1.0.
+  const passifs = {
+    sauvegardes: [] as number[],
+    competences: {} as Partial<Record<string, number[]>>,
+    vitesse: [] as number[],
+    toucher: { mw: [] as number[], rw: [] as number[] },
+    degats: { mw: [] as string[], rw: [] as string[] },
+  };
+  for (const a of aptitudes) {
+    if (!a.id || PASSIVES_A_PART.has(a.id)) continue;
+    const condition = CONDITIONS_PASSIVES[a.id];
+    if (condition && !condition({ armure, bouclier })) continue;
+    for (const effet of (d.dons[a.id] ?? d.aptitudes[a.id])?.eff ?? []) {
+      if (!effet.tr || effet.dis || effet.lk) continue;
+      for (const [cle, mode, valeur] of effet.ch) {
+        if (mode !== 'add') continue;
+        const des = typeof valeur === 'string' ? /^(\d*d\d+)(?:\[(\w+)\])?$/.exec(valeur) : null;
+        const genre = /^(?:atk|dmg)\.(mw|rw)$/.exec(cle)?.[1] as 'mw' | 'rw' | undefined;
+        if (des) {
+          if (genre && cle.startsWith('dmg'))
+            passifs.degats[genre].push(des[2] ? `${des[1]} ${des[2]}` : des[1]!);
+          continue;
+        }
+        const n = typeof valeur === 'number' ? valeur : evaluer(valeur);
+        const competence = /^skill\.(\w+)$/.exec(cle)?.[1];
+        if (cle === 'save') passifs.sauvegardes.push(n);
+        else if (cle === 'speed') passifs.vitesse.push(n);
+        else if (genre && cle.startsWith('atk')) passifs.toucher[genre].push(n);
+        else if (competence) (passifs.competences[competence] ??= []).push(n);
+      }
+    }
+  }
+
   // --- Tests : sauvegardes, compétences, initiative -----------------------------------------
   const aura = possede(SRD.auraDeProtection) ? Math.max(1, mod('cha')) : 0;
   const sauvegardes = Object.fromEntries(
@@ -404,7 +489,7 @@ export function calculerFiche(personnage: Personnage5e, d: Donnees5e): Fiche5e {
             modCarac: mod(k),
             maitrise: maitrisee ? 'maitrise' : 'aucune',
             bonusMaitrise: maitrise,
-            bonus: [aura],
+            bonus: [aura, ...passifs.sauvegardes],
           }),
           maitrise: maitrisee,
         },
@@ -428,6 +513,7 @@ export function calculerFiche(personnage: Personnage5e, d: Donnees5e): Fiche5e {
             modCarac: mod(CARAC_DE_COMPETENCE[code]),
             maitrise: source ? 'maitrise' : 'aucune',
             bonusMaitrise: maitrise,
+            bonus: passifs.competences[code] ?? [],
           }),
           maitrise: source,
         },
@@ -435,7 +521,9 @@ export function calculerFiche(personnage: Personnage5e, d: Donnees5e): Fiche5e {
     }),
   ) as Fiche5e['competences'];
 
-  const vitesseBase = possede(SRD.elfeSylvestre) ? 35 : (espece?.speed ?? 30);
+  const vitesseBase =
+    (possede(SRD.elfeSylvestre) ? 35 : (espece?.speed ?? 30)) +
+    passifs.vitesse.reduce((a, b) => a + b, 0);
   const vitesse = Math.max(
     0,
     Math.floor((vitesseBase - 5 * compteur(COMPTEURS_5E.epuisement)) / 5) * 5,
@@ -449,9 +537,8 @@ export function calculerFiche(personnage: Personnage5e, d: Donnees5e): Fiche5e {
     const objet = o.elementId ? d.objets[o.elementId] : undefined;
     if (!o.equipe || !o.elementId || objet?.k !== 'weapon') continue;
     const distance = objet.cat.endsWith('R');
-    const maitrisee =
-      (maitrisesArmes.includes('sim') && objet.cat.startsWith('simple')) ||
-      (maitrisesArmes.includes('mar') && objet.cat.startsWith('martial'));
+    const maitrisee = armeMaitrisee(maitrisesArmes, objet);
+    const genre = distance ? 'rw' : 'mw';
     const { toucher, modDegats } = attaqueArme({
       modFor: mod('str'),
       modDex: mod('dex'),
@@ -459,7 +546,9 @@ export function calculerFiche(personnage: Personnage5e, d: Donnees5e): Fiche5e {
       distance,
       maitrisee,
       bonusMaitrise: maitrise,
-      bonusToucher: distance && possede(SRD.archerie) ? 2 : 0,
+      bonusToucher:
+        (distance && possede(SRD.archerie) ? 2 : 0) +
+        passifs.toucher[genre].reduce((a, b) => a + b, 0),
     });
     attaques.push({
       objetId: o.elementId,
@@ -467,6 +556,7 @@ export function calculerFiche(personnage: Personnage5e, d: Donnees5e): Fiche5e {
       toucher,
       degats: notationDegats(objet.dmg || '1', modDegats),
       type: objet.dt,
+      degatsEnPlus: passifs.degats[genre],
     });
   }
 

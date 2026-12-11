@@ -10,6 +10,7 @@ import {
 } from '../application/cas-usage/accueil.ts';
 import { creerServicesPacksPerso } from '../application/cas-usage/packs-perso.ts';
 import { creerServicesPersonnages } from '../application/cas-usage/personnages.ts';
+import { impressionFactice } from './impression-factice.ts';
 import { FournisseurServices } from './services.tsx';
 import { routes } from './routes.tsx';
 
@@ -47,7 +48,14 @@ function monter(adresse = '/', depart: ChoixAccueil = CHOIX_VIDE) {
   });
   const routeur = createMemoryRouter(routes, { initialEntries: [adresse] });
   render(
-    <FournisseurServices services={{ accueil, personnages, packsPerso: sansPacksPerso(catalogue) }}>
+    <FournisseurServices
+      services={{
+        accueil,
+        personnages,
+        packsPerso: sansPacksPerso(catalogue),
+        impression: impressionFactice(catalogue, personnages),
+      }}
+    >
       <RouterProvider router={routeur} />
     </FournisseurServices>,
   );

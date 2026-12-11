@@ -9,6 +9,7 @@ import exportPrototype from '../personnage/exemples/export-prototype.json';
 import { migrerDepuisPrototype } from '../personnage/migration-prototype.ts';
 import { nouveauPersonnage5e, PERSO, type Personnage5e } from '../personnage/personnage-5e.ts';
 import { calculerFiche, enMetres } from './calculer-fiche.ts';
+import xmlPaladin from './exemples/aide-dd-paladin-niveau6.xml?raw';
 
 const maintenant = new Date('2026-12-11T10:00:00.000Z');
 let srd: Donnees5e;
@@ -64,6 +65,7 @@ describe('fiche calculée du guerrier importé (périmètre v0.2)', () => {
         toucher: 4,
         degats: '1d6+2',
         type: 'slashing',
+        degatsEnPlus: [],
       },
       {
         objetId: 'phbwepShortsword',
@@ -71,6 +73,7 @@ describe('fiche calculée du guerrier importé (périmètre v0.2)', () => {
         toucher: 4,
         degats: '1d6+2',
         type: 'piercing',
+        degatsEnPlus: [],
       },
       {
         objetId: 'phbwepLongbow000',
@@ -78,6 +81,7 @@ describe('fiche calculée du guerrier importé (périmètre v0.2)', () => {
         toucher: 6,
         degats: '1d8+2',
         type: 'piercing',
+        degatsEnPlus: [],
       },
     ]);
   });
@@ -309,5 +313,140 @@ describe('cas particuliers', () => {
       srd,
     );
     expect(f.pvMax).toBe(50);
+  });
+});
+
+/**
+ * Le paladin d'Hugo (niveau 6, Serment de vengeance et historique Artisan, hors SRD), imité par
+ * un XML fabriqué au format d'aide-dd : ses valeurs sont inventées et les valeurs attendues
+ * calculées à la main d'après le SRD 5.2.1. À remplacer par le vrai export d'Hugo.
+ */
+describe('le paladin d’Hugo importé d’aide-dd (fichier fabriqué)', () => {
+  let paladin: Personnage5e;
+  beforeAll(() => {
+    const importe = importerAideDD(xmlPaladin, srd, { id: 'p', maintenant });
+    if (!importe.ok) throw new Error(importe.erreur);
+    paladin = importe.valeur.personnage;
+  });
+
+  it('garde le serment et l’historique en contenu perso', () => {
+    expect(paladin.choix.sousClasse).toBe(PERSO);
+    expect(paladin.choix.historique).toBe(PERSO);
+  });
+
+  it('For 18, CA 19, 48 PV, initiative +3 (Vigilant), maîtrise +3, 9 m', () => {
+    const f = calculerFiche(paladin, srd);
+    expect(f.caracteristiques.str.score).toBe(18);
+    expect([f.ca, f.pvMax, f.initiative, f.maitrise]).toEqual([19, 48, 3, 3]);
+    expect(enMetres(f.vitesse)).toBe('9 m');
+  });
+
+  it('sauvegardes avec l’aura, compétences de classe et d’historique', () => {
+    const f = calculerFiche(paladin, srd);
+    expect(Object.values(f.sauvegardes).map((s) => s.bonus)).toEqual([6, 2, 3, 1, 6, 7]);
+    const maitrisees = Object.entries(f.competences)
+      .filter(([, c]) => c.maitrise)
+      .map(([code, c]) => [code, c.bonus, c.maitrise]);
+    expect(maitrisees).toEqual([
+      ['ath', 7, 'classe'],
+      ['ins', 4, 'classe'],
+      ['inv', 2, 'historique'],
+      ['per', 5, 'historique'],
+    ]);
+    expect(f.perceptionPassive).toBe(11);
+  });
+
+  it('épée longue et javeline à +7, incantation et ressources du paladin 6', () => {
+    const f = calculerFiche(paladin, srd);
+    expect(f.attaques.map((a) => [a.nom, a.toucher, a.degats])).toEqual([
+      ['Épée longue', 7, '1d8+4'],
+      ['Javeline', 7, '1d6+4'],
+    ]);
+    expect(f.incantation).toMatchObject({ dd: 13, attaque: 5, niveauMax: 2, sortsPrepares: 6 });
+    expect(f.incantation?.emplacements).toEqual({ type: 'standard', parNiveau: [4, 2] });
+    expect(f.ressources.map((r) => [r.nom, r.max])).toEqual([
+      ['Imposition des mains', 30],
+      ['Conduit divin', 2],
+      ['Châtiment divin (gratuit)', 1],
+      ['Appel de destrier (gratuit)', 1],
+    ]);
+  });
+
+  it('garde les sorts du serment saisis qui sont lançables avec ses emplacements', () => {
+    // Saisie inventée : ce ne sont pas les vrais sorts du serment.
+    const f = calculerFiche(
+      variante(paladin, {
+        sousClassePerso: {
+          nom: 'Serment de vengeance',
+          aptitudes: [],
+          sorts: ['phbsplBane000000', 'phbsplHoldPerson', 'phbsplFireball00'],
+        },
+      }),
+      srd,
+    );
+    expect(
+      f.sortsToujoursPrepares.filter((s) => s.source === 'Serment de vengeance').map((s) => s.id),
+    ).toEqual(['phbsplBane000000', 'phbsplHoldPerson']);
+  });
+
+  it('gagne les Frappes radieuses au niveau 11 : 1d8 radiant en plus au corps à corps', () => {
+    const f = calculerFiche(variante(paladin, { niveau: 11 }), srd);
+    expect(f.attaques.map((a) => a.degatsEnPlus)).toEqual([['1d8 radiant'], ['1d8 radiant']]);
+  });
+});
+
+describe('compléments : échelles, armes nommées, aptitudes passives', () => {
+  const vierge = (
+    choix: Partial<Personnage5e['choix']>,
+    inventaire: Personnage5e['inventaire'] = [],
+  ) => {
+    const p = nouveauPersonnage5e('t', maintenant, 'Test');
+    return { ...p, choix: { ...p.choix, methodeCaracs: 'manual' as const, ...choix }, inventaire };
+  };
+
+  it('Inspiration bardique : repos long, puis repos court dès le niveau 5', () => {
+    const barde = (niveau: number) =>
+      calculerFiche(
+        vierge({
+          classe: 'bard',
+          niveau,
+          base: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 16 },
+        }),
+        srd,
+      ).ressources.find((r) => r.nom === 'Inspiration bardique');
+    expect(barde(4)).toMatchObject({ max: 3, recharges: ['lr'] });
+    expect(barde(5)?.recharges).toEqual(['sr']);
+  });
+
+  it('le roublard maîtrise la rapière, pas l’épée longue', () => {
+    const f = calculerFiche(
+      vierge({ classe: 'rogue' }, [
+        { elementId: 'phbwepRapier0000', nom: 'Rapière', qte: 1, equipe: true },
+        { elementId: 'phbwepLongsword0', nom: 'Épée longue', qte: 1, equipe: true },
+      ]),
+      srd,
+    );
+    expect(f.attaques.map((a) => a.toucher)).toEqual([2, 0]);
+  });
+
+  it('Déplacement sans armure du moine, et Déplacement rapide du barbare sauf en armure lourde', () => {
+    expect(calculerFiche(vierge({ classe: 'monk', niveau: 2 }), srd).vitesse).toBe(40);
+    const cuir = [{ elementId: 'phbarmLeatherArm', nom: 'Armure de cuir', qte: 1, equipe: true }];
+    expect(calculerFiche(vierge({ classe: 'monk', niveau: 2 }, cuir), srd).vitesse).toBe(30);
+    expect(calculerFiche(vierge({ classe: 'barbarian', niveau: 5 }), srd).vitesse).toBe(40);
+    const plates = [{ elementId: 'phbarmPlateArmor', nom: 'Harnois', qte: 1, equipe: true }];
+    expect(calculerFiche(vierge({ classe: 'barbarian', niveau: 5 }, plates), srd).vitesse).toBe(30);
+  });
+
+  it('Ordre divin, thaumaturge : Sagesse en plus aux Arcanes et à la Religion', () => {
+    const f = calculerFiche(
+      vierge({
+        classe: 'cleric',
+        base: { str: 10, dex: 10, con: 10, int: 10, wis: 16, cha: 10 },
+        choixAptitudes: { 'phbclcDivineOrde@1': ['phbDivineOrderTh'] },
+      }),
+      srd,
+    );
+    expect([f.competences.arc.bonus, f.competences.rel.bonus]).toEqual([3, 3]);
   });
 });

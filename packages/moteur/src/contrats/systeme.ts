@@ -9,6 +9,7 @@
  * Les contrats grandissent avec les briques : chaque version ajoute ce dont elle a besoin.
  */
 import type { Resultat } from '../resultat.ts';
+import type { ImpressionDuSysteme } from './impression.ts';
 import type { PacksPersoDuSysteme } from './pack-perso.ts';
 import type { Personnage } from './personnage.ts';
 import type { Action, VuePage } from './vue.ts';
@@ -123,4 +124,6 @@ export interface SystemeDeJeu {
   readonly personnages?: PersonnagesDuSysteme;
   /** Absent pour un système qui n'accepte pas de pack perso. */
   readonly packsPerso?: PacksPersoDuSysteme;
+  /** Absent pour un système qui ne sait pas encore imprimer de fiche. */
+  readonly impression?: ImpressionDuSysteme;
 }
