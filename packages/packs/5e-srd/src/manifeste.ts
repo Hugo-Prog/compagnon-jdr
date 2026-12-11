@@ -3,7 +3,7 @@ import type { ManifesteSysteme } from '@compagnon/moteur';
 /** Manifeste du pack 5e : nom générique, licence et mention d'attribution du SRD 5.2.1. */
 export const manifeste5e: ManifesteSysteme = {
   id: '5e-srd',
-  version: '0.1.0',
+  version: '0.2.0',
   nom: '5e édition, règles 2024',
   description: 'Compatible avec la 5e édition (règles 2024), contenu du SRD 5.2.1.',
   licence: {

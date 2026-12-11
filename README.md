@@ -7,13 +7,20 @@ Compagnon gratuit, en français, pour jouer au jeu de rôle dans plusieurs unive
 
 Premier système : la 5e édition, règles 2024 (SRD 5.2.1). Projet non officiel, non affilié aux éditeurs des jeux pris en charge.
 
-**État** : version 0.1.0, le socle (10 décembre 2026).
+**État** : version 0.2.0, premier livrable (12 décembre 2026). L'appli est en ligne : https://hugo-prog.github.io/compagnon-jdr/
 
-- **Accueil** : on choisit l'univers puis le rôle, et ces choix sont retenus.
-- **Dés et formules** : le moteur lance les dés et calcule les formules.
-- **Règles de base de la 5e** : premières règles, testées avec les chiffres du prototype.
+Pour la 5e édition, côté joueur :
 
-Rien n'est encore jouable : la version 0.2 apportera l'import depuis le créateur d'aide-dd, la mise à jour du personnage et l'impression de sa fiche. Le détail de chaque version est dans `docs/versions/`, le cahier des charges dans `docs/`, le prototype du parcours joueur dans `prototype/`.
+- **Importer** son personnage depuis le créateur d'aide-dd (XML), depuis le prototype ou depuis un export de l'appli (JSON).
+- **Le compléter et le faire évoluer** avec l'assistant : classe, sous-classe, historique, espèce, caractéristiques, compétences, options, équipement, sorts. Monter de niveau, c'est changer le niveau puis compléter ce que l'assistant signale.
+- **Ajouter le contenu de ses propres livres** (sous-classe, historique, dons) par la saisie de l'assistant ou un « pack perso ». Il reste sur l'appareil, l'appli ne le publie jamais.
+- **Consulter « Mon personnage »** : la fiche calculée, avec l'XP, l'inventaire, les pièces et les notes modifiables.
+- **Imprimer sa fiche** : sur la fiche vierge qu'on fournit une fois (gardée sur l'appareil), ou sur la fiche maison de l'appli.
+- **Exporter** son personnage en JSON, pour le garder ou le passer sur un autre appareil.
+
+Tout marche hors ligne après la première visite. Sur téléphone, « Ajouter à l'écran d'accueil » installe l'appli. Les personnages restent dans le navigateur de l'appareil : exporte-les pour les garder.
+
+La fiche de jeu interactive, les effets, les dés et le compendium arrivent en version 1.0. Le détail de chaque version est dans `docs/versions/`, le cahier des charges dans `docs/`, le prototype du parcours joueur dans `prototype/`.
 
 ## Développer
 

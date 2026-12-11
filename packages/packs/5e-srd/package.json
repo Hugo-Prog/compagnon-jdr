@@ -1,6 +1,6 @@
 {
   "name": "@compagnon/pack-5e-srd",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Pack de système 5e édition, règles 2024 (SRD 5.2.1) : règles, données, fiche et impression.",
   "type": "module",
