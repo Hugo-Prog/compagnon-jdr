@@ -39,6 +39,36 @@ const ORDRE_ZONES: readonly Zone[] = [
   'notes',
 ];
 
+/** Lettres des cases d'un sort : concentration, rituel, matériel. */
+const LETTRES_MARQUES = ['C', 'R', 'M'] as const;
+/** Demi-diagonale d'une case en losange, en points. */
+const DEMI_LOSANGE = 3;
+
+/** Un losange vide centré en (x, y), fait de quatre traits. */
+function losange(page: number, x: number, y: number): InstructionImpression[] {
+  const d = DEMI_LOSANGE;
+  const sommets = [
+    [x, y - d],
+    [x + d, y],
+    [x, y + d],
+    [x - d, y],
+  ] as const;
+  return sommets.map(([x1, y1], i) => {
+    const [x2, y2] = sommets[(i + 1) % 4]!;
+    return { type: 'trait', page, x1, y1, x2, y2, epaisseur: 0.6 };
+  });
+}
+
+/**
+ * Lit les composantes écrites par `donneesFiche` (« C · R · V,S,M ») :
+ * [concentration, rituel, composante matérielle].
+ */
+export function lireComposantes(texte: string): [boolean, boolean, boolean] {
+  const parties = texte.split(' · ');
+  const vsm = parties.find((p) => p !== 'C' && p !== 'R') ?? '';
+  return [parties.includes('C'), parties.includes('R'), vsm.split(',').includes('M')];
+}
+
 /** Les valeurs d'une ligne : celles de `ValeursFiche5e` qui sont du texte. */
 type TexteDe = Pick<ValeursFiche5e, (typeof CHAMPS_TEXTE)[number]>;
 
@@ -91,7 +121,7 @@ export function planFiche(
     const [cx, cy] = gabarit.abil[k];
     texte(0, cx, cy + 5, valeurs.abil[k].mod, 14, 'c', undefined, true);
     const xScore = gabarit.scoreX[String(cx)];
-    if (xScore !== undefined) texte(0, xScore, cy + 2, valeurs.abil[k].score, 9, 'c');
+    if (xScore !== undefined) texte(0, xScore, cy + gabarit.scoreDy, valeurs.abil[k].score, 9, 'c');
   }
 
   // Sauvegardes et compétences : la case de maîtrise, puis le bonus.
@@ -124,15 +154,36 @@ export function planFiche(
   });
 
   // Tableau des sorts : une ligne sous chaque trait horizontal, sur une ou plusieurs pages.
-  const lignes = gabarit.spells.flatMap((t) =>
-    t.lines.slice(1).map((y) => [t.p, y - 4.5] as const),
-  );
+  const lignes = gabarit.spells.flatMap((t) => t.lines.slice(1).map((y) => [t.p, y] as const));
   const cols = gabarit.spellCols;
+  const marques = gabarit.spellMarques;
+  if (marques?.dessiner)
+    for (const [page, trait] of lignes)
+      marques.x.forEach((x, j) => {
+        const y = trait + marques.dy;
+        plan.push(...losange(page, x, y));
+        plan.push({
+          type: 'texte',
+          page,
+          x: x + 4.2,
+          y: y + 2,
+          texte: LETTRES_MARQUES[j]!,
+          taille: 5.5,
+          alignement: 'gauche',
+          encre: 'discret',
+        });
+      });
   valeurs.spells.slice(0, lignes.length).forEach((sort, i) => {
-    const [page, y] = lignes[i]!;
-    sort.forEach((t, j) =>
-      texte(page, cols.x[j]!, y, t, cols.size, j === 0 ? 'c' : 'l', cols.w[j]),
-    );
+    const [page, trait] = lignes[i]!;
+    sort.forEach((t, j) => {
+      const x = cols.x[j];
+      if (x !== null && x !== undefined)
+        texte(page, x, trait - 4.5, t, cols.size, j === 0 ? 'c' : 'l', cols.w[j]);
+    });
+    if (marques)
+      lireComposantes(sort[4]).forEach((coche, j) => {
+        if (coche) croix(page, marques.x[j]!, trait + marques.dy);
+      });
   });
 
   // Textes longs, en colonnes.
@@ -148,6 +199,8 @@ export function planFiche(
       texte: contenu,
       taille: TAILLE_ZONE[k],
       tailleMin: TAILLE_MIN_ZONE,
+      // Les capacités de classe sont aérées : une ligne par capacité, plus facile à relire.
+      ...(k === 'features' ? { interligne: 1.7 } : {}),
     });
   }
 

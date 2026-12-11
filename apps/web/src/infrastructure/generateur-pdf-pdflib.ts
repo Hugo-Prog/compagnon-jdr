@@ -194,7 +194,7 @@ function dessinerPlan(pages: PDFPage[], plan: PlanImpression, outils: Outils): v
         let lignes: string[];
         for (;;) {
           lignes = decouperLignes(texte, polices.normale, taille, premiere.largeur);
-          const interligne = taille * 1.3;
+          const interligne = taille * (i.interligne ?? 1.3);
           const capacite = i.colonnes.reduce(
             (n, c) => n + Math.floor((i.basY - c.y) / interligne) + 1,
             0,
@@ -202,7 +202,7 @@ function dessinerPlan(pages: PDFPage[], plan: PlanImpression, outils: Outils): v
           if (lignes.length <= capacite || taille <= i.tailleMin) break;
           taille = Math.max(i.tailleMin, taille - 0.5);
         }
-        const interligne = taille * 1.3;
+        const interligne = taille * (i.interligne ?? 1.3);
         let colonne = 0;
         let y = premiere.y;
         for (const ligne of lignes) {

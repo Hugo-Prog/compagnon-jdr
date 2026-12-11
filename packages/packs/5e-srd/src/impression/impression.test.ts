@@ -21,7 +21,7 @@ import gabaritBrut from './gabarit-fiche-dnd2024-aidedd.json';
 import gabaritPrototypeBrut from './exemples/gabarit-prototype-aidedd.json';
 import { FICHE_AIDEDD, gabaritsOfficiels } from './impression-5e.ts';
 import { nomMaitriseArme, nomOutil, signe } from './libelles.ts';
-import { planFiche } from './plan-fiche.ts';
+import { lireComposantes, planFiche } from './plan-fiche.ts';
 
 const maintenant = new Date('2026-12-11T10:00:00.000Z');
 let srd: Donnees5e;
@@ -441,6 +441,30 @@ describe('fiche maison', () => {
   it('porte la mention d’attribution du SRD 5.2.1', () => {
     const zones = decorFicheMaison().filter((i) => i.type === 'zone');
     expect(zones.some((z) => z.type === 'zone' && z.texte.includes('SRD 5.2.1'))).toBe(true);
+  });
+});
+
+describe('cases C, R, M du tableau des sorts', () => {
+  it('lit concentration, rituel et matériel', () => {
+    expect(lireComposantes('C · V,S,M')).toEqual([true, false, true]);
+    expect(lireComposantes('R · V,S')).toEqual([false, true, false]);
+    expect(lireComposantes('C · R · V,M')).toEqual([true, true, true]);
+    expect(lireComposantes('V')).toEqual([false, false, false]);
+    expect(lireComposantes('')).toEqual([false, false, false]);
+  });
+
+  it('dessine les losanges sur chaque ligne et coche au lieu d’écrire', () => {
+    const v = donneesFiche(aldric, srd);
+    const plan = planFiche(v, gabarit);
+    const lignes = gabarit.spells.reduce((n, t) => n + t.lines.length - 1, 0);
+    // 3 losanges de 4 traits par ligne du tableau.
+    expect(plan.filter((i) => i.type === 'trait')).toHaveLength(lignes * 3 * 4);
+    // Les composantes ne sont plus écrites en toutes lettres.
+    expect(texteA(plan, 'C · V,S,M')).toBeUndefined();
+    const cochees = v.spells.flatMap((s) => lireComposantes(s[4])).filter(Boolean).length;
+    const croixSorts = plan.filter((i) => i.type === 'croix' && i.page > 0);
+    expect(cochees).toBeGreaterThan(0);
+    expect(croixSorts).toHaveLength(cochees);
   });
 });
 

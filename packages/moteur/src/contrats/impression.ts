@@ -73,6 +73,8 @@ export interface InstructionZone {
   readonly texte: string;
   readonly taille: number;
   readonly tailleMin: number;
+  /** Écart entre deux lignes, en multiple de la taille du texte (1,3 par défaut). */
+  readonly interligne?: number;
   readonly encre?: Encre;
 }
 

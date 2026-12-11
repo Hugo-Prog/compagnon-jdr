@@ -81,6 +81,8 @@ export const gabaritFiche5e = z.object({
   abil: z.record(codeCarac, z.tuple([coord, coord])),
   /** Abscisse du score, selon l'abscisse du modificateur (une par colonne de la fiche). */
   scoreX: z.record(z.string(), coord),
+  /** Ligne de base du score, sous le centre de la caractéristique (2 pt par défaut). */
+  scoreDy: coord.default(2),
   /** Sauvegardes et compétences : [colonne, haut de la ligne]. */
   saves: z.record(codeCarac, z.tuple([z.number().int().min(0), coord])),
   skills: z.partialRecord(codeCompetence, z.tuple([z.number().int().min(0), coord])),
@@ -111,11 +113,23 @@ export const gabaritFiche5e = z.object({
   }),
   /** Tableau des sorts, sur une ou plusieurs pages : les traits horizontaux de ses lignes. */
   spells: z.array(z.object({ p: page, lines: z.array(coord).min(2) })),
+  /**
+   * Colonnes du tableau des sorts : niveau, nom, temps, portée, composantes, notes. Une
+   * abscisse nulle laisse la colonne vide (quand les composantes sont des cases à cocher).
+   */
   spellCols: z.object({
-    x: z.array(coord).length(6),
+    x: z.array(coord.nullable()).length(6),
     w: z.array(coord).length(6),
     size: z.number().positive(),
   }),
+  /**
+   * Cases « concentration, rituel, matériel » de chaque ligne de sort : abscisses de leurs
+   * centres, et ordonnée par rapport au trait sous la ligne. Avec `dessiner`, l'appli dessine
+   * elle-même les losanges et leurs lettres (la fiche n'a qu'une colonne vide).
+   */
+  spellMarques: z
+    .object({ x: z.tuple([coord, coord, coord]), dy: coord, dessiner: z.boolean().default(false) })
+    .optional(),
 });
 
 export type GabaritFiche5e = z.infer<typeof gabaritFiche5e>;
