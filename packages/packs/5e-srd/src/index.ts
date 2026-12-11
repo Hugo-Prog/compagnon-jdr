@@ -11,6 +11,9 @@ import {
   resumerPackPerso5e,
   type PackPerso5e,
 } from './pack-perso/pack-perso-5e.ts';
+import { contenuPerso5e } from './personnage/contenu-perso.ts';
+import { migrerDepuisPrototype } from './personnage/migration-prototype.ts';
+export { contenuPerso5e } from './personnage/contenu-perso.ts';
 import { nouveauPersonnage5e, validerPersonnage5e } from './personnage/personnage-5e.ts';
 
 export { manifeste5e } from './manifeste.ts';
@@ -53,6 +56,8 @@ export const systeme5e: SystemeDeJeu = {
         },
       },
     ],
+    migrer: migrerDepuisPrototype,
+    contenuPerso: contenuPerso5e,
     async editeur(packsPerso) {
       return creerEditeur5e(await donneesAvecPacksPerso(packsPerso));
     },

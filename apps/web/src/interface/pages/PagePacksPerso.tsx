@@ -7,21 +7,12 @@ import type {
 import { Gabarit } from '../composants/Gabarit.tsx';
 import { fr } from '../i18n/fr.ts';
 import { useServices } from '../services.tsx';
+import { telechargerTexte as telecharger } from '../telecharger.ts';
 import { useUniversCourant } from '../univers-courant.ts';
 import { PageIntrouvable } from './PageIntrouvable.tsx';
 import styles from './pages.module.css';
 
 const formatDate = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeStyle: 'short' });
-
-/** Propose un texte au téléchargement, sans quitter la page ni passer par le réseau. */
-function telecharger(nomFichier: string, texte: string) {
-  const url = URL.createObjectURL(new Blob([texte], { type: 'application/json' }));
-  const lien = document.createElement('a');
-  lien.href = url;
-  lien.download = nomFichier;
-  lien.click();
-  URL.revokeObjectURL(url);
-}
 
 /** Les packs perso d'un univers : import, modèle, liste et suppression. */
 export function PagePacksPerso() {

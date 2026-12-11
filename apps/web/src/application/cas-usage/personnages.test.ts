@@ -3,7 +3,6 @@ import {
   succes,
   validerPersonnage,
   type EditeurPersonnage,
-  type Personnage,
   type SystemeDeJeu,
 } from '@compagnon/moteur';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -149,24 +148,135 @@ describe('personnages', () => {
     if (!resultat.ok) expect(resultat.erreur).toContain('n’existe plus');
   });
 
-  it('enregistre des personnages importés, tout ou rien', async () => {
-    const s = services();
-    const a = systeme.personnages!.nouveau('a', new Date(0), 'A');
-    const b = systeme.personnages!.nouveau('b', new Date(0), 'B');
-    const refuse = await s.enregistrerImportes([a, { ...b, choix: { niveau: 0 } }]);
-    expect(refuse.ok).toBe(false);
-    if (!refuse.ok) expect(refuse.erreur).toContain('Personnage 2');
-    expect(depot.contenu.size).toBe(0);
-    const accepte = ok(await s.enregistrerImportes([a, b]));
-    expect(accepte.map((p: Personnage) => p.nom)).toEqual(['A', 'B']);
-    expect(depot.contenu.size).toBe(2);
-  });
-
   it('supprime un personnage', async () => {
     const s = services();
     const cree = ok(await s.creer('test', 'Brenna'));
     await s.supprimer(cree.id);
     expect((await s.lister('test')).personnages).toEqual([]);
+  });
+});
+
+describe('export et import JSON', () => {
+  /** Le système de test, qui sait migrer un ancien format `{ v: 1, nom }` et signale « perso ». */
+  const migrable: SystemeDeJeu = {
+    ...systeme,
+    personnages: {
+      ...systeme.personnages!,
+      migrer: (brut, maintenant) => {
+        const ancien = brut as { v?: unknown; nom?: unknown; id?: unknown };
+        if (ancien.v !== 1 || typeof ancien.nom !== 'string') {
+          return echec('Ce n’est pas un personnage du prototype.');
+        }
+        const p = systeme.personnages!.nouveau(
+          String(ancien.id ?? 'ancien'),
+          maintenant,
+          ancien.nom,
+        );
+        return succes({ personnage: p, remarques: ['effets gardés de côté'] });
+      },
+      contenuPerso: (p) => (p.notes.includes('perso') ? ['Sous-classe « Inventée »'] : []),
+    },
+  };
+  const avecMigration = () =>
+    creerServicesPersonnages({
+      catalogue: { lister: () => [migrable, sansPersonnages] },
+      depot,
+      horloge: { maintenant: () => new Date(Date.UTC(2026, 11, 11, 20, 0, heure++)) },
+      packsPerso: { lister: async () => [] },
+      identifiants: { nouveau: () => `id-${++compteur}` },
+    });
+
+  it('exporte le personnage tel quel, avec son schemaVersion et un nom de fichier sûr', async () => {
+    const s = avecMigration();
+    const cree = ok(await s.creer('test', 'Sire Aldric'));
+    const exporte = ok(await s.exporter(cree.id));
+    expect(exporte.nomFichier).toBe('Personnage Sire Aldric.json');
+    expect(JSON.parse(exporte.texte)).toEqual(cree);
+    expect(JSON.parse(exporte.texte).schemaVersion).toBe(2);
+    expect(exporte.contenuPerso).toEqual([]);
+  });
+
+  it('signale le contenu perso qui part dans le fichier', async () => {
+    const s = avecMigration();
+    const cree = ok(await s.creer('test', 'Élise'));
+    ok(await s.modifier(cree.id, (p) => ({ ...p, notes: 'contenu perso' })));
+    const exporte = ok(await s.exporter(cree.id));
+    expect(exporte.contenuPerso).toEqual(['Sous-classe « Inventée »']);
+    expect(exporte.nomFichier).toBe('Personnage Elise.json');
+  });
+
+  it('refuse d’exporter un personnage disparu', async () => {
+    expect((await avecMigration().exporter('absent')).ok).toBe(false);
+  });
+
+  it('réimporte un export sur un autre appareil, avec le même identifiant', async () => {
+    const s = avecMigration();
+    const cree = ok(await s.creer('test', 'Brenna'));
+    const { texte } = ok(await s.exporter(cree.id));
+    depot.contenu.clear();
+    const importe = ok(await s.importerJson('test', texte));
+    expect(importe.personnages.map((p) => [p.id, p.nom])).toEqual([[cree.id, 'Brenna']]);
+    expect(importe.remarques).toEqual([]);
+    expect(depot.contenu.has(cree.id)).toBe(true);
+  });
+
+  it('n’écrase jamais un personnage déjà présent : la copie est ajoutée à côté', async () => {
+    const s = avecMigration();
+    const cree = ok(await s.creer('test', 'Brenna'));
+    const { texte } = ok(await s.exporter(cree.id));
+    ok(await s.modifier(cree.id, (p) => ({ ...p, choix: { niveau: 6 } })));
+    const importe = ok(await s.importerJson('test', texte));
+    expect(importe.personnages[0]!.id).not.toBe(cree.id);
+    expect(importe.remarques[0]).toContain('existait déjà');
+    expect(depot.contenu.size).toBe(2);
+    expect(ok(await s.lire(cree.id)).choix['niveau']).toBe(6);
+  });
+
+  it('migre un ancien format et rend ses remarques', async () => {
+    const s = avecMigration();
+    const texte = JSON.stringify([
+      { v: 1, id: 'a', nom: 'Aldric' },
+      { v: 1, id: 'b', nom: 'Brenna' },
+    ]);
+    const importe = ok(await s.importerJson('test', texte));
+    expect(importe.personnages.map((p) => p.nom)).toEqual(['Aldric', 'Brenna']);
+    expect(importe.remarques).toContain('« Aldric » : effets gardés de côté');
+    expect(depot.contenu.size).toBe(2);
+  });
+
+  it('refuse tout le fichier si une entrée est invalide, sans rien enregistrer', async () => {
+    const s = avecMigration();
+    const bon = systeme.personnages!.nouveau('a', new Date(0), 'A');
+    const resultat = await s.importerJson(
+      'test',
+      JSON.stringify([bon, { ...bon, id: 'b', choix: { niveau: 0 } }]),
+    );
+    expect(resultat.ok).toBe(false);
+    if (!resultat.ok) {
+      expect(resultat.erreur).toContain('Personnage 2');
+      expect(resultat.erreur).toContain('Rien n’a été importé');
+    }
+    expect(depot.contenu.size).toBe(0);
+  });
+
+  it.each([
+    ['du texte', 'pas du JSON', 'n’est pas du JSON'],
+    ['une liste vide', '[]', 'aucun personnage'],
+    ['un autre univers', JSON.stringify({ schemaVersion: 2, packId: 'fate' }), 'autre univers'],
+    ['un schéma futur', JSON.stringify({ schemaVersion: 3, packId: 'test' }), 'plus récente'],
+    ['un objet inconnu', JSON.stringify({ couleur: 'bleu' }), 'prototype'],
+  ])('refuse %s avec un message clair', async (_cas, texte, attendu) => {
+    const resultat = await avecMigration().importerJson('test', texte);
+    expect(resultat.ok).toBe(false);
+    if (!resultat.ok) expect(resultat.erreur).toContain(attendu);
+    expect(depot.contenu.size).toBe(0);
+  });
+
+  it('sans migration, un ancien format est refusé', async () => {
+    const resultat = await services().importerJson('test', JSON.stringify({ v: 1, nom: 'A' }));
+    expect(resultat.ok).toBe(false);
+    if (!resultat.ok) expect(resultat.erreur).toContain('pas un personnage exporté');
+    expect((await services().importerJson('vide', '{}')).ok).toBe(false);
   });
 });
 

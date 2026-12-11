@@ -2,9 +2,11 @@ import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import type { Personnage } from '@compagnon/moteur';
 import type {
+  ImportJson,
   ListePersonnages,
   PersonnageImporte,
 } from '../../application/cas-usage/personnages.ts';
+import { AvisExport, useExport } from '../composants/Export.tsx';
 import { Gabarit } from '../composants/Gabarit.tsx';
 import { fr } from '../i18n/fr.ts';
 import { useServices } from '../services.tsx';
@@ -23,6 +25,8 @@ export function PagePersonnages() {
   const [erreur, setErreur] = useState<string | null>(null);
   const [aSupprimer, setASupprimer] = useState<string | null>(null);
   const [importe, setImporte] = useState<PersonnageImporte | null>(null);
+  const [importeJson, setImporteJson] = useState<ImportJson | null>(null);
+  const exportJson = useExport();
   const universId = univers?.id;
   const navigate = useNavigate();
 
@@ -74,8 +78,27 @@ export function PagePersonnages() {
     recharger();
   };
 
+  const importerJson = async (evenement: ChangeEvent<HTMLInputElement>) => {
+    const champ = evenement.currentTarget;
+    const fichier = champ.files?.[0];
+    if (!fichier) return;
+    const resultat = await services.importerJson(univers.id, await fichier.text());
+    champ.value = '';
+    setImporte(null);
+    exportJson.fermer();
+    if (!resultat.ok) {
+      setImporteJson(null);
+      setErreur(resultat.erreur);
+      return;
+    }
+    setErreur(null);
+    setImporteJson(resultat.valeur);
+    recharger();
+  };
+
   const formats = services.formatsImport(univers.id);
   const assistant = services.proposeAssistant(univers.id);
+  const json = services.proposeJson(univers.id);
 
   const supprimer = async (personnage: Personnage) => {
     await services.supprimer(personnage.id);
@@ -99,9 +122,17 @@ export function PagePersonnages() {
           {fr.personnages.creer}
         </button>
       </form>
-      {formats.length > 0 && (
+      {json && (
         <fieldset className={styles.formulaire}>
           <legend>{fr.personnages.importer}</legend>
+          <label className={styles.fichier}>
+            {fr.personnages.importerJson}
+            <input
+              type="file"
+              accept=".json,application/json"
+              onChange={(e) => void importerJson(e)}
+            />
+          </label>
           {formats.map((format) => (
             <label key={format.id} className={styles.fichier}>
               {format.libelle}
@@ -116,9 +147,34 @@ export function PagePersonnages() {
       )}
 
       {erreur && (
-        <p role="alert" className={styles.erreur}>
+        <p role="alert" className={styles.erreurDetaillee}>
           {erreur}
         </p>
+      )}
+
+      <AvisExport avis={exportJson.avis} />
+
+      {importeJson && (
+        <section
+          className={styles.rapport}
+          aria-label={fr.personnages.importesJson(importeJson.personnages.map(nomAffiche))}
+        >
+          <p role="status">
+            <strong>{fr.personnages.importesJson(importeJson.personnages.map(nomAffiche))}</strong>
+          </p>
+          {importeJson.remarques.length > 0 && (
+            <ul>
+              {importeJson.remarques.map((remarque) => (
+                <li key={remarque}>{remarque}</li>
+              ))}
+            </ul>
+          )}
+          <div className={styles.actions}>
+            <button type="button" className={styles.bouton} onClick={() => setImporteJson(null)}>
+              {fr.personnages.fermerRapport}
+            </button>
+          </div>
+        </section>
       )}
 
       {importe && (
@@ -200,6 +256,16 @@ export function PagePersonnages() {
                       >
                         {fr.personnages.imprimer}
                       </Link>
+                    )}
+                    {json && (
+                      <button
+                        type="button"
+                        className={styles.bouton}
+                        aria-label={`${fr.personnages.exporter} ${nomAffiche(p)}`}
+                        onClick={() => void exportJson.exporter(p.id)}
+                      >
+                        {fr.personnages.exporter}
+                      </button>
                     )}
                     {aSupprimer === p.id ? (
                       <>

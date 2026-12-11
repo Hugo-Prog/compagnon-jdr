@@ -102,6 +102,13 @@ export interface EditeurPersonnage {
   terminer(personnage: Personnage): Personnage;
 }
 
+/** Un personnage d'un ancien format (schéma 1 du prototype…), converti au schéma actuel. */
+export interface PersonnageMigre {
+  readonly personnage: Personnage;
+  /** Ce que l'utilisateur doit savoir : champs ajustés, effets mis de côté… */
+  readonly remarques: readonly string[];
+}
+
 /** Ce que les briques génériques savent faire des personnages d'un système. */
 export interface PersonnagesDuSysteme {
   /** Un personnage vide, prêt pour l'assistant. */
@@ -110,6 +117,16 @@ export interface PersonnagesDuSysteme {
   valider(brut: unknown): Resultat<Personnage>;
   /** Formats d'autres applis que le système sait importer. */
   readonly importeurs?: readonly ImporteurPersonnage[];
+  /**
+   * Convertit un personnage d'un ancien schéma (export JSON du prototype…). Fonction pure :
+   * rien n'est enregistré ici. Absent si le système n'a pas d'ancien format.
+   */
+  migrer?(brut: unknown, maintenant: Date): Resultat<PersonnageMigre>;
+  /**
+   * Noms du contenu perso (hors licence ouverte) que contient le personnage : l'export JSON
+   * prévient l'utilisateur que ce contenu part dans le fichier.
+   */
+  contenuPerso?(personnage: Personnage): readonly string[];
   /**
    * Prépare l'assistant et le résumé : charge les données du système, avec les packs perso
    * de l'utilisateur (fichiers tels qu'importés).
