@@ -1,6 +1,7 @@
 import {
   echec,
   succes,
+  type EditeurPersonnage,
   type Personnage,
   type RapportImport,
   type Resultat,
@@ -31,6 +32,12 @@ export interface PersonnageImporte {
   readonly rapport: RapportImport;
 }
 
+/** Un personnage ouvert dans l'assistant ou le résumé, avec l'éditeur de son système. */
+export interface PersonnageOuvert {
+  readonly personnage: Personnage;
+  readonly editeur: EditeurPersonnage;
+}
+
 /** Une modification : reçoit le personnage, rend sa nouvelle version. */
 export type Modification = (personnage: Personnage) => Personnage;
 
@@ -47,6 +54,13 @@ export interface ServicesPersonnages {
   /** Enregistre des personnages venus d'ailleurs (migration, import), après validation. */
   enregistrerImportes(bruts: readonly unknown[]): Promise<Resultat<readonly Personnage[]>>;
   supprimer(id: string): Promise<void>;
+  /**
+   * Ouvre un personnage pour l'assistant ou le résumé : le système prépare son éditeur,
+   * avec les packs perso de l'utilisateur.
+   */
+  ouvrir(id: string): Promise<Resultat<PersonnageOuvert>>;
+  /** Vrai si le système propose l'assistant et le résumé de ses personnages. */
+  proposeAssistant(packId: string): boolean;
   /** Formats d'autres applis que le système sait importer (aide-dd…). */
   formatsImport(packId: string): readonly FormatImport[];
   /**
@@ -80,6 +94,13 @@ export function creerServicesPersonnages(dependances: {
     if (!personnages) return echec(`Le système « ${packId} » n’est pas installé.`);
     return personnages.valider(brut);
   };
+
+  /** Les fichiers des packs perso de l'utilisateur pour ce système. */
+  const packsPersoDe = async (packId: string) =>
+    (await packsPerso.lister())
+      .map((ligne) => ligne as Partial<LignePackPerso> | undefined)
+      .filter((ligne) => ligne?.systeme === packId)
+      .map((ligne) => ligne?.contenu);
 
   const lire = async (id: string) => {
     const brut = await depot.lireBrut(id);
@@ -137,6 +158,17 @@ export function creerServicesPersonnages(dependances: {
 
     supprimer: (id) => depot.supprimer(id),
 
+    proposeAssistant: (packId) => !!systeme(packId)?.editeur,
+
+    async ouvrir(id) {
+      const lu = await lire(id);
+      if (!lu.ok) return lu;
+      const preparer = systeme(lu.valeur.packId)?.editeur;
+      if (!preparer) return echec('Ce système ne propose pas encore d’assistant.');
+      const editeur = await preparer(await packsPersoDe(lu.valeur.packId));
+      return succes({ personnage: lu.valeur, editeur });
+    },
+
     formatsImport: (packId) =>
       (systeme(packId)?.importeurs ?? []).map(({ id, libelle, accepte }) => ({
         id,
@@ -147,14 +179,10 @@ export function creerServicesPersonnages(dependances: {
     async importer(packId, formatId, texte) {
       const importeur = systeme(packId)?.importeurs?.find((i) => i.id === formatId);
       if (!importeur) return echec('Ce format d’import n’est pas proposé pour cet univers.');
-      const contenus = (await packsPerso.lister())
-        .map((ligne) => ligne as Partial<LignePackPerso> | undefined)
-        .filter((ligne) => ligne?.systeme === packId)
-        .map((ligne) => ligne?.contenu);
       const converti = await importeur.importer(texte, {
         id: identifiants.nouveau(),
         maintenant: horloge.maintenant(),
-        packsPerso: contenus,
+        packsPerso: await packsPersoDe(packId),
       });
       if (!converti.ok) return converti;
       const valide = valider(converti.valeur.personnage);

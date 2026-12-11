@@ -1,5 +1,6 @@
 import type { SystemeDeJeu } from '@compagnon/moteur';
 import { chargerDonnees5e } from './donnees/chargement.ts';
+import { creerEditeur5e } from './editeur/editeur.ts';
 import { importerAideDD } from './import-aidedd/importer-aidedd.ts';
 import { manifeste5e } from './manifeste.ts';
 import modelePackPerso from './pack-perso/modele-pack-perso.json';
@@ -51,6 +52,9 @@ export const systeme5e: SystemeDeJeu = {
         },
       },
     ],
+    async editeur(packsPerso) {
+      return creerEditeur5e(await donneesAvecPacksPerso(packsPerso));
+    },
   },
   packsPerso: {
     async lire(brut) {
@@ -105,3 +109,4 @@ export {
   type Incantation,
   type Ressource,
 } from './fiche/calculer-fiche.ts';
+export { creerEditeur5e } from './editeur/editeur.ts';

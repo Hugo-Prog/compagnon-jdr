@@ -2,6 +2,7 @@ import {
   echec,
   succes,
   validerPersonnage,
+  type EditeurPersonnage,
   type Personnage,
   type SystemeDeJeu,
 } from '@compagnon/moteur';
@@ -245,5 +246,59 @@ describe('import depuis une autre appli', () => {
       echec('Ce format d’import n’est pas proposé pour cet univers.'),
     );
     expect(depot.contenu.size).toBe(0);
+  });
+});
+
+describe('ouvrir un personnage dans l’assistant', () => {
+  let packsVus: readonly unknown[] = [];
+  /** Le système de test, avec un éditeur qui ne fait que monter le niveau. */
+  const editeur: EditeurPersonnage = {
+    etapes: () => [{ id: 'niveau', titre: 'Niveau', manque: '' }],
+    etape: () => ({ titre: 'Niveau', blocs: [] }),
+    resume: (p) => ({ titre: p.nom, blocs: [] }),
+    appliquer: (p) => ({ ...p, choix: { niveau: Number(p.choix['niveau']) + 1 } }),
+    terminer: (p) => p,
+  };
+  const avecEditeur: SystemeDeJeu = {
+    ...systeme,
+    personnages: {
+      ...systeme.personnages!,
+      editeur: async (packsPerso) => {
+        packsVus = packsPerso;
+        return editeur;
+      },
+    },
+  };
+  const servicesEditeur = () =>
+    creerServicesPersonnages({
+      catalogue: { lister: () => [avecEditeur] },
+      depot,
+      packsPerso: {
+        lister: async () => [
+          { cle: 'test:a', systeme: 'test', contenu: { id: 'a' } },
+          { cle: 'autre:b', systeme: 'autre', contenu: { id: 'b' } },
+        ],
+      },
+      horloge: { maintenant: () => new Date(Date.UTC(2026, 11, 11, 9)) },
+      identifiants: { nouveau: () => `id-${++compteur}` },
+    });
+
+  it('rend le personnage et l’éditeur de son système, avec ses packs perso', async () => {
+    const s = servicesEditeur();
+    const cree = ok(await s.creer('test', 'Brenna'));
+    const ouvert = ok(await s.ouvrir(cree.id));
+    expect(ouvert.personnage).toEqual(cree);
+    expect(ouvert.editeur).toBe(editeur);
+    expect(packsVus).toEqual([{ id: 'a' }]);
+    expect(s.proposeAssistant('test')).toBe(true);
+    expect(services().proposeAssistant('test')).toBe(false);
+  });
+
+  it('signale un personnage disparu, ou un système sans assistant', async () => {
+    expect(await servicesEditeur().ouvrir('absent')).toEqual(echec('Ce personnage n’existe plus.'));
+    const cree = ok(await services().creer('test', 'Brenna'));
+    expect(await services().ouvrir(cree.id)).toEqual(
+      echec('Ce système ne propose pas encore d’assistant.'),
+    );
   });
 });
