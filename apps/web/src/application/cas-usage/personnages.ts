@@ -1,6 +1,7 @@
 import {
   echec,
   succes,
+  VERSION_SCHEMA_PERSONNAGE,
   type EditeurPersonnage,
   type Personnage,
   type RapportImport,
@@ -38,6 +39,22 @@ export interface PersonnageOuvert {
   readonly editeur: EditeurPersonnage;
 }
 
+/** Un personnage mis en fichier JSON, prêt à télécharger. */
+export interface PersonnageExporte {
+  /** Nom proposé, sans accents : « Personnage Sire Aldric.json ». */
+  readonly nomFichier: string;
+  readonly texte: string;
+  /** Contenu perso qui part dans le fichier (vide s'il n'y en a pas), à signaler. */
+  readonly contenuPerso: readonly string[];
+}
+
+/** Personnages enregistrés depuis un fichier JSON (export de l'appli ou du prototype). */
+export interface ImportJson {
+  readonly personnages: readonly Personnage[];
+  /** Ce que l'utilisateur doit savoir : migration, copie à côté d'un personnage existant… */
+  readonly remarques: readonly string[];
+}
+
 /** Une modification : reçoit le personnage, rend sa nouvelle version. */
 export type Modification = (personnage: Personnage) => Personnage;
 
@@ -51,8 +68,17 @@ export interface ServicesPersonnages {
    * Rien n'est écrit si le résultat n'est pas valide pour son système.
    */
   modifier(id: string, modification: Modification): Promise<Resultat<Personnage>>;
-  /** Enregistre des personnages venus d'ailleurs (migration, import), après validation. */
-  enregistrerImportes(bruts: readonly unknown[]): Promise<Resultat<readonly Personnage[]>>;
+  /** Vrai si le système a des personnages, donc l'export et l'import JSON. */
+  proposeJson(packId: string): boolean;
+  /** Met un personnage dans un fichier JSON (schéma actuel, contenu perso compris). */
+  exporter(id: string): Promise<Resultat<PersonnageExporte>>;
+  /**
+   * Importe un fichier JSON : un export de l'appli (schéma actuel), ou un ancien format que
+   * le système sait migrer (export du prototype). Tout ou rien : si une entrée est refusée,
+   * rien n'est enregistré. Rien n'est jamais écrasé : un personnage déjà présent sur
+   * l'appareil est ajouté à côté, sous un nouvel identifiant.
+   */
+  importerJson(packId: string, texte: string): Promise<Resultat<ImportJson>>;
   supprimer(id: string): Promise<void>;
   /**
    * Ouvre un personnage pour l'assistant ou le résumé : le système prépare son éditeur,
@@ -70,6 +96,24 @@ export interface ServicesPersonnages {
    */
   importer(packId: string, formatId: string, texte: string): Promise<Resultat<PersonnageImporte>>;
 }
+
+/**
+ * Nom de fichier sûr : « Personnage Sire Aldric.json ». Les accents sont retirés : certains
+ * navigateurs ignorent sinon le nom proposé.
+ */
+export function nomFichierPersonnage(nom: string): string {
+  const propre =
+    nom
+      .normalize('NFD')
+      .replace(/[^A-Za-z0-9 ._-]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim() || 'sans nom';
+  return `Personnage ${propre}.json`;
+}
+
+/** Lit un champ d'un objet inconnu sans planter. */
+const champ = (brut: unknown, cle: string): unknown =>
+  typeof brut === 'object' && brut !== null ? (brut as Record<string, unknown>)[cle] : undefined;
 
 export function creerServicesPersonnages(dependances: {
   catalogue: CatalogueSystemes;
@@ -145,15 +189,81 @@ export function creerServicesPersonnages(dependances: {
       return modifie;
     },
 
-    async enregistrerImportes(bruts) {
-      const valides: Personnage[] = [];
-      for (const [i, brut] of bruts.entries()) {
-        const resultat = valider(brut);
-        if (!resultat.ok) return echec(`Personnage ${i + 1} : ${resultat.erreur}`);
-        valides.push(resultat.valeur);
+    proposeJson: (packId) => !!systeme(packId),
+
+    async exporter(id) {
+      const lu = await lire(id);
+      if (!lu.ok) return lu;
+      const personnage = lu.valeur;
+      return succes({
+        nomFichier: nomFichierPersonnage(personnage.nom),
+        texte: `${JSON.stringify(personnage, null, 2)}\n`,
+        contenuPerso: systeme(personnage.packId)?.contenuPerso?.(personnage) ?? [],
+      });
+    },
+
+    async importerJson(packId, texte) {
+      const personnages = systeme(packId);
+      if (!personnages) return echec('Ce système ne propose pas encore de personnages.');
+      let brut: unknown;
+      try {
+        brut = JSON.parse(texte);
+      } catch {
+        return echec('Ce fichier n’est pas du JSON : ce n’est pas un personnage exporté.');
       }
-      for (const personnage of valides) await depot.enregistrer(personnage);
-      return succes(valides);
+      const entrees: unknown[] = Array.isArray(brut) ? brut : [brut];
+      if (entrees.length === 0) return echec('Ce fichier ne contient aucun personnage.');
+
+      const maintenant = horloge.maintenant();
+      const remarques: string[] = [];
+      const convertis: Personnage[] = [];
+      for (const [i, entree] of entrees.entries()) {
+        const prefixe = entrees.length > 1 ? `Personnage ${i + 1} : ` : '';
+        const refus = (raison: string) =>
+          echec<ImportJson>(`${prefixe}${raison}\nRien n’a été importé.`);
+        const version = champ(entree, 'schemaVersion');
+        let resultat: Resultat<Personnage>;
+        if (version === VERSION_SCHEMA_PERSONNAGE) {
+          if (champ(entree, 'packId') !== packId) {
+            return refus('ce personnage appartient à un autre univers.');
+          }
+          resultat = personnages.valider({
+            ...(entree as object),
+            majLe: maintenant.toISOString(),
+          });
+        } else if (typeof version === 'number' && version > VERSION_SCHEMA_PERSONNAGE) {
+          return refus('ce fichier vient d’une version plus récente de l’appli : mets-la à jour.');
+        } else if (personnages.migrer) {
+          const migre = personnages.migrer(entree, maintenant);
+          resultat = migre.ok ? valider(migre.valeur.personnage) : migre;
+          if (migre.ok) {
+            const nom = migre.valeur.personnage.nom || 'Personnage sans nom';
+            remarques.push(`« ${nom} » vient du prototype : il est passé au nouveau format.`);
+            remarques.push(...migre.valeur.remarques.map((r) => `« ${nom} » : ${r}`));
+          }
+        } else {
+          resultat = echec('ce n’est pas un personnage exporté par l’appli.');
+        }
+        if (!resultat.ok) return refus(resultat.erreur);
+        convertis.push(resultat.valeur);
+      }
+
+      // Rien n'est écrasé : un personnage déjà là reçoit un nouvel identifiant.
+      const pris = new Set<string>();
+      const finaux: Personnage[] = [];
+      for (const personnage of convertis) {
+        let final = personnage;
+        if (pris.has(personnage.id) || (await depot.lireBrut(personnage.id)) !== undefined) {
+          final = { ...personnage, id: identifiants.nouveau() };
+          remarques.push(
+            `« ${personnage.nom || 'Personnage sans nom'} » existait déjà sur cet appareil : la version du fichier est ajoutée à côté, l’ancienne est gardée.`,
+          );
+        }
+        pris.add(final.id);
+        finaux.push(final);
+      }
+      for (const personnage of finaux) await depot.enregistrer(personnage);
+      return succes({ personnages: finaux, remarques });
     },
 
     supprimer: (id) => depot.supprimer(id),

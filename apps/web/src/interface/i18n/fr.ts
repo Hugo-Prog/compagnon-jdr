@@ -46,6 +46,15 @@ export const fr = {
     confirmer: (nom: string) => `Supprimer définitivement ${nom}`,
     annuler: 'Annuler',
     importer: 'Importer un personnage',
+    importerJson: 'Fichier JSON (exporté par l’appli ou par le prototype)',
+    importesJson: (noms: readonly string[]) =>
+      noms.length === 1
+        ? `Import réussi : ${noms[0]}.`
+        : `Import réussi : ${noms.length} personnages (${noms.join(', ')}).`,
+    exporter: 'Exporter',
+    exporte: (fichier: string) => `« ${fichier} » est téléchargé.`,
+    exportePerso:
+      'Ce fichier contient ton contenu perso. Garde-le pour toi ou pour ta table, ne le publie pas :',
     importe: (nom: string) => `Import réussi : ${nom}.`,
     repris: 'Repris',
     perso: 'Devenu du contenu perso (hors SRD)',
@@ -148,6 +157,7 @@ export const fr = {
     retour: 'Revenir à mes personnages',
     modifier: 'Modifier avec l’assistant',
     imprimer: 'Imprimer ma fiche',
+    exporter: 'Exporter (JSON)',
     aCompleter: 'Étapes à compléter',
     aCompleterIntro:
       'Il manque encore des choix pour que ta fiche soit juste (un import ne peut pas tout deviner). Complète ces étapes avec l’assistant :',

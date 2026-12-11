@@ -5,6 +5,7 @@ export type {
   ImporteurPersonnage,
   LicenceSysteme,
   ManifesteSysteme,
+  PersonnageMigre,
   PersonnagesDuSysteme,
   RapportImport,
   SystemeDeJeu,

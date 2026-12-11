@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import type { Action, EditeurPersonnage, Personnage } from '@compagnon/moteur';
 import { Blocs } from '../composants/Blocs.tsx';
+import { AvisExport, useExport } from '../composants/Export.tsx';
 import { Gabarit } from '../composants/Gabarit.tsx';
 import { fr } from '../i18n/fr.ts';
 import { useServices } from '../services.tsx';
@@ -22,6 +23,7 @@ export function PageMonPersonnage() {
   const [erreur, setErreur] = useState<string | null>(null);
   // Les enregistrements partent dans l'ordre des changements, l'un après l'autre.
   const file = useRef<Promise<unknown>>(Promise.resolve());
+  const exportJson = useExport();
 
   useEffect(() => {
     let actif = true;
@@ -94,7 +96,16 @@ export function PageMonPersonnage() {
             {fr.monPersonnage.imprimer}
           </Link>
         )}
+        <button
+          type="button"
+          className={styles.bouton}
+          // Attend les enregistrements en cours : le fichier contient le dernier changement.
+          onClick={() => void file.current.then(() => exportJson.exporter(personnageId))}
+        >
+          {fr.monPersonnage.exporter}
+        </button>
       </div>
+      <AvisExport avis={exportJson.avis} />
       {erreur && (
         <p role="alert" className={styles.erreurDetaillee}>
           {erreur}

@@ -207,3 +207,49 @@ describe('import d’un personnage d’une autre appli', () => {
     expect(screen.queryByRole('group', { name: 'Importer un personnage' })).not.toBeInTheDocument();
   });
 });
+
+describe('export et import JSON d’un personnage', () => {
+  it('exporte un personnage en fichier JSON, puis le réimporte sans écraser l’original', async () => {
+    const stocke = systeme.personnages!.nouveau('x', new Date(0), 'Brenna');
+    const telecharges: Blob[] = [];
+    const creerUrl = URL.createObjectURL;
+    const revoquerUrl = URL.revokeObjectURL;
+    URL.createObjectURL = (blob: Blob) => {
+      telecharges.push(blob);
+      return 'blob:test';
+    };
+    URL.revokeObjectURL = () => {};
+    try {
+      const { contenu, utilisateur } = monter('/univers/alpha/joueur', [stocke]);
+      await utilisateur.click(await screen.findByRole('button', { name: 'Exporter Brenna' }));
+      expect(await screen.findByRole('status')).toHaveTextContent(
+        '« Personnage Brenna.json » est téléchargé.',
+      );
+      expect(telecharges).toHaveLength(1);
+      const texte = await telecharges[0]!.text();
+      expect(JSON.parse(texte)).toMatchObject({ id: 'x', nom: 'Brenna', schemaVersion: 2 });
+
+      await utilisateur.upload(
+        screen.getByLabelText('Fichier JSON (exporté par l’appli ou par le prototype)'),
+        new File([texte], 'Personnage Brenna.json', { type: 'application/json' }),
+      );
+      const rapport = await screen.findByRole('region', { name: 'Import réussi : Brenna.' });
+      expect(rapport).toHaveTextContent('existait déjà sur cet appareil');
+      expect(contenu.size).toBe(2);
+    } finally {
+      URL.createObjectURL = creerUrl;
+      URL.revokeObjectURL = revoquerUrl;
+    }
+  });
+
+  it('refuse un fichier qui n’est pas du JSON, sans rien enregistrer', async () => {
+    const { contenu, utilisateur } = monter('/univers/alpha/joueur');
+    await screen.findByText('Aucun personnage pour l’instant.');
+    await utilisateur.upload(
+      screen.getByLabelText('Fichier JSON (exporté par l’appli ou par le prototype)'),
+      new File(['pas du json'], 'x.json', { type: 'application/json' }),
+    );
+    expect(await screen.findByRole('alert')).toHaveTextContent('n’est pas du JSON');
+    expect(contenu.size).toBe(0);
+  });
+});
