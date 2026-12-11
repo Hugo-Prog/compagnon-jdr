@@ -15,6 +15,7 @@ import { creerDepotPacksPersoIndexedDB } from './infrastructure/depot-packs-pers
 import { creerDepotPersonnagesIndexedDB } from './infrastructure/depot-personnages-indexeddb.ts';
 import { empreinteWebCrypto } from './infrastructure/empreinte-webcrypto.ts';
 import { creerGenerateurPdfLib } from './infrastructure/generateur-pdf-pdflib.ts';
+import { policeCaveat } from './infrastructure/police-caveat.ts';
 import type { Services } from './interface/services.tsx';
 
 export function composerServices(): Services {
@@ -45,7 +46,7 @@ export function composerServices(): Services {
       packsPerso: depotPacksPerso,
       fichesVierges: creerDepotFichesViergesIndexedDB(base),
       decalages: creerDepotDecalagesLocal(globalThis.localStorage),
-      pdf: creerGenerateurPdfLib(),
+      pdf: creerGenerateurPdfLib(policeCaveat(import.meta.env.BASE_URL)),
       empreinte: empreinteWebCrypto,
       horloge,
     }),

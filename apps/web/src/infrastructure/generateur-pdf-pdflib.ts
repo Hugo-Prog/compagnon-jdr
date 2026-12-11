@@ -1,15 +1,15 @@
 /**
  * Adaptateur : exécute un plan d'impression avec pdf-lib.
  *
- * C'est la partie « dessin » de `fillSheet()` du prototype : police Helvetica (encodage
- * WinAnsi), encre bleu stylo, croix dans les cases, textes qui rapetissent puis se coupent
+ * C'est la partie « dessin » de `fillSheet()` du prototype : valeurs dans une police
+ * d'écriture intégrée (Caveat dans l'appli, Helvetica à défaut), encre bleu stylo, croix dans les cases, textes qui rapetissent puis se coupent
  * avec « … », textes longs qui reviennent à la ligne et passent de colonne en colonne.
  *
  * pdf-lib n'est chargé qu'à la première impression (`import()`), pour ne pas alourdir
  * l'ouverture de l'appli ; le service worker le garde ensuite pour le hors ligne.
  */
 import { echec, succes, type InstructionImpression, type PlanImpression } from '@compagnon/moteur';
-import type { PDFFont, PDFPage, RGB } from 'pdf-lib';
+import type { PDFDocument, PDFFont, PDFPage, RGB } from 'pdf-lib';
 import type { GenerateurPdf } from '../application/ports/impression.ts';
 
 const chargerPdfLib = () => import('pdf-lib');
@@ -55,7 +55,26 @@ export function decouperLignes(
   return lignes;
 }
 
-export function creerGenerateurPdfLib(): GenerateurPdf {
+/**
+ * Police d'écriture intégrée au PDF (fichier TrueType), à la place d'Helvetica. `echelle`
+ * corrige la taille : une police manuscrite paraît plus petite à taille égale.
+ */
+export interface PoliceEcriture {
+  readonly normale: () => Promise<Uint8Array>;
+  readonly grasse?: () => Promise<Uint8Array>;
+  readonly echelle?: number;
+}
+
+/**
+ * Sans sous-ensemble ni substitutions contextuelles : pdf-lib perd sinon des lettres ou laisse
+ * des trous dans les mots avec les polices manuscrites (variantes de lettres « calt »).
+ */
+const OPTIONS_POLICE = {
+  subset: false,
+  features: { liga: false, clig: false, dlig: false, calt: false, rlig: false },
+};
+
+export function creerGenerateurPdfLib(police?: PoliceEcriture): GenerateurPdf {
   return {
     async compterPages(octets) {
       const { PDFDocument } = await chargerPdfLib();
@@ -79,10 +98,21 @@ export function creerGenerateurPdfLib(): GenerateurPdf {
       pdf.setProducer('Compagnon JdR');
       pdf.setCreator('Compagnon JdR');
 
-      const polices = {
-        normale: await pdf.embedFont(StandardFonts.Helvetica),
-        grasse: await pdf.embedFont(StandardFonts.HelveticaBold),
+      // Helvetica reste la police « imprimée » (intitulés de la fiche maison, lettres C, R, M,
+      // croix) ; la police d'écriture sert à l'encre stylo, c'est-à-dire aux valeurs.
+      const imprimee = {
+        imprimee: await pdf.embedFont(StandardFonts.Helvetica),
+        imprimeeGrasse: await pdf.embedFont(StandardFonts.HelveticaBold),
       };
+      const integree = police ? await integrerPolice(pdf, police) : null;
+      const polices: Outils['polices'] = integree
+        ? { ...integree, ...imprimee }
+        : {
+            normale: imprimee.imprimee,
+            grasse: imprimee.imprimeeGrasse,
+            echelle: 1,
+            ...imprimee,
+          };
       const encres: Record<string, RGB> = {
         stylo: rgb(0.07, 0.15, 0.55),
         impression: rgb(0.1, 0.1, 0.12),
@@ -96,8 +126,36 @@ export function creerGenerateurPdfLib(): GenerateurPdf {
   };
 }
 
+/**
+ * Intègre la police d'écriture. Si elle ne se charge pas (hors ligne avant la première mise
+ * en cache, fichier abîmé), l'impression continue en Helvetica plutôt que d'échouer.
+ */
+async function integrerPolice(
+  pdf: PDFDocument,
+  police: PoliceEcriture,
+): Promise<Pick<Outils['polices'], 'normale' | 'grasse' | 'echelle'> | null> {
+  try {
+    const { default: fontkit } = await import('@pdf-lib/fontkit');
+    pdf.registerFontkit(fontkit);
+    const normale = await pdf.embedFont(await police.normale(), OPTIONS_POLICE);
+    const grasse = police.grasse
+      ? await pdf.embedFont(await police.grasse(), OPTIONS_POLICE)
+      : normale;
+    return { normale, grasse, echelle: police.echelle ?? 1 };
+  } catch {
+    return null;
+  }
+}
+
 interface Outils {
-  readonly polices: { readonly normale: PDFFont; readonly grasse: PDFFont };
+  readonly polices: {
+    readonly normale: PDFFont;
+    readonly grasse: PDFFont;
+    /** Multiplie les tailles des textes à l'encre stylo (police intégrée). */
+    readonly echelle: number;
+    readonly imprimee: PDFFont;
+    readonly imprimeeGrasse: PDFFont;
+  };
   readonly encres: Readonly<Record<string, RGB>>;
   readonly blanc: RGB;
   readonly fond: RGB;
@@ -121,13 +179,20 @@ function dessinerPlan(pages: PDFPage[], plan: PlanImpression, outils: Outils): v
       encre?: string;
     } = {},
   ) => {
-    const police = options.gras ? polices.grasse : polices.normale;
+    const stylo = (options.encre ?? 'stylo') === 'stylo';
+    const police = stylo
+      ? options.gras
+        ? polices.grasse
+        : polices.normale
+      : options.gras
+        ? polices.imprimeeGrasse
+        : polices.imprimee;
     let texte = nettoyer(brut).replace(/\n/g, ' ').trim();
     if (!texte) return;
-    let taille = tailleDepart;
+    let taille = tailleDepart * (stylo ? polices.echelle : 1);
     const { largeurMax } = options;
     if (largeurMax) {
-      const tailleMin = Math.max(4.5, tailleDepart * 0.75);
+      const tailleMin = Math.max(4.5, taille * 0.75);
       while (taille > tailleMin && police.widthOfTextAtSize(texte, taille) > largeurMax)
         taille -= 0.25;
       texte = couper(texte, police, taille, largeurMax);
@@ -162,7 +227,7 @@ function dessinerPlan(pages: PDFPage[], plan: PlanImpression, outils: Outils): v
           x: i.x - 2.4,
           y: versY(page, i.y + 2.5),
           size: 7.5,
-          font: polices.grasse,
+          font: polices.imprimeeGrasse,
           color: encres['stylo'],
         });
         return;
@@ -190,17 +255,21 @@ function dessinerPlan(pages: PDFPage[], plan: PlanImpression, outils: Outils): v
         if (!premiere || !i.texte.trim()) return;
         const texte = nettoyer(i.texte);
         // Rapetisse d'un demi-point à la fois jusqu'à ce que tout tienne.
-        let taille = i.taille;
+        const stylo = (i.encre ?? 'stylo') === 'stylo';
+        const police = stylo ? polices.normale : polices.imprimee;
+        const echelle = stylo ? polices.echelle : 1;
+        let taille = i.taille * echelle;
+        const tailleMin = i.tailleMin * echelle;
         let lignes: string[];
         for (;;) {
-          lignes = decouperLignes(texte, polices.normale, taille, premiere.largeur);
+          lignes = decouperLignes(texte, police, taille, premiere.largeur);
           const interligne = taille * (i.interligne ?? 1.3);
           const capacite = i.colonnes.reduce(
             (n, c) => n + Math.floor((i.basY - c.y) / interligne) + 1,
             0,
           );
-          if (lignes.length <= capacite || taille <= i.tailleMin) break;
-          taille = Math.max(i.tailleMin, taille - 0.5);
+          if (lignes.length <= capacite || taille <= tailleMin) break;
+          taille = Math.max(tailleMin, taille - 0.5);
         }
         const interligne = taille * (i.interligne ?? 1.3);
         let colonne = 0;
@@ -213,7 +282,7 @@ function dessinerPlan(pages: PDFPage[], plan: PlanImpression, outils: Outils): v
             y = suivante.y;
           }
           const c = i.colonnes[colonne]!;
-          ecrire(page, c.x, y, ligne, taille, { largeurMax: c.largeur, encre: i.encre });
+          ecrire(page, c.x, y, ligne, taille / echelle, { largeurMax: c.largeur, encre: i.encre });
           y += interligne;
         }
         return;
