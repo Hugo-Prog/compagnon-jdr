@@ -35,7 +35,17 @@ const interdire = (...patterns) => ({
 });
 
 export default tseslint.config(
-  { ignores: ['**/dist/**', '**/dev-dist/**', 'coverage/**', 'prototype/**', 'scripts/**'] },
+  {
+    ignores: [
+      '**/dist/**',
+      '**/dev-dist/**',
+      'coverage/**',
+      'prototype/**',
+      'scripts/**',
+      // Sources du SRD téléchargées pour scripts/build_srd.py (dossier ignoré par Git).
+      'srcdata/**',
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

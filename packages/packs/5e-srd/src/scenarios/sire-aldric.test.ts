@@ -2,9 +2,10 @@
  * Scénario chiffré de `docs/prototype.md` : Sire Aldric, paladin niveau 6 (Serment de dévotion),
  * humain, historique Soldat. Les valeurs attendues viennent du prototype validé par Hugo.
  *
- * En v0.1, le personnage est construit à la main : les données du SRD (classe, armures, armes)
- * arrivent en v0.2. Les lignes sur les emplacements, l'Imposition des mains et le Conduit divin
- * attendent ces données ; celles sur les effets (Bouclier de la foi, Bénédiction…) attendent la v1.0.
+ * Ici, le personnage est construit à la main, règle par règle. Le même scénario, calculé à
+ * partir du personnage migré et des données du SRD (emplacements, Imposition des mains,
+ * Conduit divin compris), est dans `fiche/calculer-fiche.test.ts`. Les lignes sur les effets
+ * (Bouclier de la foi, Bénédiction…) attendent la v1.0.
  */
 import { describe, expect, it } from 'vitest';
 import { analyserDes, lancerAvecValeurs } from '@compagnon/moteur';

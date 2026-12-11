@@ -1,12 +1,16 @@
 """Extrait les données SRD 5.2 (CC-BY-4.0) du dépôt foundryvtt/dnd5e vers un JSON compact.
 
-Usage : python3 build_srd.py <packs/_source> <fr.json> <sortie.json> [--dump textes.txt]
+Usage : python3 build_srd.py <packs/_source> <fr.json> <sortie.json> [--pack dossier] [--dump textes.txt]
+
+--pack écrit aussi un fichier par famille de données dans le dossier donné
+(packages/packs/5e-srd/donnees), une entrée par ligne pour des diffs lisibles.
 """
 import glob, html, json, os, re, sys
 import yaml
 
 SRC, FR_PATH, OUT = sys.argv[1], sys.argv[2], sys.argv[3]
 DUMP = sys.argv[sys.argv.index('--dump') + 1] if '--dump' in sys.argv else None
+PACK = sys.argv[sys.argv.index('--pack') + 1] if '--pack' in sys.argv else None
 
 def load(p):
     with open(p, encoding='utf-8') as f:
@@ -179,6 +183,25 @@ def rolls_of(d):
     return out
 
 
+def scale_id(a):
+    """Identifiant d'une valeur par niveau. Vide dans Foundry : il le déduit du nom (« Rages » → rages)."""
+    ident = (a.get('configuration') or {}).get('identifier')
+    return ident or re.sub(r'[^a-z0-9]+', '-', (a.get('name') or a.get('title') or '').lower()).strip('-')
+
+def scale_values(cf):
+    """Valeurs par niveau d'un ScaleValue : nombre, dé (« d8 ») ou, pour une recharge, la période."""
+    sv, faces = {}, None
+    for lv, v in sorted((cf.get('scale') or {}).items(), key=lambda x: int(x[0])):
+        if cf.get('type') == 'dice':
+            # Foundry ne répète pas les faces d'un palier à l'autre : « 1d6 » puis « number: 2 » = 2d6.
+            faces = v.get('faces') or faces
+            sv[int(lv)] = '%sd%s' % (v.get('number') or '', faces)
+        elif 'value' in v:
+            sv[int(lv)] = v['value']
+        elif v.get('period'):
+            sv[int(lv)] = v['period']
+    return sv
+
 def add_feature(uuid):
     i = tid(uuid)
     d = INDEX.get(i)
@@ -212,6 +235,10 @@ def add_feature(uuid):
             f['grants'] = grants
         if choices:
             f['choices'] = choices
+        # Valeurs par niveau portées par l'aptitude elle-même (@scale.action-surge.uses…).
+        scales = {scale_id(a): scale_values(a.get('configuration') or {}) for a in adv(d) if a['type'] == 'ScaleValue'}
+        if scales and s.get('identifier'):
+            f['scale'] = {'id': s['identifier'], 'values': scales}
         FEATURES[i] = f
     return i
 
@@ -357,16 +384,13 @@ for cdir in sorted(glob.glob(os.path.join(SRC, 'classes24', '*'))):
                 c['choices'].append({'lvl': int(lv), 'n': ch.get('count', 1), 'pool': pool, 'title': a.get('title') or '',
                                      'sub': (cf.get('restriction') or {}).get('subtype') or ''})
         elif t == 'ScaleValue':
-            sv = {}
-            for lv, v in (cf.get('scale') or {}).items():
-                sv[int(lv)] = v.get('value', v.get('faces') and ('d%s' % v['faces']) or v.get('number'))
-            if cf.get('identifier'):
-                c['scales'][cf['identifier']] = sv
+            c['scales'][scale_id(a)] = scale_values(cf)
         elif t == 'AbilityScoreImprovement':
             c['asi'].append(a.get('level'))
         elif t == 'Subclass':
             c['subLvl'] = a.get('level')
-        elif t == 'Trait' and (a.get('level') in (1, None)) and first_traits:
+        # Les traits « secondary » ne valent que pour un multiclassage : on garde ceux du niveau 1.
+        elif t == 'Trait' and (a.get('level') in (1, None)) and first_traits and a.get('classRestriction') != 'secondary':
             for g in cf.get('grants', []):
                 k, v = g.split(':', 1)
                 if k == 'saves': c['saves'].append(v)
@@ -501,6 +525,14 @@ for c in CLASSES + BACKGROUNDS:
             if 'id' in it: used.add(it['id'])
 ITEMS = {k: v for k, v in ITEMS.items() if k in used or v['k'] in ('armor', 'weapon')}
 
+# ---------- écarts avec le PDF du SRD 5.2.1 ----------
+# Les données de Foundry suivent le SRD 5.2. Vérification faite le 10 décembre 2026 contre
+# le PDF officiel du SRD 5.2.1 (armes, armures, classes, espèces, historiques, dons, sorts).
+HORS_SRD_521 = ['phbsplArcaneVigo']  # Arcane Vigor : absent du SRD 5.2.1, ne doit pas être livré
+for i in HORS_SRD_521:
+    SPELLS.pop(i, None)
+SPELLS['phbsplFreedomofM']['cls'] = sorted(set(SPELLS['phbsplFreedomofM']['cls']) | {'bard'})  # SRD 5.2.1 : aussi barde
+
 out = {'meta': {'source': 'SRD 5.2 (CC-BY-4.0), données structurées issues de foundryvtt/dnd5e', 'built': True},
        'classes': CLASSES, 'species': SPECIES, 'backgrounds': BACKGROUNDS,
        'features': FEATURES, 'feats': FEATS, 'spells': SPELLS, 'items': ITEMS}
@@ -508,6 +540,26 @@ os.makedirs(os.path.dirname(OUT), exist_ok=True)
 json.dump(out, open(OUT, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 print('classes', len(CLASSES), 'species', len(SPECIES), 'backgrounds', len(BACKGROUNDS), 'features', len(FEATURES),
       'feats', len(FEATS), 'spells', len(SPELLS), 'items', len(ITEMS), 'bytes', os.path.getsize(OUT))
+
+def ecrire_famille(chemin, donnees):
+    """Écrit une liste ou un dictionnaire avec une entrée par ligne."""
+    un = lambda x: json.dumps(x, ensure_ascii=False, separators=(',', ':'))
+    if isinstance(donnees, list):
+        lignes = [un(x) for x in donnees]
+        texte = '[\n' + ',\n'.join(lignes) + '\n]\n'
+    else:
+        lignes = [un(k) + ':' + un(v) for k, v in donnees.items()]
+        texte = '{\n' + ',\n'.join(lignes) + '\n}\n'
+    with open(chemin, 'w', encoding='utf-8') as f:
+        f.write(texte)
+
+if PACK:
+    # Noms de fichiers en français : ce sont ceux que le pack 5e importe.
+    os.makedirs(PACK, exist_ok=True)
+    for nom, donnees in (('classes', CLASSES), ('especes', SPECIES), ('historiques', BACKGROUNDS),
+                         ('aptitudes', FEATURES), ('dons', FEATS), ('sorts', SPELLS), ('objets', ITEMS)):
+        ecrire_famille(os.path.join(PACK, nom + '.json'), donnees)
+    print('pack écrit dans', PACK)
 
 if DUMP:
     pal = next(c for c in CLASSES if c['id'] == 'paladin')

@@ -2,12 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { RouterProvider, createMemoryRouter } from 'react-router';
-import type { ManifesteSysteme } from '@compagnon/moteur';
+import type { ManifesteSysteme, SystemeDeJeu } from '@compagnon/moteur';
 import {
   CHOIX_VIDE,
   creerServicesAccueil,
   type ChoixAccueil,
 } from '../application/cas-usage/accueil.ts';
+import { creerServicesPacksPerso } from '../application/cas-usage/packs-perso.ts';
+import { creerServicesPersonnages } from '../application/cas-usage/personnages.ts';
 import { FournisseurServices } from './services.tsx';
 import { routes } from './routes.tsx';
 
@@ -26,13 +28,26 @@ const BETA = manifeste('beta', 'Bêta', 'Mention Bêta.');
 /** Monte l'appli à une adresse donnée, avec un stockage en mémoire. */
 function monter(adresse = '/', depart: ChoixAccueil = CHOIX_VIDE) {
   let stocke = depart;
+  const catalogue = { lister: () => [{ manifeste: BETA }, { manifeste: ALPHA }] };
   const accueil = creerServicesAccueil({
-    catalogue: { lister: () => [{ manifeste: BETA }, { manifeste: ALPHA }] },
+    catalogue,
     depot: { lire: () => stocke, enregistrer: (c) => (stocke = c) },
+  });
+  const personnages = creerServicesPersonnages({
+    catalogue,
+    depot: {
+      listerBruts: async () => [],
+      lireBrut: async () => undefined,
+      enregistrer: async () => {},
+      supprimer: async () => {},
+    },
+    horloge: { maintenant: () => new Date(0) },
+    packsPerso: { lister: async () => [] },
+    identifiants: { nouveau: () => 'id' },
   });
   const routeur = createMemoryRouter(routes, { initialEntries: [adresse] });
   render(
-    <FournisseurServices services={{ accueil }}>
+    <FournisseurServices services={{ accueil, personnages, packsPerso: sansPacksPerso(catalogue) }}>
       <RouterProvider router={routeur} />
     </FournisseurServices>,
   );
@@ -119,3 +134,17 @@ describe('accueil : univers puis rôle', () => {
     },
   );
 });
+
+/** Les packs perso, sans aucun pack stocké. */
+function sansPacksPerso(catalogue: { lister: () => readonly SystemeDeJeu[] }) {
+  return creerServicesPacksPerso({
+    catalogue,
+    depot: {
+      lister: async () => [],
+      lire: async () => undefined,
+      enregistrer: async () => {},
+      supprimer: async () => {},
+    },
+    horloge: { maintenant: () => new Date() },
+  });
+}

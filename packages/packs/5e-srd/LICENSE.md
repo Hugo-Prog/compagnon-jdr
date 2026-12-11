@@ -1,7 +1,7 @@
 # Pack 5e : licence
 
 - **Code** (dossier `src/`, hors données) : MIT, comme le reste du dépôt.
-- **Données et textes de règles** tirés du System Reference Document 5.2.1 : Creative Commons Attribution 4.0 International (CC-BY-4.0).
+- **Données et textes de règles** (dossier `donnees/`) tirés du System Reference Document 5.2.1 : Creative Commons Attribution 4.0 International (CC-BY-4.0). Leur origine est décrite dans `donnees/LISEZMOI.md`.
 
 Mention d'attribution, affichée dans l'appli :
 

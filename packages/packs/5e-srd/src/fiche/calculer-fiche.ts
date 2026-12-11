@@ -1,0 +1,496 @@
+/**
+ * Calcul de la fiche d'un personnage 5e (règles 2024, SRD 5.2.1).
+ *
+ * C'est l'équivalent de `derive()` du prototype, sans effets actifs ni états : la v1.0 les
+ * ajoutera. Fonction pure : elle reçoit le personnage (ses choix et ses compteurs) et les
+ * données (le SRD, plus les packs perso), et recalcule tout le reste. Rien de ce qu'elle
+ * rend n'est stocké.
+ */
+import { calculer, type Contexte } from '@compagnon/moteur';
+import { valeurAuNiveau } from '../donnees/echelles.ts';
+import type { Classe, Donnees5e, Espece, Objet } from '../donnees/schemas.ts';
+import { estPerso } from '../pack-perso/pack-perso-5e.ts';
+import { COMPTEURS_5E, PERSO, type Personnage5e } from '../personnage/personnage-5e.ts';
+import { attaqueArme, attaqueSorts, ddSorts, notationDegats } from '../regles/attaques.ts';
+import { bonusMaitrise, bornerNiveau, modificateur } from '../regles/caracteristiques.ts';
+import { classeArmure, type CategorieArmure } from '../regles/classe-armure.ts';
+import { emplacementsDeSorts, niveauSortMax, type Emplacements } from '../regles/emplacements.ts';
+import { pvMax, type DeVie } from '../regles/points-de-vie.ts';
+import { bonusTest, initiative, valeurPassive } from '../regles/tests-d20.ts';
+
+/** Les six caractéristiques, codes des données. */
+export const CODES_CARACS = ['str', 'dex', 'con', 'int', 'wis', 'cha'] as const;
+export type CodeCarac = (typeof CODES_CARACS)[number];
+
+/** Les 18 compétences et leur caractéristique. */
+export const CARAC_DE_COMPETENCE = {
+  acr: 'dex',
+  ani: 'wis',
+  arc: 'int',
+  ath: 'str',
+  dec: 'cha',
+  his: 'int',
+  ins: 'wis',
+  itm: 'cha',
+  inv: 'int',
+  med: 'wis',
+  nat: 'int',
+  prc: 'wis',
+  prf: 'cha',
+  per: 'cha',
+  rel: 'int',
+  slt: 'dex',
+  ste: 'dex',
+  sur: 'wis',
+} as const satisfies Record<string, CodeCarac>;
+export type CodeCompetence = keyof typeof CARAC_DE_COMPETENCE;
+
+/** Identifiants du SRD qui changent un calcul de la fiche. */
+const SRD = {
+  defense: 'phbfstDefense000',
+  archerie: 'phbfstArchery000',
+  vigilant: 'phbftAlert000000',
+  robustesseNaine: 'phbsptDwarvenTou',
+  elfeSylvestre: 'phbsptWoodElfLin',
+  auraDeProtection: 'phbpdnProtection',
+} as const;
+
+/** Une aptitude acquise, avec ce qui l'a donnée. */
+export interface AptitudeAcquise {
+  /** Identifiant dans les données ; absent pour une aptitude saisie dans le personnage. */
+  readonly id?: string;
+  readonly nom: string;
+  /** Niveau d'acquisition ; 0 pour un trait ou un don. */
+  readonly niveau: number;
+  readonly source: string;
+  /** Vrai pour un contenu hors SRD (pack perso ou saisi) : badge « perso ». */
+  readonly perso: boolean;
+  /** Texte saisi, pour une aptitude perso sans identifiant. */
+  readonly texte?: string;
+}
+
+/** Une ressource à décompter : `ressource.<id>` ou `lancementGratuit.<sort>`. */
+export interface Ressource {
+  /** Clé du compteur des utilisations dépensées. */
+  readonly cle: string;
+  readonly id: string;
+  readonly nom: string;
+  readonly max: number;
+  /** Recharge : `lr` (repos long), `sr` (repos court). */
+  readonly recharges: readonly string[];
+  /** Vrai pour une réserve de points (Imposition des mains) plutôt que des cases. */
+  readonly reserve: boolean;
+}
+
+export interface Attaque {
+  readonly objetId: string;
+  readonly nom: string;
+  readonly toucher: number;
+  /** Notation des dégâts : `1d8+4`. */
+  readonly degats: string;
+  /** Type de dégâts, code des données (`slashing`…). */
+  readonly type: string;
+}
+
+export interface Incantation {
+  readonly carac: CodeCarac;
+  readonly dd: number;
+  readonly attaque: number;
+  readonly emplacements: Emplacements;
+  readonly niveauMax: number;
+  /** Nombre de sorts à préparer (hors sorts toujours préparés). */
+  readonly sortsPrepares: number;
+  /** Nombre de sorts mineurs, s'il y en a. */
+  readonly sortsMineurs: number;
+}
+
+export interface Fiche5e {
+  readonly classe: Classe | undefined;
+  readonly niveau: number;
+  readonly maitrise: number;
+  readonly caracteristiques: Readonly<
+    Record<CodeCarac, { readonly score: number; readonly mod: number }>
+  >;
+  readonly sauvegardes: Readonly<
+    Record<CodeCarac, { readonly bonus: number; readonly maitrise: boolean }>
+  >;
+  /** Bonus de l'Aura de protection, compris dans les sauvegardes (0 sans elle). */
+  readonly aura: number;
+  readonly competences: Readonly<
+    Record<
+      CodeCompetence,
+      { readonly bonus: number; readonly maitrise: 'historique' | 'classe' | 'espece' | null }
+    >
+  >;
+  readonly perceptionPassive: number;
+  readonly initiative: number;
+  /** Vitesse en pieds (la fiche l'affiche en mètres : 30 pieds = 9 m). */
+  readonly vitesse: number;
+  readonly taille: string;
+  readonly aptitudes: readonly AptitudeAcquise[];
+  readonly ressources: readonly Ressource[];
+  readonly incantation: Incantation | null;
+  /** Sorts toujours préparés, non comptés dans la limite. */
+  readonly sortsToujoursPrepares: readonly { readonly id: string; readonly source: string }[];
+  readonly deVie: DeVie;
+  readonly pvMax: number;
+  readonly ca: number;
+  readonly armure: Objet | undefined;
+  readonly bouclier: boolean;
+  readonly attaques: readonly Attaque[];
+}
+
+/** Vitesse en mètres, comme sur la fiche : 30 pieds → « 9 m ». */
+export function enMetres(pieds: number): string {
+  return `${((pieds / 5) * 1.5).toLocaleString('fr-FR')} m`;
+}
+
+const CATEGORIES: Readonly<Record<string, CategorieArmure>> = {
+  light: 'legere',
+  medium: 'intermediaire',
+  heavy: 'lourde',
+};
+
+export function calculerFiche(personnage: Personnage5e, d: Donnees5e): Fiche5e {
+  const choix = personnage.choix;
+  const compteur = (cle: string) => personnage.compteurs[cle] ?? 0;
+  const classe = d.classes.find((c) => c.id === choix.classe);
+  const niveau = bornerNiveau(choix.niveau);
+  const maitrise = bonusMaitrise(niveau);
+  const espece: Espece | undefined = d.especes.find((e) => e.id === choix.espece);
+  const nomDe = (id: string) =>
+    (d.dons[id] ?? d.aptitudes[id] ?? d.sorts[id] ?? d.objets[id])?.name ?? id;
+
+  // --- Historique (du SRD, d'un pack perso, ou saisi) ---------------------------------
+  const historiqueDonnees = d.historiques.find((h) => h.id === choix.historique);
+  const historique =
+    choix.historique === PERSO
+      ? {
+          nom: choix.historiquePerso.nom || 'Historique perso',
+          caracs: choix.historiquePerso.caracteristiques as readonly string[],
+          competences: choix.historiquePerso.competences,
+          don: choix.historiquePerso.don,
+        }
+      : historiqueDonnees && {
+          nom: historiqueDonnees.name,
+          caracs: historiqueDonnees.abilities as readonly string[],
+          competences: historiqueDonnees.skills as readonly string[],
+          don: historiqueDonnees.feat,
+        };
+
+  // --- Caractéristiques ---------------------------------------------------------------
+  const scoreBase = (k: CodeCarac) =>
+    (choix.methodeCaracs === 'standard' ? choix.tableauStandard[k] : choix.base[k]) || 8;
+  const bonusHistorique: Partial<Record<string, number>> =
+    choix.modeBonus === '111'
+      ? Object.fromEntries((historique?.caracs ?? []).map((k) => [k, 1]))
+      : choix.bonusHistorique;
+  const score = (k: CodeCarac) => {
+    let total = scoreBase(k) + (bonusHistorique[k] ?? 0);
+    for (const [palier, ajouts] of Object.entries(choix.ameliorations))
+      if (Number(palier) <= niveau) total += ajouts[k] ?? 0;
+    return Math.min(20, total);
+  };
+  const caracteristiques = Object.fromEntries(
+    CODES_CARACS.map((k) => [k, { score: score(k), mod: modificateur(score(k)) }]),
+  ) as Record<CodeCarac, { score: number; mod: number }>;
+  const mod = (k: CodeCarac) => caracteristiques[k].mod;
+
+  // --- Aptitudes acquises ----------------------------------------------------------------
+  const aptitudes: AptitudeAcquise[] = [];
+  const ajouter = (id: string, niv: number, source: string) =>
+    aptitudes.push({ id, nom: nomDe(id), niveau: niv, source, perso: estPerso(id) });
+
+  if (classe) {
+    classe.features.filter((f) => f.lvl <= niveau).forEach((f) => ajouter(f.id, f.lvl, 'Classe'));
+    if (choix.sousClasse === PERSO) {
+      for (const a of choix.sousClassePerso.aptitudes)
+        if (a.niveau <= niveau)
+          aptitudes.push({
+            nom: a.nom,
+            niveau: a.niveau,
+            source: choix.sousClassePerso.nom || 'Sous-classe perso',
+            perso: true,
+            texte: a.texte,
+          });
+    } else {
+      const sousClasse = classe.subclasses.find((s) => s.id === choix.sousClasse);
+      sousClasse?.features
+        .filter((f) => f.lvl <= niveau)
+        .forEach((f) => ajouter(f.id, f.lvl, sousClasse.name));
+    }
+    for (const [cle, options] of Object.entries(choix.choixAptitudes)) {
+      const [aptitude, palier] = cle.split('@');
+      if (Number(palier) <= niveau)
+        options.forEach((id) => ajouter(id, Number(palier), `Option de ${nomDe(aptitude!)}`));
+    }
+  }
+  if (espece) {
+    espece.traits.forEach((id) => ajouter(id, 0, espece.name));
+    for (const c of espece.choices)
+      if (c.type === 'item')
+        (choix.choixEspece[c.from] ?? [])
+          .filter((id) => id !== PERSO)
+          .forEach((id) => ajouter(id, 0, nomDe(c.from)));
+  }
+  if (historique?.don) ajouter(historique.don, 0, `Don d’origine (${historique.nom})`);
+  for (const a of choix.aptitudesPerso)
+    if (a.niveau <= niveau)
+      aptitudes.push({
+        nom: a.nom,
+        niveau: a.niveau,
+        source: 'Perso',
+        perso: true,
+        texte: a.texte,
+      });
+  const possede = (id: string) => aptitudes.some((a) => a.id === id);
+
+  // --- Formules des données (`@prof`, `@abilities.cha.mod`, `@scale.…`) -----------------
+  const contexte: Contexte = (chemin) => {
+    if (chemin === 'prof') return maitrise;
+    if (chemin === 'details.level') return niveau;
+    const carac = /^abilities\.(\w+)\.mod$/.exec(chemin)?.[1];
+    if (carac)
+      return (CODES_CARACS as readonly string[]).includes(carac)
+        ? mod(carac as CodeCarac)
+        : undefined;
+    const classeNiveau = /^classes\.([\w-]+)\.levels$/.exec(chemin)?.[1];
+    if (classeNiveau) return classeNiveau === classe?.id ? niveau : 0;
+    const echelle = /^scale\.([\w-]+)\.([\w-]+)$/.exec(chemin);
+    if (echelle && classe) {
+      const [, porteur, cle] = echelle;
+      const valeurs =
+        porteur === classe.id
+          ? classe.scales[cle!]
+          : aptitudes
+              .map((a) => (a.id ? d.aptitudes[a.id]?.scale : undefined))
+              .find((s) => s?.id === porteur)?.values[cle!];
+      const valeur = valeurs && valeurAuNiveau(valeurs, niveau);
+      return typeof valeur === 'number' ? valeur : 0;
+    }
+    return undefined;
+  };
+  const evaluer = (formule: string) => {
+    const resultat = calculer(formule, contexte);
+    return resultat.ok ? resultat.valeur : 0;
+  };
+
+  // --- Ressources ---------------------------------------------------------------------------
+  const ressources: Ressource[] = [];
+  for (const a of aptitudes) {
+    const element = a.id ? (d.aptitudes[a.id] ?? d.dons[a.id]) : undefined;
+    const uses = element?.uses;
+    // « 20 » : en Foundry, un nombre d'utilisations « illimité » de fait.
+    if (!a.id || !uses || uses.max === '20') continue;
+    const recharges = uses.rec.map((r) => r.p).filter((p) => p === 'lr' || p === 'sr');
+    if (!recharges.length) continue;
+    const max = evaluer(uses.max);
+    if (max <= 0) continue;
+    ressources.push({
+      cle: COMPTEURS_5E.ressource(a.id),
+      id: a.id,
+      nom: a.nom,
+      max,
+      recharges,
+      reserve: max > 10,
+    });
+  }
+
+  // --- Sorts --------------------------------------------------------------------------------
+  let incantation: Incantation | null = null;
+  if (classe?.caster) {
+    const emplacements = emplacementsDeSorts(classe.caster.prog, niveau);
+    const echelle = (cle: string) => {
+      const valeurs = classe.scales[cle];
+      const v = valeurs && valeurAuNiveau(valeurs, niveau);
+      return typeof v === 'number' ? v : 0;
+    };
+    const carac = classe.caster.ab;
+    incantation = {
+      carac,
+      dd: ddSorts(mod(carac), maitrise),
+      attaque: attaqueSorts(mod(carac), maitrise),
+      emplacements,
+      niveauMax: niveauSortMax(emplacements),
+      sortsPrepares: echelle('max-prepared'),
+      sortsMineurs: echelle('cantrips-known'),
+    };
+  }
+  const sortsToujoursPrepares: { id: string; source: string }[] = [];
+  for (const a of aptitudes) {
+    const accordes = a.id ? d.aptitudes[a.id]?.grants : undefined;
+    for (const g of accordes ?? []) {
+      if (g.lvl > niveau) continue;
+      for (const sort of g.spells) {
+        if (!d.sorts[sort]) continue;
+        sortsToujoursPrepares.push({ id: sort, source: a.nom });
+        if (g.free) {
+          const max = evaluer(g.free);
+          if (max > 0)
+            ressources.push({
+              cle: COMPTEURS_5E.lancementGratuit(sort),
+              id: sort,
+              nom: `${d.sorts[sort].name} (gratuit)`,
+              max,
+              recharges: ['lr'],
+              reserve: false,
+            });
+        }
+      }
+    }
+  }
+  if (choix.sousClasse === PERSO)
+    choix.sousClassePerso.sorts
+      .filter((s) => d.sorts[s])
+      .forEach((s) =>
+        sortsToujoursPrepares.push({
+          id: s,
+          source: choix.sousClassePerso.nom || 'Sous-classe perso',
+        }),
+      );
+  for (const [source, sorts] of Object.entries(choix.sortsAuChoix))
+    if (possede(source))
+      sorts
+        .filter((s) => d.sorts[s])
+        .forEach((s) => sortsToujoursPrepares.push({ id: s, source: nomDe(source) }));
+
+  // --- PV -----------------------------------------------------------------------------------
+  const deVie = (classe?.hd ?? 8) as DeVie;
+  const pv = Math.max(
+    1,
+    pvMax({
+      de: deVie,
+      niveau,
+      modCon: mod('con'),
+      jets: choix.pvParNiveau,
+      bonusParNiveau: possede(SRD.robustesseNaine) ? 1 : 0,
+    }) + compteur(COMPTEURS_5E.ajustementPvMax),
+  );
+
+  // --- CA -----------------------------------------------------------------------------------
+  let armure: Objet | undefined;
+  let bouclier = false;
+  for (const o of personnage.inventaire) {
+    const objet = o.elementId ? d.objets[o.elementId] : undefined;
+    if (!o.equipe || objet?.k !== 'armor') continue;
+    if (objet.cat === 'shield') bouclier = true;
+    else armure = objet;
+  }
+  const categorie = armure?.k === 'armor' ? CATEGORIES[armure.cat] : undefined;
+  let ca: number;
+  if (armure?.k === 'armor' && categorie && armure.ac !== null) {
+    ca = classeArmure({
+      modDex: mod('dex'),
+      armure: { categorie, base: armure.ac },
+      bouclier: bouclier ? 2 : 0,
+      bonus: possede(SRD.defense) ? [1] : [],
+    });
+  } else {
+    // Défense sans armure : barbare (Con), moine sans bouclier (Sag).
+    const sansArmure =
+      classe?.id === 'barbarian' ? mod('con') : classe?.id === 'monk' && !bouclier ? mod('wis') : 0;
+    ca = classeArmure({ modDex: mod('dex'), bouclier: bouclier ? 2 : 0, bonus: [sansArmure] });
+  }
+
+  // --- Tests : sauvegardes, compétences, initiative -----------------------------------------
+  const aura = possede(SRD.auraDeProtection) ? Math.max(1, mod('cha')) : 0;
+  const sauvegardes = Object.fromEntries(
+    CODES_CARACS.map((k) => {
+      const maitrisee = (classe?.saves as readonly string[] | undefined)?.includes(k) ?? false;
+      return [
+        k,
+        {
+          bonus: bonusTest({
+            modCarac: mod(k),
+            maitrise: maitrisee ? 'maitrise' : 'aucune',
+            bonusMaitrise: maitrise,
+            bonus: [aura],
+          }),
+          maitrise: maitrisee,
+        },
+      ];
+    }),
+  ) as Fiche5e['sauvegardes'];
+
+  const sources = new Map<string, 'historique' | 'classe' | 'espece'>();
+  (historique?.competences ?? []).forEach((s) => s && sources.set(s, 'historique'));
+  choix.competences.forEach((s) => sources.has(s) || sources.set(s, 'classe'));
+  for (const c of espece?.choices ?? [])
+    if (c.type === 'skill')
+      (choix.choixEspece[c.from] ?? []).forEach((s) => sources.has(s) || sources.set(s, 'espece'));
+  const competences = Object.fromEntries(
+    (Object.keys(CARAC_DE_COMPETENCE) as CodeCompetence[]).map((code) => {
+      const source = sources.get(code) ?? null;
+      return [
+        code,
+        {
+          bonus: bonusTest({
+            modCarac: mod(CARAC_DE_COMPETENCE[code]),
+            maitrise: source ? 'maitrise' : 'aucune',
+            bonusMaitrise: maitrise,
+          }),
+          maitrise: source,
+        },
+      ];
+    }),
+  ) as Fiche5e['competences'];
+
+  const vitesseBase = possede(SRD.elfeSylvestre) ? 35 : (espece?.speed ?? 30);
+  const vitesse = Math.max(
+    0,
+    Math.floor((vitesseBase - 5 * compteur(COMPTEURS_5E.epuisement)) / 5) * 5,
+  );
+  const taille = choix.taille || (espece && espece.size.length === 1 ? (espece.size[0] ?? '') : '');
+
+  // --- Attaques des armes équipées --------------------------------------------------------
+  const maitrisesArmes = classe?.weapons ?? [];
+  const attaques: Attaque[] = [];
+  for (const o of personnage.inventaire) {
+    const objet = o.elementId ? d.objets[o.elementId] : undefined;
+    if (!o.equipe || !o.elementId || objet?.k !== 'weapon') continue;
+    const distance = objet.cat.endsWith('R');
+    const maitrisee =
+      (maitrisesArmes.includes('sim') && objet.cat.startsWith('simple')) ||
+      (maitrisesArmes.includes('mar') && objet.cat.startsWith('martial'));
+    const { toucher, modDegats } = attaqueArme({
+      modFor: mod('str'),
+      modDex: mod('dex'),
+      finesse: objet.props.includes('fin'),
+      distance,
+      maitrisee,
+      bonusMaitrise: maitrise,
+      bonusToucher: distance && possede(SRD.archerie) ? 2 : 0,
+    });
+    attaques.push({
+      objetId: o.elementId,
+      nom: objet.name,
+      toucher,
+      degats: notationDegats(objet.dmg || '1', modDegats),
+      type: objet.dt,
+    });
+  }
+
+  return {
+    classe,
+    niveau,
+    maitrise,
+    caracteristiques,
+    sauvegardes,
+    aura,
+    competences,
+    perceptionPassive: valeurPassive(competences.prc.bonus),
+    initiative: initiative(mod('dex'), possede(SRD.vigilant) ? [maitrise] : []),
+    vitesse,
+    taille,
+    aptitudes,
+    ressources,
+    incantation,
+    sortsToujoursPrepares,
+    deVie,
+    pvMax: pv,
+    ca,
+    armure,
+    bouclier,
+    attaques,
+  };
+}

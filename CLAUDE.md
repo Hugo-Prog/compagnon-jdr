@@ -51,9 +51,10 @@ Cas de test réel : un paladin niveau 6 (Serment de vengeance, historique Artisa
   - Basic Roleplaying (ORC) ;
   - Year Zero Engine (Free Tabletop License, à confirmer pour une appli) ;
   - Cypher (Cypher Open License).
-- **Univers** : les univers sont écrits par nous (fantasy, cyberpunk, apocalypse zombie, space opera), sans marque ni nom protégé. Pas de Star Wars (aucune licence), pas de règles de Cyberpunk RED (politique « homebrew » : un résumé au plus).
+- **Univers** : les univers sont écrits par nous (fantasy, cyberpunk, apocalypse zombie, space opera), sans marque ni nom protégé. Pas de Star Wars (aucune licence), ni règles ni univers de Cyberpunk RED (politique « homebrew » : un résumé au plus).
+- **Extensions à étudier** (après v1.5, licence lue avant tout ajout) : Level Up A5E (CC-BY 4.0), Black Flag (ORC), Forged in the Dark (CC-BY 3.0), Ironsworn (CC-BY 4.0), Pathfinder 2e remanié (ORC). Liste et conditions dans le cahier des charges.
 - **Livres commerciaux** : jamais de texte du Manuel des joueurs, du Guide du maître ou du Manuel des monstres, même reformulé.
-- **Contenu hors licence** (sous-classes, historiques, aptitudes d'un livre de l'utilisateur, pack importé) : saisi ou importé par l'utilisateur, stocké sur son appareil uniquement, jamais versionné ni partagé par l'appli.
+- **Contenu hors licence** (sous-classes, historiques, aptitudes d'un livre de l'utilisateur, pack importé) : saisi ou importé par l'utilisateur, stocké sur son appareil uniquement, jamais versionné ni partagé par l'appli. Le « pack perso » (v0.2) en est la forme : un JSON écrit par l'utilisateur, rangé dans `packs-perso/` (ignoré par Git). L'appli publiée est publique : la règle « même reformulé » tient sans exception.
 - **Fiches officielles** : la fiche D&D 2024 est © Wizards of the Coast, photocopie autorisée pour un usage personnel seulement. L'appli ne l'embarque pas et ne la versionne pas. Elle remplit automatiquement la fiche vierge que l'utilisateur fournit une fois, grâce à un gabarit qui donne la position de chaque champ ; sans fiche fournie, elle imprime une fiche maison de même structure. Les fiches vierges d'Hugo restent dans `fiches-vierges/`, un dossier ignoré par Git.
 - **Noms** : aucune marque dans le nom de l'appli ni des univers. Formule autorisée pour le pack 5e : « compatible avec la 5e édition (règles 2024) ».
 - **Salle de jeu** : pseudonymes, ni compte ni pistage, salles inactives effacées.

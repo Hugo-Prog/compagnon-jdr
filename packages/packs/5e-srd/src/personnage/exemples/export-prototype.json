@@ -1,0 +1,338 @@
+[
+  {
+    "v": 2,
+    "id": "sjaq1j4j",
+    "name": "Sire Aldric",
+    "cls": "paladin",
+    "level": 6,
+    "sub": "phbpdnOathOfDevo",
+    "customSub": {
+      "name": "",
+      "feats": [],
+      "spells": []
+    },
+    "bg": "phbbgSoldier0000",
+    "customBg": {
+      "name": "",
+      "abilities": [],
+      "skills": ["", ""],
+      "feat": "",
+      "tool": ""
+    },
+    "species": "phbspHuman000000",
+    "size": "med",
+    "spChoices": {
+      "phbsptSkillful00": ["prc"],
+      "phbsptVersatile0": ["phbftAlert000000"]
+    },
+    "abMethod": "standard",
+    "std": {
+      "str": 15,
+      "cha": 14,
+      "con": 13,
+      "wis": 12,
+      "dex": 10,
+      "int": 8
+    },
+    "base": {
+      "str": 10,
+      "dex": 10,
+      "con": 10,
+      "int": 10,
+      "wis": 10,
+      "cha": 10
+    },
+    "bonusMode": "21",
+    "bgBonus": {
+      "str": 2,
+      "con": 1
+    },
+    "asi": {
+      "4": {
+        "str": 1,
+        "cha": 1
+      }
+    },
+    "skills": ["per", "ins"],
+    "choices": {
+      "phbpdnFightingSt@2": ["phbfstDefense000"]
+    },
+    "cantripPicks": {},
+    "cantrips": [],
+    "prepared": [
+      "phbsplBless00000",
+      "phbsplCommand000",
+      "phbsplCureWounds",
+      "phbsplSearingSmi",
+      "phbsplLesserRest",
+      "phbsplShiningSmi"
+    ],
+    "equipClass": 0,
+    "equipBg": 0,
+    "align": "Loyal bon",
+    "looks": "",
+    "story": "",
+    "xp": 15200,
+    "hpGains": [6, 6, 6, 6, 6],
+    "hpAdjust": 0,
+    "hp": {
+      "cur": 41,
+      "temp": 0
+    },
+    "hdSpent": 0,
+    "death": {
+      "s": 0,
+      "f": 0
+    },
+    "exh": 0,
+    "cond": [],
+    "insp": false,
+    "slotsUsed": [1, 0, 0, 0, 0, 0, 0, 0, 0],
+    "uses": {
+      "u:phbpdnLayOnHands": 8
+    },
+    "inventory": [
+      {
+        "id": "phbarmChainMail0",
+        "name": "Cotte de mailles",
+        "q": 1,
+        "eq": true
+      },
+      {
+        "id": "phbarmShield0000",
+        "name": "Bouclier",
+        "q": 1,
+        "eq": true
+      },
+      {
+        "id": "phbwepLongsword0",
+        "name": "Épée longue",
+        "q": 1,
+        "eq": true
+      },
+      {
+        "id": "phbwepJavelin000",
+        "name": "Javeline",
+        "q": 6,
+        "eq": false
+      },
+      {
+        "name": "Symbole sacré",
+        "q": 1
+      },
+      {
+        "id": "phbagPriestsPack",
+        "name": "Sac d'ecclésiastique",
+        "q": 1,
+        "eq": false
+      },
+      {
+        "id": "phbwepSpear00000",
+        "name": "Lance",
+        "q": 1,
+        "eq": false
+      },
+      {
+        "id": "phbwepShortbow00",
+        "name": "Arc court",
+        "q": 1,
+        "eq": false
+      },
+      {
+        "id": "phbamoArrows0000",
+        "name": "Flèches",
+        "q": 20,
+        "eq": false
+      },
+      {
+        "name": "Jeu",
+        "q": 1
+      },
+      {
+        "id": "phbagHealersKit0",
+        "name": "Trousse de soins",
+        "q": 1,
+        "eq": false
+      },
+      {
+        "id": "phbagQuiver00000",
+        "name": "Carquois",
+        "q": 1,
+        "eq": false
+      },
+      {
+        "id": "phbagClothesTrav",
+        "name": "Vêtements de voyageur",
+        "q": 1,
+        "eq": false
+      }
+    ],
+    "coins": {
+      "pc": 0,
+      "pa": 0,
+      "pe": 0,
+      "po": 23,
+      "pp": 0
+    },
+    "customFeats": [],
+    "notes": "Séance 9 : la tour de guet abandonnée. Le baron Merrow nous doit 200 po.",
+    "fx": [],
+    "fxLib": [],
+    "sample": true
+  },
+  {
+    "v": 2,
+    "id": "ttjqlq2u",
+    "name": "Personnage importé",
+    "cls": "fighter",
+    "level": 1,
+    "sub": null,
+    "customSub": {
+      "name": "",
+      "feats": [],
+      "spells": []
+    },
+    "bg": "phbbgAcolyte0000",
+    "customBg": {
+      "name": "",
+      "abilities": [],
+      "skills": ["", ""],
+      "feat": "",
+      "tool": ""
+    },
+    "species": "phbspHuman000000",
+    "size": "med",
+    "spChoices": {
+      "phbsptVersatile0": ["@perso"]
+    },
+    "abMethod": "manual",
+    "std": {},
+    "base": {
+      "str": 15,
+      "dex": 14,
+      "con": 13,
+      "int": 8,
+      "wis": 10,
+      "cha": 12
+    },
+    "bonusMode": "111",
+    "bgBonus": {},
+    "asi": {},
+    "skills": [],
+    "choices": {
+      "phbftrFightingSt@1": ["phbfstArchery000"]
+    },
+    "cantripPicks": {
+      "phbftMagicInitia": ["phbsplGuidance00", "phbsplBless00000"]
+    },
+    "cantrips": [],
+    "prepared": [],
+    "equipClass": "import",
+    "equipBg": "import",
+    "align": "",
+    "looks": "",
+    "story": "",
+    "xp": 0,
+    "hpGains": [],
+    "hpAdjust": 0,
+    "hp": {
+      "cur": 11,
+      "temp": 0
+    },
+    "hdSpent": 0,
+    "death": {
+      "s": 0,
+      "f": 0
+    },
+    "exh": 0,
+    "cond": [],
+    "insp": false,
+    "slotsUsed": [0, 0, 0, 0, 0, 0, 0, 0, 0],
+    "uses": {},
+    "inventory": [
+      {
+        "id": "phbarmStuddedLea",
+        "name": "Armure de cuir clouté",
+        "q": 1,
+        "eq": true
+      },
+      {
+        "id": "phbwepScimitar00",
+        "name": "Cimeterre",
+        "q": 1,
+        "eq": true
+      },
+      {
+        "id": "phbwepShortsword",
+        "name": "Épée courte",
+        "q": 1,
+        "eq": true
+      },
+      {
+        "id": "phbwepLongbow000",
+        "name": "Arc long",
+        "q": 1,
+        "eq": true
+      },
+      {
+        "id": "phbtulCalligraph",
+        "name": "Matériel de calligraphe",
+        "q": 1,
+        "eq": false
+      },
+      {
+        "id": "phbamoArrows0000",
+        "name": "Flèches",
+        "q": 20,
+        "eq": false
+      },
+      {
+        "id": "phbagQuiver00000",
+        "name": "Carquois",
+        "q": 1,
+        "eq": false
+      },
+      {
+        "id": "phbagDungeoneers",
+        "name": "Sac d'exploration souterraine",
+        "q": 1,
+        "eq": false
+      },
+      {
+        "name": "Livre (prières)",
+        "q": 1
+      },
+      {
+        "name": "Symbole sacré",
+        "q": 1
+      },
+      {
+        "name": "Parchemin (10 feuilles)",
+        "q": 1
+      },
+      {
+        "id": "phbagRobe0000000",
+        "name": "Robe",
+        "q": 1,
+        "eq": false
+      }
+    ],
+    "coins": {
+      "pc": 0,
+      "pa": 0,
+      "pe": 0,
+      "po": 19,
+      "pp": 0
+    },
+    "customFeats": [
+      {
+        "lvl": 0,
+        "name": "Bagarreur de tavernes",
+        "text": "Importé depuis aide-dd. Ce don n'est pas dans le SRD : recopie son effet depuis ton manuel."
+      }
+    ],
+    "notes": "",
+    "fx": [],
+    "fxLib": []
+  }
+]
