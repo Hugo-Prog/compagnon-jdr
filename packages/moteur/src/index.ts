@@ -1,5 +1,7 @@
 export type {
   ContexteImport,
+  EditeurPersonnage,
+  EtapeAssistant,
   ImporteurPersonnage,
   LicenceSysteme,
   ManifesteSysteme,
@@ -7,6 +9,14 @@ export type {
   RapportImport,
   SystemeDeJeu,
 } from './contrats/systeme.ts';
+export type {
+  Action,
+  BlocVue,
+  ElementVue,
+  OptionVue,
+  ValeurAction,
+  VuePage,
+} from './contrats/vue.ts';
 export { marquesTrouvees } from './contrats/marques.ts';
 export { echec, succes, type Resultat } from './resultat.ts';
 export {

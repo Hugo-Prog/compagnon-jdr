@@ -1,0 +1,354 @@
+/* Blocs décrits par un système : cartes, cases, listes, tableaux… */
+.titre {
+  margin: 1rem 0 0.5rem;
+  font-size: 1.15rem;
+}
+
+.paragraphe {
+  margin: 0 0 0.75rem;
+}
+
+.note {
+  margin: 0 0 0.75rem;
+  color: var(--texte-doux);
+  font-size: 0.95rem;
+}
+
+.alerte {
+  margin: 0 0 0.75rem;
+  padding: 0.5rem 0.75rem;
+  color: #b3261e;
+  font-weight: 600;
+  border-left: 4px solid #b3261e;
+  background: var(--surface);
+}
+
+.section {
+  margin: 0 0 1rem;
+}
+
+.groupe {
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  background: var(--surface);
+  border: 2px solid var(--bordure);
+  border-radius: var(--rayon);
+}
+
+.sousGroupe {
+  margin: 0 0 0.75rem;
+  padding: 0.5rem 0 0.5rem 0.75rem;
+  border-left: 3px solid var(--bordure);
+}
+
+.groupe > .titre {
+  margin-top: 0;
+}
+
+.empile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  align-items: stretch;
+}
+
+.empile > .bouton {
+  align-self: flex-start;
+}
+
+.enLigne {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  align-items: flex-end;
+}
+
+.enLigne > * {
+  flex: 1 1 10rem;
+}
+
+.choix {
+  min-width: 0;
+  margin: 0 0 1rem;
+  padding: 0;
+  border: none;
+}
+
+.legende {
+  padding: 0;
+  margin-bottom: 0.5rem;
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+
+.cartes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: 0.75rem;
+}
+
+.carte {
+  min-height: var(--cible);
+  padding: 0.75rem;
+  text-align: left;
+  font: inherit;
+  color: var(--texte);
+  background: var(--surface);
+  border: 2px solid var(--bordure);
+  border-radius: var(--rayon);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.carte:hover {
+  border-color: var(--accent);
+}
+
+.carteRetenue {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.nomCarte {
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+
+.detail {
+  color: var(--texte-doux);
+  font-size: 0.9rem;
+}
+
+.badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-left: 0.35rem;
+  vertical-align: middle;
+}
+
+.carte .badges {
+  margin-left: 0;
+}
+
+.badge {
+  font-size: 0.75rem;
+  padding: 0 0.45rem;
+  border: 1px solid var(--bordure);
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.badgePerso {
+  border-color: #8a4b00;
+  color: #8a4b00;
+  font-weight: 700;
+}
+
+@media (prefers-color-scheme: dark) {
+  .badgePerso {
+    border-color: #ffb870;
+    color: #ffb870;
+  }
+}
+
+.cases {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 0.25rem 1rem;
+}
+
+.caseOption,
+.caseSeule {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  min-height: var(--cible);
+  padding-top: 0.6rem;
+  cursor: pointer;
+}
+
+.caseOption input,
+.caseSeule input {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0.1rem 0 0;
+  flex: none;
+}
+
+.champ {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.libelle {
+  font-weight: 600;
+}
+
+.champ input,
+.champ select,
+.champ textarea,
+.tableau input,
+.tableau select {
+  min-height: var(--cible);
+  max-width: 100%;
+  padding: 0.4rem 0.75rem;
+  font: inherit;
+  color: var(--texte);
+  background: var(--surface);
+  border: 2px solid var(--bordure);
+  border-radius: var(--rayon);
+}
+
+.tableau input[type='number'] {
+  width: 6rem;
+}
+
+.champ textarea {
+  resize: vertical;
+}
+
+.compteur {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.compteur .libelle {
+  flex-basis: 100%;
+}
+
+.pas {
+  width: var(--cible);
+  height: var(--cible);
+  font: inherit;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--texte);
+  background: var(--surface);
+  border: 2px solid var(--bordure);
+  border-radius: var(--rayon);
+  cursor: pointer;
+}
+
+.pas:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.valeur {
+  min-width: 2ch;
+  text-align: center;
+  font-weight: 700;
+  font-size: 1.15rem;
+}
+
+.ajout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+
+.ajout .champ {
+  flex: 1 1 12rem;
+}
+
+.bouton {
+  min-height: var(--cible);
+  padding: 0.4rem 1rem;
+  font: inherit;
+  font-weight: 600;
+  color: var(--texte);
+  background: var(--surface);
+  border: 2px solid var(--bordure);
+  border-radius: var(--rayon);
+  cursor: pointer;
+}
+
+.boutonDanger {
+  color: #b3261e;
+  border-color: #b3261e;
+}
+
+.definitions {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 0.5rem 1rem;
+  margin: 0;
+}
+
+.definition dt {
+  color: var(--texte-doux);
+  font-size: 0.9rem;
+}
+
+.definition dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.elements {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.element {
+  padding: 0.35rem 0;
+  border-bottom: 1px solid var(--bordure);
+}
+
+.element summary {
+  min-height: calc(var(--cible) - 0.7rem);
+  cursor: pointer;
+}
+
+.nomElement {
+  font-weight: 600;
+}
+
+.precision {
+  margin-left: 0.5rem;
+  color: var(--texte-doux);
+  font-size: 0.9rem;
+}
+
+.texteRegles {
+  padding: 0.25rem 0 0.5rem 1rem;
+}
+
+.texteRegles :where(p, ul, ol, table) {
+  margin: 0.4rem 0;
+}
+
+.defilement {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.tableau {
+  border-collapse: collapse;
+  min-width: 100%;
+}
+
+.tableau th,
+.tableau td {
+  padding: 0.35rem 0.6rem;
+  text-align: left;
+  border-bottom: 1px solid var(--bordure);
+  vertical-align: middle;
+}
+
+.tableau th {
+  color: var(--texte-doux);
+  font-size: 0.9rem;
+}

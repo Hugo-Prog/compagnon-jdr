@@ -1,5 +1,5 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import type { Personnage } from '@compagnon/moteur';
 import type {
   ListePersonnages,
@@ -24,6 +24,7 @@ export function PagePersonnages() {
   const [aSupprimer, setASupprimer] = useState<string | null>(null);
   const [importe, setImporte] = useState<PersonnageImporte | null>(null);
   const universId = univers?.id;
+  const navigate = useNavigate();
 
   // Incrémenté après chaque création ou suppression, pour relire la liste.
   const [version, setVersion] = useState(0);
@@ -51,7 +52,9 @@ export function PagePersonnages() {
     }
     setErreur(null);
     setNom('');
-    recharger();
+    // Un nouveau personnage se construit avec l'assistant, si le système en propose un.
+    if (assistant) void navigate(`/univers/${univers.id}/joueur/${resultat.valeur.id}/assistant`);
+    else recharger();
   };
 
   const importer = async (formatId: string, evenement: ChangeEvent<HTMLInputElement>) => {
@@ -72,6 +75,7 @@ export function PagePersonnages() {
   };
 
   const formats = services.formatsImport(univers.id);
+  const assistant = services.proposeAssistant(univers.id);
 
   const supprimer = async (personnage: Personnage) => {
     await services.supprimer(personnage.id);
@@ -144,9 +148,19 @@ export function PagePersonnages() {
                 </div>
               ),
           )}
-          <button type="button" className={styles.bouton} onClick={() => setImporte(null)}>
-            {fr.personnages.fermerRapport}
-          </button>
+          <div className={styles.actions}>
+            {assistant && (
+              <Link
+                className={`${styles.bouton} ${styles.boutonPrincipal} ${styles.boutonLien}`}
+                to={`/univers/${univers.id}/joueur/${importe.personnage.id}/assistant`}
+              >
+                {fr.personnages.completer}
+              </Link>
+            )}
+            <button type="button" className={styles.bouton} onClick={() => setImporte(null)}>
+              {fr.personnages.fermerRapport}
+            </button>
+          </div>
         </section>
       )}
 
@@ -163,7 +177,17 @@ export function PagePersonnages() {
               {liste.personnages.map((p) => (
                 <li key={p.id} className={styles.ligne}>
                   <span>
-                    <strong>{nomAffiche(p)}</strong>
+                    {assistant ? (
+                      <Link
+                        className={styles.nomLien}
+                        to={`/univers/${univers.id}/joueur/${p.id}`}
+                        aria-label={fr.personnages.ouvrir(nomAffiche(p))}
+                      >
+                        {nomAffiche(p)}
+                      </Link>
+                    ) : (
+                      <strong>{nomAffiche(p)}</strong>
+                    )}
                     <br />
                     <small>{fr.personnages.modifieLe(formatDate.format(new Date(p.majLe)))}</small>
                   </span>
@@ -221,7 +245,6 @@ export function PagePersonnages() {
           </Link>
         </p>
       )}
-      <p className={styles.intro}>{fr.personnages.bientot}</p>
     </Gabarit>
   );
 }

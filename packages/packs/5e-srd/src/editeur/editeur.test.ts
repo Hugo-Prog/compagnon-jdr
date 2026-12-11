@@ -1,0 +1,498 @@
+import type { Action, BlocVue, EditeurPersonnage, VuePage } from '@compagnon/moteur';
+import { beforeAll, describe, expect, it } from 'vitest';
+import xmlGuerrier from '../../../../../docs/exemples/aide-dd-guerrier-niveau1.xml?raw';
+import { chargerDonnees5e } from '../donnees/chargement.ts';
+import type { Donnees5e } from '../donnees/schemas.ts';
+import { calculerFiche } from '../fiche/calculer-fiche.ts';
+import { importerAideDD } from '../import-aidedd/importer-aidedd.ts';
+import modelePackPerso from '../pack-perso/modele-pack-perso.json';
+import { fusionnerPacksPerso, lirePackPerso5e } from '../pack-perso/pack-perso-5e.ts';
+import {
+  nouveauPersonnage5e,
+  PERSO,
+  validerPersonnage5e,
+  type Personnage5e,
+} from '../personnage/personnage-5e.ts';
+import { creerEditeur5e } from './editeur.ts';
+
+const maintenant = new Date('2026-12-11T10:00:00.000Z');
+let srd: Donnees5e;
+let editeur: EditeurPersonnage;
+let guerrier: Personnage5e;
+
+beforeAll(async () => {
+  srd = await chargerDonnees5e();
+  editeur = creerEditeur5e(srd);
+  const importe = importerAideDD(xmlGuerrier, srd, { id: 'g', maintenant });
+  if (!importe.ok) throw new Error(importe.erreur);
+  guerrier = importe.valeur.personnage;
+});
+
+/** Applique des actions à la suite, comme l'interface le ferait. */
+const faire = (p: Personnage5e, ...actions: [string, Action['valeur']][]): Personnage5e =>
+  actions.reduce(
+    (courant, [cle, valeur]) => editeur.appliquer(courant, { cle, valeur }) as Personnage5e,
+    p,
+  );
+
+const manques = (p: Personnage5e) =>
+  Object.fromEntries(editeur.etapes(p).map((e) => [e.id, e.manque]));
+
+/** Tous les blocs d'une page, groupes et cellules de tableau compris. */
+function blocs(page: VuePage): BlocVue[] {
+  const tous: BlocVue[] = [];
+  const parcourir = (b: BlocVue) => {
+    tous.push(b);
+    if (b.type === 'groupe') b.blocs.forEach(parcourir);
+    if (b.type === 'tableau')
+      b.lignes.flat().forEach((cellule) => typeof cellule !== 'string' && parcourir(cellule));
+  };
+  page.blocs.forEach(parcourir);
+  return tous;
+}
+const bloc = (page: VuePage, cle: string) =>
+  blocs(page).find((b) => 'cle' in b && b.cle === cle) as BlocVue & { type: string };
+
+/** Le paladin d'Hugo, créé avec l'assistant : niveau 6, serment et historique perso. */
+function paladin(): Personnage5e {
+  return faire(
+    nouveauPersonnage5e('p', maintenant),
+    ['niveau', 6],
+    ['classe', 'paladin'],
+    ['sousClasse', PERSO],
+    ['sousClassePerso.nom', 'Serment de vengeance'],
+    ['sousClassePerso.ajouterAptitude', true],
+    ['sousClassePerso.aptitude-0.nom', 'Vœu d’inimitié'],
+    ['sousClassePerso.aptitude-0.texte', 'Texte recopié <b>du livre</b>.'],
+    ['sousClassePerso.ajouterSort', 'phbsplBane000000'],
+    ['historique', PERSO],
+    ['historiquePerso.nom', 'Artisan'],
+    ['historiquePerso.caracteristiques', ['str', 'dex', 'int']],
+    ['historiquePerso.competence.0', 'inv'],
+    ['historiquePerso.competence.1', 'per'],
+    ['historiquePerso.don', 'phbftAlert000000'],
+    ['historiquePerso.outil', 'Outils de forgeron'],
+    ['espece', 'phbspHuman000000'],
+    ['taille', 'med'],
+    ['choixEspece.phbsptSkillful00', 'ath'],
+    ['choixEspece.phbsptVersatile0', 'phbftSkilled0000'],
+    ['suggestion', true],
+    ['bonusHistorique.2', 'str'],
+    ['bonusHistorique.1', 'dex'],
+    ['amelioration.4.0', 'str'],
+    ['competences', ['ins', 'rel']],
+    ['choixAptitudes.phbpdnFightingSt@2', 'phbfstDefense000'],
+    ['equipementClasse', '0'],
+    ['equipementHistorique', 'or'],
+    [
+      'sortsPrepares.1',
+      ['phbsplBless00000', 'phbsplCommand000', 'phbsplCureWounds', 'phbsplHeroism000'],
+    ],
+    ['sortsPrepares.2', ['phbsplAid0000000', 'phbsplLesserRest']],
+    ['nom', 'Aldric'],
+  );
+}
+
+describe('étapes de l’assistant', () => {
+  it('un personnage neuf : 7 étapes, et ce qui manque à chacune', () => {
+    const p = nouveauPersonnage5e('n', maintenant);
+    expect(editeur.etapes(p).map((e) => e.id)).toEqual([
+      'classe',
+      'historique',
+      'espece',
+      'caracteristiques',
+      'finaliser',
+    ]);
+    expect(manques(p)).toEqual({
+      classe: 'Choisis une classe.',
+      historique: 'Choisis un historique.',
+      espece: 'Choisis une espèce.',
+      caracteristiques: 'Attribue les 6 valeurs du tableau standard.',
+      finaliser: 'Donne un nom à ton personnage.',
+    });
+  });
+
+  it('la classe fait apparaître compétences, équipement, sorts et, au bon niveau, la sous-classe', () => {
+    const p = faire(nouveauPersonnage5e('n', maintenant), ['classe', 'paladin']);
+    expect(editeur.etapes(p).map((e) => e.id)).toEqual([
+      'classe',
+      'historique',
+      'espece',
+      'caracteristiques',
+      'competences',
+      'equipement',
+      'sorts',
+      'finaliser',
+    ]);
+    expect(manques(p)['competences']).toBe('Choisis 2 compétences de classe (0 pour l’instant).');
+    const niveau3 = faire(p, ['niveau', 3]);
+    expect(editeur.etapes(niveau3).map((e) => e.id)).toEqual(
+      expect.arrayContaining(['sous-classe', 'options']),
+    );
+    expect(manques(niveau3)['sous-classe']).toBe('Choisis une sous-classe.');
+  });
+
+  it('le paladin d’Hugo, complet : aucune étape ne manque, et il reste valide', () => {
+    const p = paladin();
+    expect(Object.values(manques(p)).filter(Boolean)).toEqual([]);
+    expect(validerPersonnage5e(p).ok).toBe(true);
+    const f = calculerFiche(p, srd);
+    expect(f.caracteristiques.str.score).toBe(19);
+    expect(f.ca).toBe(19);
+    expect(f.sortsToujoursPrepares.map((s) => s.id)).toContain('phbsplBane000000');
+    expect(f.aptitudes.some((a) => a.nom === 'Vœu d’inimitié' && a.perso)).toBe(true);
+  });
+
+  it('le guerrier importé : l’assistant s’ouvre sur l’espèce, sans étape d’équipement', () => {
+    const etapes = editeur.etapes(guerrier);
+    expect(etapes.map((e) => e.id)).not.toContain('equipement');
+    expect(etapes.find((e) => e.manque)).toEqual({
+      id: 'espece',
+      titre: 'Espèce',
+      manque: 'Fais le choix : Talentueux.',
+    });
+  });
+
+  it('chaque étape explique ce qui manque', () => {
+    const p = paladin();
+    expect(manques(faire(p, ['sousClassePerso.nom', ' ']))['sous-classe']).toBe(
+      'Donne un nom à ta sous-classe.',
+    );
+    expect(manques(faire(p, ['historiquePerso.nom', '']))['historique']).toBe(
+      'Donne un nom à ton historique.',
+    );
+    expect(manques(faire(p, ['historiquePerso.caracteristiques', ['str']]))['historique']).toBe(
+      'Coche 3 caractéristiques (1 pour l’instant).',
+    );
+    expect(manques(faire(p, ['historiquePerso.competence.1', 'inv']))['historique']).toBe(
+      'Choisis 2 compétences différentes.',
+    );
+    expect(manques(faire(p, ['historiquePerso.don', '']))['historique']).toBe(
+      'Choisis le don d’origine.',
+    );
+    expect(manques(faire(p, ['taille', '']))['espece']).toBe('Choisis ta taille.');
+    expect(manques(faire(p, ['bonusHistorique.1', 'str']))['caracteristiques']).toBe(
+      'Répartis le bonus de ton historique : +2 et +1.',
+    );
+    expect(manques(faire(p, ['amelioration.4.0', '']))['caracteristiques']).toBe(
+      'Niveau 4 : répartis ton amélioration (+2).',
+    );
+    expect(manques(faire(p, ['choixAptitudes.phbpdnFightingSt@2', []]))['options']).toBe(
+      'Fais le choix : Style de combat.',
+    );
+    expect(manques(faire(p, ['sortsPrepares.2', []]))['sorts']).toBe(
+      'Prépare 6 sorts (4 pour l’instant).',
+    );
+    expect(manques(faire(p, ['nom', '  ']))['finaliser']).toBe('Donne un nom à ton personnage.');
+  });
+
+  it('achat de points : au-delà de 27, l’étape le signale', () => {
+    let p = faire(paladin(), ['methodeCaracs', 'point']);
+    expect(p.choix.base).toEqual({ str: 8, dex: 8, con: 8, int: 8, wis: 8, cha: 8 });
+    p = faire(p, ['base.str', 15], ['base.dex', 15], ['base.con', 15], ['base.cha', 14]);
+    expect(manques(p)['caracteristiques']).toBe('Tu dépasses les 27 points (34).');
+    expect(faire(p, ['base.str', 99]).choix.base.str).toBe(15);
+  });
+
+  it('options de classe : Guerrier béni demande 2 sorts mineurs de clerc', () => {
+    const p = faire(paladin(), ['choixAptitudes.phbpdnFightingSt@2', 'phbfstBlessedWar']);
+    expect(manques(p)['options']).toBe('Choisis les 2 sorts mineurs de Guerrier béni.');
+    const page = editeur.etape(p, 'options');
+    const choix = bloc(page, 'sortsAuChoix.phbfstBlessedWar');
+    expect(choix.type).toBe('choixMultiple');
+    const complet = faire(p, [
+      'sortsAuChoix.phbfstBlessedWar',
+      ['phbsplGuidance0', 'phbsplThaumaturg', 'x'],
+    ]);
+    expect(complet.choix.sortsAuChoix['phbfstBlessedWar']).toHaveLength(2);
+    expect(manques(complet)['options']).toBe('');
+    // Changer de style efface les sorts mineurs de l'ancien.
+    const autre = faire(complet, ['choixAptitudes.phbpdnFightingSt@2', 'phbfstDefense000']);
+    expect(autre.choix.sortsAuChoix['phbfstBlessedWar']).toBeUndefined();
+  });
+});
+
+describe('filtrage : un choix en amont efface ce qu’il rend invalide (US-17)', () => {
+  it('une autre classe efface sous-classe, compétences, options, sorts et équipement', () => {
+    const p = faire(paladin(), ['classe', 'fighter']);
+    expect(p.choix).toMatchObject({
+      classe: 'fighter',
+      sousClasse: null,
+      competences: [],
+      choixAptitudes: {},
+      sortsPrepares: [],
+      ameliorations: {},
+      equipementClasse: null,
+    });
+    expect(p.inventaire.map((o) => o.nom)).not.toContain('Cotte de mailles');
+    // La même classe ne change rien.
+    expect(faire(paladin(), ['classe', 'paladin'])).toEqual(paladin());
+    expect(faire(paladin(), ['classe', 'inconnue'])).toEqual(paladin());
+  });
+
+  it('un niveau plus bas efface la sous-classe, les améliorations et les sorts trop hauts', () => {
+    const p = faire(paladin(), ['niveau', 2]);
+    expect(p.choix.sousClasse).toBeNull();
+    expect(p.choix.ameliorations).toEqual({});
+    expect(p.choix.sortsPrepares).not.toContain('phbsplAid0000000');
+    expect(p.choix.choixAptitudes).toEqual({ 'phbpdnFightingSt@2': ['phbfstDefense000'] });
+    expect(faire(p, ['niveau', 1]).choix.choixAptitudes).toEqual({});
+    expect(faire(p, ['niveau', 40]).choix.niveau).toBe(20);
+  });
+
+  it('un historique qui donne une compétence de classe la retire de la classe', () => {
+    const p = faire(paladin(), ['historiquePerso.competence.0', 'ins']);
+    expect(p.choix.competences).toEqual(['rel']);
+    const srd1 = faire(paladin(), ['historique', 'phbbgAcolyte0000']);
+    expect(srd1.choix.competences).toEqual([]);
+    expect(srd1.choix.bonusHistorique).toEqual({});
+  });
+
+  it('une autre espèce efface ses choix et fixe la taille quand elle est unique', () => {
+    const p = faire(paladin(), ['espece', 'phbspDwarf000000']);
+    expect(p.choix.choixEspece).toEqual({});
+    expect(p.choix.taille).toBe('med');
+    expect(faire(p, ['espece', 'phbspTiefling000']).choix.taille).toBe('');
+  });
+
+  it('le tableau standard n’attribue chaque valeur qu’une fois', () => {
+    const p = faire(paladin(), ['tableauStandard.int', '15']);
+    expect(p.choix.tableauStandard.int).toBe(15);
+    expect(p.choix.tableauStandard.str).toBeUndefined();
+    expect(faire(p, ['tableauStandard.int', '']).choix.tableauStandard.int).toBeUndefined();
+  });
+
+  it('amélioration : +2 à une caractéristique, ou +1 à deux', () => {
+    const p = faire(paladin(), ['amelioration.4.1', 'cha']);
+    expect(p.choix.ameliorations['4']).toEqual({ str: 1, cha: 1 });
+    expect(faire(p, ['amelioration.4.1', '']).choix.ameliorations['4']).toEqual({ str: 2 });
+    expect(faire(p, ['amelioration.4.0', '']).choix.ameliorations['4']).toEqual({ cha: 2 });
+  });
+});
+
+describe('équipement de départ', () => {
+  it('l’option de classe remplit l’inventaire, l’or va dans les pièces', () => {
+    const p = paladin();
+    expect(p.inventaire.map((o) => [o.nom, o.qte, o.equipe])).toEqual([
+      ['Cotte de mailles', 1, true],
+      ['Bouclier', 1, true],
+      ['Épée longue', 1, true],
+      ['Javeline', 6, false],
+      ['Symbole sacré', 1, undefined],
+      ["Sac d'ecclésiastique", 1, undefined],
+    ]);
+    expect(p.compteurs['pieces.po']).toBe(9 + 50);
+  });
+
+  it('changer d’option remplace le lot, sans toucher au reste', () => {
+    const p = faire(paladin(), ['inventaire.ajouterLibre', 'Marteau de forgeron']);
+    const or = faire(p, ['equipementClasse', 'or']);
+    expect(or.inventaire.map((o) => o.nom)).toEqual(['Marteau de forgeron']);
+    expect(or.compteurs['pieces.po']).toBe(150 + 50);
+    const retour = faire(or, ['equipementClasse', '0']);
+    expect(retour.inventaire).toHaveLength(7);
+    expect(retour.compteurs['pieces.po']).toBe(9 + 50);
+  });
+});
+
+describe('vues', () => {
+  it('chaque étape visible se décrit, et une étape masquée renvoie à la classe', () => {
+    const p = paladin();
+    for (const etape of editeur.etapes(p)) expect(editeur.etape(p, etape.id).titre).toBeTruthy();
+    expect(editeur.etape(nouveauPersonnage5e('n', maintenant), 'sorts').titre).toBe(
+      'Quelle classe ?',
+    );
+  });
+
+  it('les cartes reflètent les choix, et le contenu perso porte son badge', () => {
+    const p = paladin();
+    const classe = bloc(editeur.etape(p, 'classe'), 'classe');
+    expect(classe).toMatchObject({ type: 'choixUnique', valeur: 'paladin' });
+    const sousClasse = bloc(editeur.etape(p, 'sous-classe'), 'sousClasse');
+    expect(sousClasse.type === 'choixUnique' && sousClasse.options.at(-1)).toMatchObject({
+      valeur: PERSO,
+      libelle: 'Mon propre serment',
+      perso: true,
+    });
+    const competences = bloc(editeur.etape(p, 'competences'), 'competences');
+    expect(competences.type === 'choixMultiple' && competences.options).toContainEqual({
+      valeur: 'per',
+      libelle: 'Persuasion',
+      detail: 'déjà acquise (historique)',
+      desactivee: true,
+    });
+  });
+
+  it('un sort du pack perso apparaît dans l’assistant avec le badge « perso »', () => {
+    const pack = lirePackPerso5e(modelePackPerso, srd);
+    if (!pack.ok) throw new Error(pack.erreur);
+    const avecPack = creerEditeur5e(fusionnerPacksPerso(srd, [pack.valeur]));
+    const p = faire(nouveauPersonnage5e('n', maintenant), ['niveau', 3], ['classe', 'paladin']);
+    const page = avecPack.etape(p, 'sous-classe');
+    const options = bloc(page, 'sousClasse');
+    expect(
+      options.type === 'choixUnique' && options.options.some((o) => o.perso && o.valeur !== PERSO),
+    ).toBe(true);
+  });
+
+  it('le résumé montre la fiche calculée et ses champs modifiables', () => {
+    const p = editeur.terminer(paladin()) as Personnage5e;
+    const page = editeur.resume(p);
+    expect(page.titre).toBe('Aldric');
+    expect(page.blocs[0]).toEqual({
+      type: 'paragraphe',
+      texte: 'Paladin niveau 6 · Serment de vengeance · Humain · Artisan',
+    });
+    const combat = blocs(page).find((b) => b.type === 'definitions' && b.titre === 'Combat');
+    expect(combat?.type === 'definitions' && combat.lignes.slice(0, 2)).toEqual([
+      { terme: 'Classe d’armure', definition: '19' },
+      { terme: 'Points de vie', definition: '46 / 46' },
+    ]);
+    for (const cle of [
+      'xp',
+      'desDeVieDepenses',
+      'inspiration',
+      'pieces.po',
+      'notes',
+      'inventaire.0.qte',
+    ])
+      expect(bloc(page, cle)).toBeDefined();
+    const aptitude = blocs(page)
+      .flatMap((b) => (b.type === 'elements' ? b.elements : []))
+      .find((e) => e.nom === 'Vœu d’inimitié');
+    expect(aptitude?.html).toBe('<p>Texte recopié &lt;b&gt;du livre&lt;/b&gt;.</p>');
+  });
+
+  it('le résumé signale un niveau disponible', () => {
+    const p = faire(editeur.terminer(paladin()) as Personnage5e, ['xp', 23_000]);
+    expect(editeur.resume(p).blocs[1]).toMatchObject({ ton: 'alerte' });
+  });
+});
+
+describe('résumé : les champs qui se mettent à jour directement', () => {
+  it('XP, inspiration, dés de vie, pièces et notes', () => {
+    const p = faire(
+      paladin(),
+      ['xp', -5],
+      ['inspiration', true],
+      ['desDeVieDepenses', 9],
+      ['pieces.pa', '12'],
+      ['pieces.zz', 3],
+      ['notes', 'Dette envers la guilde'],
+    );
+    expect(p.compteurs).toMatchObject({
+      xp: 0,
+      inspiration: 1,
+      desDeVieDepenses: 6,
+      'pieces.pa': 12,
+    });
+    expect(p.compteurs['pieces.zz']).toBeUndefined();
+    expect(p.notes).toBe('Dette envers la guilde');
+    expect(faire(p, ['inspiration', false]).compteurs['inspiration']).toBe(0);
+  });
+
+  it('inventaire : ajouter, changer la quantité, équiper, retirer', () => {
+    let p = faire(
+      paladin(),
+      ['inventaire.ajouterObjet', 'phbarmPlateArmor'],
+      ['inventaire.ajouterObjet', 'inconnu'],
+      ['inventaire.ajouterLibre', '   '],
+    );
+    expect(p.inventaire).toHaveLength(7);
+    expect(p.inventaire[6]).toEqual({
+      elementId: 'phbarmPlateArmor',
+      nom: 'Harnois',
+      qte: 1,
+      equipe: false,
+    });
+    p = faire(p, ['inventaire.6.equipe', true]);
+    // Une seule armure portée : la cotte de mailles est retirée, le bouclier reste.
+    expect(p.inventaire.filter((o) => o.equipe).map((o) => o.nom)).toEqual([
+      'Bouclier',
+      'Épée longue',
+      'Harnois',
+    ]);
+    expect(calculerFiche(p, srd).ca).toBe(21);
+    p = faire(p, ['inventaire.3.qte', 4], ['inventaire.0.retirer', true], ['inventaire.99.qte', 1]);
+    expect(p.inventaire.map((o) => [o.nom, o.qte])).toContainEqual(['Javeline', 4]);
+    expect(p.inventaire).toHaveLength(6);
+  });
+
+  it('une action inconnue ne change rien, et le personnage reçu n’est jamais modifié', () => {
+    const p = paladin();
+    const copie = JSON.parse(JSON.stringify(p)) as Personnage5e;
+    expect(faire(p, ['inconnue', 1])).toEqual(copie);
+    faire(p, ['classe', 'fighter'], ['inventaire.0.retirer', true]);
+    expect(p).toEqual(copie);
+  });
+
+  it('terminer : PV au maximum pour un nouveau, bornés sinon ; XP au seuil du niveau', () => {
+    const neuf = editeur.terminer(paladin());
+    expect(neuf.compteurs).toMatchObject({ pv: 46, xp: 14_000 });
+    const blesse = editeur.terminer({ ...neuf, compteurs: { ...neuf.compteurs, pv: 80 } });
+    expect(blesse.compteurs['pv']).toBe(46);
+  });
+});
+
+describe('toutes les classes, espèces et historiques du SRD', () => {
+  it('chaque étape et le résumé se décrivent, à tous les paliers, sans erreur', () => {
+    for (const classe of srd.classes)
+      for (const niveau of [1, 3, 6, 11, 20]) {
+        let p = faire(
+          nouveauPersonnage5e('n', maintenant),
+          ['classe', classe.id],
+          ['niveau', niveau],
+          ['sousClasse', classe.subclasses[0]?.id ?? PERSO],
+          ['historique', srd.historiques[niveau % srd.historiques.length]!.id],
+          ['espece', srd.especes[niveau % srd.especes.length]!.id],
+          ['methodeCaracs', niveau % 2 ? 'manual' : 'standard'],
+          ['modeBonus', '111'],
+          ['equipementClasse', '0'],
+          ['equipementHistorique', '0'],
+        );
+        // Chaque choix d'options reçoit sa première option.
+        for (const etape of editeur.etapes(p))
+          for (const b of blocs(editeur.etape(p, etape.id)))
+            if (b.type === 'choixUnique' && b.valeur === null && b.options[0])
+              p = faire(p, [b.cle, b.options[0].valeur]);
+        for (const etape of editeur.etapes(p)) {
+          const page = editeur.etape(p, etape.id);
+          expect(page.blocs.length, `${classe.id} ${niveau} ${etape.id}`).toBeGreaterThan(0);
+        }
+        expect(editeur.resume(editeur.terminer(p)).titre).toBe('Personnage sans nom');
+        expect(validerPersonnage5e(p).ok, `${classe.id} ${niveau}`).toBe(true);
+      }
+  });
+
+  it('les sorts : sorts mineurs et sorts préparés d’un magicien, pacte de l’occultiste', () => {
+    const magicien = faire(
+      nouveauPersonnage5e('m', maintenant),
+      ['classe', 'wizard'],
+      ['niveau', 3],
+    );
+    const page = editeur.etape(magicien, 'sorts');
+    expect(bloc(page, 'sortsMineurs')).toMatchObject({ type: 'choixMultiple', max: 3 });
+    expect(bloc(page, 'sortsPrepares.2')).toMatchObject({ type: 'choixMultiple', max: 6 });
+    expect(manques(magicien)['sorts']).toBe('Choisis 3 sorts mineurs (0 pour l’instant).');
+    const occultiste = faire(
+      nouveauPersonnage5e('o', maintenant),
+      ['classe', 'warlock'],
+      ['niveau', 5],
+    );
+    const resume = editeur.resume(occultiste);
+    const magie = blocs(resume).find((b) => b.type === 'definitions' && b.titre === 'Magie');
+    expect(magie?.type === 'definitions' && magie.lignes.at(-1)).toEqual({
+      terme: 'Emplacements',
+      definition: '2 de niveau 3 (pacte, repos court)',
+    });
+  });
+
+  it('caractéristiques : saisie libre reprise du tableau standard, et bonus +1/+1/+1', () => {
+    let p = faire(paladin(), ['methodeCaracs', 'manual']);
+    expect(p.choix.base.str).toBe(15);
+    p = faire(p, ['base.str', 18], ['modeBonus', '111']);
+    expect(calculerFiche(p, srd).caracteristiques.str.score).toBe(20);
+    expect(manques(p)['caracteristiques']).toBe('');
+    expect(bloc(editeur.etape(p, 'caracteristiques'), 'base.str')).toMatchObject({ max: 20 });
+  });
+});

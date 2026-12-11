@@ -1,7 +1,9 @@
 import type { RouteObject } from 'react-router';
+import { PageAssistant } from './pages/PageAssistant.tsx';
 import { PageCampagnes } from './pages/PageCampagnes.tsx';
 import { PageImpression } from './pages/PageImpression.tsx';
 import { PageIntrouvable } from './pages/PageIntrouvable.tsx';
+import { PageMonPersonnage } from './pages/PageMonPersonnage.tsx';
 import { PagePacksPerso } from './pages/PagePacksPerso.tsx';
 import { PagePersonnages } from './pages/PagePersonnages.tsx';
 import { PageRole } from './pages/PageRole.tsx';
@@ -13,6 +15,8 @@ export const routes: RouteObject[] = [
   { path: '/univers/:universId', element: <PageRole /> },
   { path: '/univers/:universId/joueur', element: <PagePersonnages /> },
   { path: '/univers/:universId/joueur/:personnageId/imprimer', element: <PageImpression /> },
+  { path: '/univers/:universId/joueur/:personnageId', element: <PageMonPersonnage /> },
+  { path: '/univers/:universId/joueur/:personnageId/assistant', element: <PageAssistant /> },
   { path: '/univers/:universId/mj', element: <PageCampagnes /> },
   { path: '/univers/:universId/packs-perso', element: <PagePacksPerso /> },
   { path: '*', element: <PageIntrouvable /> },
