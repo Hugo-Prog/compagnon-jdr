@@ -1,11 +1,17 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { useStore } from 'zustand';
 import type { ServicesAccueil } from '../application/cas-usage/accueil.ts';
+import type { ServicesImpression } from '../application/cas-usage/impression.ts';
+import type { ServicesPacksPerso } from '../application/cas-usage/packs-perso.ts';
+import type { ServicesPersonnages } from '../application/cas-usage/personnages.ts';
 import { creerEtatAccueil, type EtatAccueil } from './etat/etat-accueil.ts';
 
 /** Tout ce que l'interface reçoit de la racine de composition. */
 export interface Services {
   readonly accueil: ServicesAccueil;
+  readonly personnages: ServicesPersonnages;
+  readonly packsPerso: ServicesPacksPerso;
+  readonly impression: ServicesImpression;
 }
 
 interface Contexte {

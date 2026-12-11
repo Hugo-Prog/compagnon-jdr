@@ -1,0 +1,67 @@
+# Déploiement de la PWA sur GitHub Pages (https://hugo-prog.github.io/compagnon-jdr/).
+# Se lance à chaque push sur main (donc à chaque version), ou à la main depuis l'onglet Actions.
+# Réglage unique du dépôt : Settings > Pages > Source « GitHub Actions ».
+name: Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Droits minimum : lire le code, publier sur Pages, prouver l'origine du déploiement.
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Un seul déploiement à la fois ; celui en cours va jusqu'au bout.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  construire:
+    name: Construire l'appli
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v7
+
+      - name: Installer Node (version de .nvmrc)
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Installer les dépendances
+        run: npm ci
+
+      # L'appli vit sous /compagnon-jdr/ : le routeur et le manifeste PWA suivent ce chemin.
+      - name: Build de l'appli
+        run: npm run build -- -- --base=/compagnon-jdr/
+
+      # GitHub Pages ne connaît pas les routes de l'appli : 404.html renvoie vers elle,
+      # pour qu'une adresse profonde (/compagnon-jdr/univers/…) s'ouvre quand même.
+      - name: Page de repli pour les adresses profondes
+        run: cp apps/web/dist/index.html apps/web/dist/404.html
+
+      - name: Préparer Pages
+        uses: actions/configure-pages@v6
+
+      - name: Envoyer le site construit
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: apps/web/dist
+
+  deployer:
+    name: Publier sur GitHub Pages
+    needs: construire
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploiement.outputs.page_url }}
+    steps:
+      - name: Publier
+        id: deploiement
+        uses: actions/deploy-pages@v5

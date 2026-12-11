@@ -1,4 +1,12 @@
-export type { LicenceSysteme, ManifesteSysteme, SystemeDeJeu } from './contrats/systeme.ts';
+export type {
+  ContexteImport,
+  ImporteurPersonnage,
+  LicenceSysteme,
+  ManifesteSysteme,
+  PersonnagesDuSysteme,
+  RapportImport,
+  SystemeDeJeu,
+} from './contrats/systeme.ts';
 export { marquesTrouvees } from './contrats/marques.ts';
 export { echec, succes, type Resultat } from './resultat.ts';
 export {
@@ -31,3 +39,46 @@ export {
   type Formule,
   type Noeud,
 } from './formules/formule.ts';
+export {
+  decrireErreurs,
+  effet,
+  effetActif,
+  objetInventaire,
+  personnage,
+  validerPersonnage,
+  VERSION_SCHEMA_PERSONNAGE,
+  type Effet,
+  type EffetActif,
+  type ObjetInventaire,
+  type Personnage,
+} from './contrats/personnage.ts';
+export {
+  enveloppePackPerso,
+  FORMAT_PACK_PERSO,
+  identifiantPerso,
+  lireEnveloppePackPerso,
+  retirerCommentaires,
+  VERSION_PACK_PERSO,
+  type EnveloppePackPerso,
+  type PackPersoLu,
+  type PacksPersoDuSysteme,
+} from './contrats/pack-perso.ts';
+export {
+  A4,
+  decalerPlan,
+  POINTS_PAR_MM,
+  SANS_DECALAGE,
+  type ContexteImpression,
+  type Decalage,
+  type Encre,
+  type FicheOfficielle,
+  type ImpressionDuSysteme,
+  type InstructionCadre,
+  type InstructionCroix,
+  type InstructionImpression,
+  type InstructionMasque,
+  type InstructionTexte,
+  type InstructionTrait,
+  type InstructionZone,
+  type PlanImpression,
+} from './contrats/impression.ts';

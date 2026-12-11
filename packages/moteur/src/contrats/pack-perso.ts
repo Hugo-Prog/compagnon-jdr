@@ -1,0 +1,91 @@
+/**
+ * Contrat générique d'un pack perso.
+ *
+ * Un pack perso est un fichier JSON que l'utilisateur écrit à partir de ses propres
+ * livres (sous-classes, historiques, dons, sorts hors licence ouverte). L'appli le garde
+ * sur l'appareil seulement : elle ne le livre pas, ne le versionne pas, ne l'envoie nulle
+ * part. Il ne contient jamais de code : des données et des formules du langage sûr.
+ *
+ * Le moteur ne connaît que l'enveloppe (format, version, système, identifiant, nom).
+ * Le contenu est propre à chaque système, qui le valide avec ses propres schémas.
+ */
+import { z } from 'zod';
+import { echec, succes, type Resultat } from '../resultat.ts';
+
+/** Valeur de la clé `format`, pour reconnaître un pack perso parmi d'autres JSON. */
+export const FORMAT_PACK_PERSO = 'compagnon-jdr/pack-perso';
+
+/** Version du format de l'enveloppe ; une nouvelle version viendra avec sa migration. */
+export const VERSION_PACK_PERSO = 1;
+
+/** Identifiant écrit par l'utilisateur : minuscules, chiffres et tirets (« mes-livres »). */
+export const identifiantPerso = z
+  .string()
+  .regex(
+    /^[a-z0-9]+(-[a-z0-9]+)*$/,
+    'minuscules, chiffres et tirets seulement (ex. « mes-livres »)',
+  )
+  .max(60);
+
+/** L'enveloppe ; le reste du fichier est lu par le système désigné. */
+export const enveloppePackPerso = z.looseObject({
+  format: z.literal(FORMAT_PACK_PERSO, {
+    error: `« ${FORMAT_PACK_PERSO} » attendu : ce fichier n'est pas un pack perso`,
+  }),
+  version: z.literal(VERSION_PACK_PERSO, {
+    error: `version ${VERSION_PACK_PERSO} attendue`,
+  }),
+  /** Système auquel le pack s'ajoute, ex. « 5e-srd ». */
+  systeme: z.string().min(1),
+  id: identifiantPerso,
+  nom: z.string().trim().min(1, 'nom obligatoire'),
+  description: z.string().optional(),
+});
+
+export type EnveloppePackPerso = z.infer<typeof enveloppePackPerso>;
+
+/** Ce que l'appli sait d'un pack perso valide, pour le lister et l'afficher. */
+export interface PackPersoLu {
+  readonly id: string;
+  readonly systeme: string;
+  readonly nom: string;
+  readonly description: string;
+  /** Contenu compté par famille, dans l'ordre d'affichage (« 2 sous-classes »…). */
+  readonly contenu: readonly { readonly famille: string; readonly nombre: number }[];
+}
+
+/** Ce qu'un système sait faire des packs perso. */
+export interface PacksPersoDuSysteme {
+  /**
+   * Valide le contenu d'un pack perso dont l'enveloppe est déjà vérifiée. Les erreurs
+   * donnent leur chemin dans le fichier (« sousClasses.0.aptitudes.2.niveau : … »).
+   * Asynchrone : la validation peut charger les données du système (références).
+   */
+  lire(brut: unknown): Promise<Resultat<PackPersoLu>>;
+  /** Un modèle de fichier à télécharger, avec des noms inventés et aucun texte de livre. */
+  readonly modele: unknown;
+}
+
+/**
+ * Retire les clés qui commencent par « _ » à toutes les profondeurs. Elles servent de
+ * commentaires dans le fichier (le JSON n'en a pas) : « "_aide": "…" ».
+ */
+export function retirerCommentaires(valeur: unknown): unknown {
+  if (Array.isArray(valeur)) return valeur.map(retirerCommentaires);
+  if (typeof valeur !== 'object' || valeur === null) return valeur;
+  return Object.fromEntries(
+    Object.entries(valeur)
+      .filter(([cle]) => !cle.startsWith('_'))
+      .map(([cle, v]) => [cle, retirerCommentaires(v)]),
+  );
+}
+
+/** Lit l'enveloppe d'un pack perso (commentaires déjà retirés ou non). */
+export function lireEnveloppePackPerso(brut: unknown): Resultat<EnveloppePackPerso> {
+  const resultat = enveloppePackPerso.safeParse(retirerCommentaires(brut));
+  if (resultat.success) return succes(resultat.data);
+  const lignes = resultat.error.issues
+    .slice(0, 10)
+    .map((e) => (e.path.length ? `${e.path.join('.')} : ${e.message}` : e.message));
+  return echec(`Pack perso invalide :\n${lignes.join('\n')}`);
+}

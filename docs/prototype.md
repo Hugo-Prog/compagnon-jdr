@@ -158,7 +158,7 @@ Hugo voulait mettre sa fiche à jour et l'imprimer avant sa séance du 12 décem
 - Un rapport liste ce qui est repris, ce qui devient du contenu perso et ce qui reste à vérifier, puis l'assistant s'ouvre en modification sur la première étape incomplète (ex. compétences de classe : `skillC` est ambigu).
 - **Impression** (« Imprimer ma fiche » dans l'en-tête) : l'utilisateur choisit une fois sa fiche vierge (PDF), gardée dans le navigateur. `sheetData(c)` calcule les valeurs sans effets ni états en cours ; `fillSheet()` masque en blanc les « ... », « Character Name », les « 0 » et l'en-tête du navigateur, puis écrit en bleu stylo (Helvetica, WinAnsi). Les listes longues se replient et rapetissent jusqu'à 5 pt. Décalage réglable en mm si la fiche a été imprimée avec d'autres marges. Les PV actuels restent vides (crayon).
 - Dans la visionneuse d'artefacts, le PDF passe par la capacité `downloads` ; ailleurs, par un lien classique.
-- Gabarit : `docs/gabarit-fiche-dnd2024-aidedd.json`. Test : `python3 prototype/tests/check8.py <ta-fiche-vierge.pdf>` (import du XML d'exemple, puis PDF rempli de Sire Aldric dans `fiche-remplie-test.pdf`).
+- Gabarit : `packages/packs/5e-srd/src/impression/gabarit-fiche-dnd2024-aidedd.json`. Test : `python3 prototype/tests/check8.py <ta-fiche-vierge.pdf>` (import du XML d'exemple, puis PDF rempli de Sire Aldric dans `fiche-remplie-test.pdf`).
 - Vérifié à l'œil sur la fiche d'Hugo : Sire Aldric (paladin 6) et le guerrier importé (CA 14, arc long +6 avec Archerie, Assistance et Bénédiction d'Initié à la magie).
 
 ## Limites connues et choses à ne pas refaire

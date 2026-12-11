@@ -1,0 +1,88 @@
+{
+  "_aide": "Modèle de pack perso pour la 5e. Tout ce qui est ici est INVENTÉ pour l'exemple : remplacez-le par le contenu de vos propres livres. Les clés qui commencent par « _ » sont des commentaires, ignorés à l'import. Ce fichier reste sur votre appareil : l'appli ne l'envoie nulle part. Mode d'emploi complet : docs/pack-perso.md.",
+  "format": "compagnon-jdr/pack-perso",
+  "version": 1,
+  "systeme": "5e-srd",
+  "_id": "Identifiant du pack : minuscules, chiffres et tirets. Réimporter un pack de même identifiant le remplace.",
+  "id": "exemple-invente",
+  "nom": "Exemple inventé",
+  "description": "Un pack d'exemple, sans aucun texte de livre.",
+
+  "_aptitudes": "Aptitudes de vos sous-classes. La clé (ex. « lueur-du-veilleur ») est l'identifiant qu'une sous-classe utilise pour y faire référence.",
+  "aptitudes": {
+    "lueur-du-veilleur": {
+      "nom": "Lueur du veilleur",
+      "texte": "Exemple inventé. Par une action bonus, votre arme émet une lumière vive dans un rayon de 3 m pendant 1 minute.\n\nUne ligne vide commence un nouveau paragraphe.",
+      "_utilisations": "Facultatif. « max » : un nombre ou une formule (@prof, @abilities.cha.mod, max(1, @abilities.cha.mod)…). « recuperation » : repos-long ou repos-court.",
+      "utilisations": { "max": "max(1, @abilities.cha.mod)", "recuperation": "repos-long" }
+    },
+    "pas-assure": {
+      "nom": "Pas assuré",
+      "texte": "Exemple inventé. Votre vitesse augmente de 3 m tant que vous ne portez pas d'armure lourde."
+    }
+  },
+
+  "_sousClasses": "« classe » : la classe du SRD, par son identifiant (paladin, fighter…) ou son nom (Paladin, Guerrier…). « aptitude » et « sorts » : un identifiant de ce pack, un identifiant du SRD ou un nom exact, en français ou en anglais.",
+  "sousClasses": [
+    {
+      "id": "serment-de-la-lanterne",
+      "classe": "paladin",
+      "nom": "Serment de la Lanterne",
+      "description": "Sous-classe inventée pour l'exemple.",
+      "aptitudes": [
+        { "niveau": 3, "aptitude": "lueur-du-veilleur" },
+        { "niveau": 7, "aptitude": "pas-assure" }
+      ],
+      "_sorts": "Sorts toujours préparés, par niveau de classe.",
+      "sorts": [
+        { "niveau": 3, "sorts": ["Bouclier de la foi", "Détection de la magie"] },
+        { "niveau": 5, "sorts": ["Aide", "phbsplMagicWeapo"] }
+      ]
+    }
+  ],
+
+  "_historiques": "« caracteristiques » : trois parmi for, dex, con, int, sag, cha. « competences » : deux noms français (athletisme, perception, survie…). « don » : un don d'origine, de ce pack ou du SRD. « equipement » (option A, facultatif) : des objets du SRD et des pièces d'or ; « richesse » (option B) : les pièces d'or à la place.",
+  "historiques": [
+    {
+      "id": "gardien-de-phare",
+      "nom": "Gardien de phare",
+      "description": "Historique inventé pour l'exemple.",
+      "caracteristiques": ["con", "sag", "int"],
+      "competences": ["perception", "survie"],
+      "outil": "Outils de navigateur",
+      "don": "veilleur-attentif",
+      "equipement": {
+        "objets": [{ "objet": "Vêtements de voyageur", "quantite": 1 }, { "objet": "Livre" }],
+        "or": 12
+      },
+      "richesse": 50
+    }
+  ],
+
+  "_dons": "« categorie » : origine, general, style-de-combat ou faveur-epique.",
+  "dons": {
+    "veilleur-attentif": {
+      "nom": "Veilleur attentif",
+      "categorie": "origine",
+      "texte": "Exemple inventé. Vous ne pouvez pas être surpris tant que vous êtes conscient."
+    }
+  },
+
+  "_sorts": "« ecole » : abjuration, divination, enchantement, evocation, illusion, invocation, necromancie ou transmutation. « classes » : classes du SRD qui ont ce sort dans leur liste.",
+  "sorts": {
+    "rayon-du-veilleur": {
+      "nom": "Rayon du veilleur",
+      "niveau": 1,
+      "ecole": "evocation",
+      "classes": ["paladin", "cleric"],
+      "incantation": "1 action",
+      "portee": "18 m",
+      "duree": "Instantanée",
+      "composantes": { "verbale": true, "somatique": true, "materielle": "" },
+      "concentration": false,
+      "rituel": false,
+      "texte": "Exemple inventé. Un rayon de lumière frappe une créature que vous voyez dans la portée.",
+      "niveauxSuperieurs": ""
+    }
+  }
+}

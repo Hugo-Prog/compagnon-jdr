@@ -32,9 +32,92 @@ export const fr = {
   },
   personnages: {
     titre: 'Mes personnages',
+    intro: 'Tes personnages restent sur cet appareil et sont enregistrés à chaque modification.',
+    chargement: 'Chargement de tes personnages…',
     vide: 'Aucun personnage pour l’instant.',
-    bientot:
-      'La version 0.2 permettra d’importer ton personnage depuis le créateur d’aide-dd, de le mettre à jour et d’imprimer ta fiche.',
+    bientot: 'Bientôt dans la version 0.2 : l’assistant.',
+    imprimer: 'Imprimer',
+    nom: 'Nom du nouveau personnage',
+    creer: 'Créer',
+    sansNom: 'Personnage sans nom',
+    modifieLe: (date: string) => `Modifié le ${date}`,
+    supprimer: 'Supprimer',
+    confirmer: (nom: string) => `Supprimer définitivement ${nom}`,
+    annuler: 'Annuler',
+    importer: 'Importer un personnage',
+    importe: (nom: string) => `Import réussi : ${nom}.`,
+    repris: 'Repris',
+    perso: 'Devenu du contenu perso (hors SRD)',
+    aVerifier: 'À vérifier',
+    fermerRapport: 'Fermer le rapport',
+    illisibles: (n: number) =>
+      n === 1
+        ? '1 personnage enregistré est illisible : il n’est pas affiché.'
+        : `${n} personnages enregistrés sont illisibles : ils ne sont pas affichés.`,
+  },
+  packsPerso: {
+    lien: 'Mes packs perso',
+    titre: 'Mes packs perso',
+    intro:
+      'Un pack perso ajoute le contenu de tes propres livres (sous-classes, historiques, dons, sorts) à cet univers. Il reste sur cet appareil : l’appli ne l’envoie nulle part et ne le publie jamais.',
+    importer: 'Importer un pack perso (fichier JSON)',
+    modele: 'Télécharger le modèle',
+    aideModele:
+      'Le modèle contient un exemple inventé, avec un commentaire pour chaque champ. Remplace-le par le contenu de tes livres, puis importe le fichier.',
+    chargement: 'Chargement de tes packs perso…',
+    vide: 'Aucun pack perso pour l’instant.',
+    importe: (nom: string) => `« ${nom} » est importé.`,
+    remplace: (nom: string) => `« ${nom} » est importé : il remplace l’ancienne version.`,
+    importeLe: (date: string) => `Importé le ${date}`,
+    badge: 'perso',
+    contenu: (familles: readonly { famille: string; nombre: number }[]) =>
+      familles.length === 0
+        ? 'Vide'
+        : familles.map((f) => `${f.famille} : ${f.nombre}`).join(' · '),
+    supprimer: 'Supprimer',
+    confirmer: (nom: string) => `Supprimer définitivement ${nom}`,
+    annuler: 'Annuler',
+    illisibles: (n: number) =>
+      n === 1
+        ? '1 pack perso enregistré est illisible : il n’est pas affiché. Réimporte-le après l’avoir corrigé.'
+        : `${n} packs perso enregistrés sont illisibles : ils ne sont pas affichés. Réimporte-les après les avoir corrigés.`,
+    nonAccepte: 'Cet univers n’accepte pas encore de pack perso.',
+    retour: 'Revenir à mes personnages',
+  },
+  impression: {
+    titre: (nom: string) => `Imprimer la fiche de ${nom}`,
+    chargement: 'Préparation…',
+    intro:
+      'Ta fiche est imprimée avec les valeurs calculées, sans les effets ni les états en cours. Les PV actuels restent vides, à remplir au crayon.',
+    officielle: 'Ma fiche officielle',
+    officielleIntro:
+      'L’appli remplit ta propre fiche officielle vierge (PDF de 3 pages), fournie une fois. Elle reste sur cet appareil, pour ton usage personnel : l’appli ne l’envoie nulle part et ne la livre jamais.',
+    calibrage: (nom: string) => `Placement calibré sur la ${nom}.`,
+    aucuneFiche: 'Aucune fiche vierge enregistrée pour l’instant.',
+    ficheEnregistree: (nom: string, date: string) =>
+      `Fiche vierge enregistrée : ${nom} (ajoutée le ${date}).`,
+    reconnue: (nom: string) => `Fiche reconnue : ${nom}.`,
+    inconnue:
+      'Cette fiche n’est pas reconnue : elle reste imprimable, mais vérifie le résultat et ajuste le placement si besoin.',
+    empreinte: (empreinte: string) => `Empreinte du fichier : ${empreinte}`,
+    choisir: 'Choisir ma fiche vierge (PDF)',
+    remplacer: 'Remplacer ma fiche vierge (PDF)',
+    oublier: 'Oublier cette fiche',
+    placement: 'Ajuster le placement',
+    placementAide:
+      'Utile seulement si ta fiche a été imprimée avec d’autres marges. Le réglage est mémorisé.',
+    droite: 'Vers la droite (mm)',
+    bas: 'Vers le bas (mm)',
+    imprimerOfficielle: 'Imprimer ma fiche officielle',
+    maison: 'Fiche maison',
+    maisonIntro:
+      'Sans fiche officielle, l’appli dessine sa propre fiche de même structure : 3 pages A4 (identité, caractéristiques et combat ; sorts ; équipement et histoire).',
+    imprimerMaison: 'Imprimer la fiche maison',
+    enCours: 'Création du PDF…',
+    pret: (fichier: string) => `PDF prêt : ${fichier}`,
+    telecharger: 'Télécharger le PDF',
+    nonProposee: 'Cet univers ne sait pas encore imprimer de fiche.',
+    retour: 'Revenir à mes personnages',
   },
   campagnes: {
     titre: 'Mes campagnes',

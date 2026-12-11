@@ -11,6 +11,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@compagnon/moteur": "*"
+    "@compagnon/moteur": "*",
+    "zod": "^4.6.7"
   }
 }

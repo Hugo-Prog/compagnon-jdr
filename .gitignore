@@ -12,6 +12,8 @@ test-results/
 .DS_Store
 Thumbs.db
 fiches-vierges/
+# Packs perso tirés des livres de l'utilisateur : jamais versionnés
+packs-perso/
 
 # PDF générés par les tests d'impression
 fiche-remplie*.pdf
