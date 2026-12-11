@@ -29,6 +29,7 @@ npm run dev
 ## Licences
 
 - Code : MIT (voir `LICENSE`).
+- Police d'écriture des fiches imprimées : Caveat, © 2014 The Caveat Project Authors, sous SIL Open Font License 1.1 (voir `apps/web/public/polices/caveat/OFL.txt`).
 - Chaque système est livré avec sa propre licence et sa mention d'attribution. Le pack 5e est sous CC-BY-4.0 (voir `prototype/data/LICENSE-SRD.md`) :
 
 This work includes material from the System Reference Document 5.2 ("SRD 5.2") by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.

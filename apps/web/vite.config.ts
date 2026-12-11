@@ -9,6 +9,8 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['icone.svg'],
+      // Les polices des fiches imprimées sont gardées pour imprimer hors ligne.
+      workbox: { globPatterns: ['**/*.{js,css,html,svg,ttf}'] },
       manifest: {
         name: 'Compagnon JdR',
         short_name: 'Compagnon',

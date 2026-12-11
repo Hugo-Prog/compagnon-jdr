@@ -19,8 +19,9 @@ import {
   systeme5e,
 } from '@compagnon/pack-5e-srd';
 import exportPrototype from '../../../../packages/packs/5e-srd/src/personnage/exemples/export-prototype.json';
-import { PDFArray, PDFDocument, PDFRawStream, decodePDFRawStream } from 'pdf-lib';
+import { PDFArray, PDFDict, PDFDocument, PDFName, PDFRawStream, decodePDFRawStream } from 'pdf-lib';
 import { creerGenerateurPdfLib, nettoyer } from './generateur-pdf-pdflib.ts';
+import { policeCaveat } from './police-caveat.ts';
 
 const A4 = [595.32, 841.92] as const;
 const generateur = creerGenerateurPdfLib();
@@ -111,13 +112,13 @@ describe('générateur PDF (pdf-lib)', () => {
     }
     // Quelques positions exactes du gabarit mesuré.
     expect(trouver(lus, 'Sire Aldric')).toEqual([
-      { page: 0, x: 52, y: expect.closeTo(46, 5), taille: 13, texte: 'Sire Aldric' },
+      { page: 0, x: 36.4, y: expect.closeTo(33, 5), taille: 14, texte: 'Sire Aldric' },
     ]);
     const ca = trouver(lus, '19')[0]!;
     expect(ca.page).toBe(0);
-    expect(ca.y).toBeCloseTo(76, 5);
-    expect(ca.x).toBeLessThan(330); // centré sur 330
-    expect(trouver(lus, 'Charisme')[0]).toMatchObject({ page: 1, x: 45 });
+    expect(ca.y).toBeCloseTo(65.2, 5);
+    expect(ca.x).toBeLessThan(334.9); // centré sur 334,9
+    expect(trouver(lus, 'Charisme')[0]).toMatchObject({ page: 1, x: 28.9 });
     // Le signe moins devient un tiret : la police standard ne connaît pas « − ».
     expect(lus.some((t) => t.texte === '-1')).toBe(true);
     // Les cases cochées et les textes longs (aptitudes en colonnes) sont écrits.
@@ -227,10 +228,14 @@ const VRAIE_FICHE = resolve(__dirname, '../../../../fiches-vierges/fiche-dnd2024
 
 describe.skipIf(!existsSync(VRAIE_FICHE))('impression sur la vraie fiche vierge', () => {
   it('produit fiche-remplie-test.pdf', async () => {
-    const octets = await generateur.dessiner(await planOfficiel(), {
-      fond: new Uint8Array(readFileSync(VRAIE_FICHE)),
-      titre: 'Fiche de Sire Aldric',
-    });
+    // Comme dans l'appli : les valeurs en Caveat.
+    const octets = await creerGenerateurPdfLib(policeCaveat('/', servir)).dessiner(
+      await planOfficiel(),
+      {
+        fond: new Uint8Array(readFileSync(VRAIE_FICHE)),
+        titre: 'Fiche de Sire Aldric',
+      },
+    );
     writeFileSync(resolve(__dirname, '../../../../fiche-remplie-test.pdf'), octets);
     expect(await generateur.compterPages(octets)).toEqual({ ok: true, valeur: 3 });
   });
@@ -239,5 +244,43 @@ describe.skipIf(!existsSync(VRAIE_FICHE))('impression sur la vraie fiche vierge'
 describe('nettoyer', () => {
   it('garde ce que la police sait écrire', () => {
     expect(nettoyer('−1 – Épée 15 200 🎲')).toBe('-1 - Épée 15 200 ');
+  });
+});
+
+const dossier = resolve(__dirname, '../../public/');
+/** Simule le serveur : lit les fichiers de `public/`. */
+const servir: typeof fetch = async (url) => {
+  const chemin = resolve(dossier, String(url).replace(/^\//, ''));
+  if (!existsSync(chemin)) return new Response(null, { status: 404 });
+  return new Response(readFileSync(chemin));
+};
+
+describe('police d’écriture Caveat', () => {
+  it('écrit les valeurs en Caveat, et garde Helvetica pour les croix', async () => {
+    const octets = await creerGenerateurPdfLib(policeCaveat('/', servir)).dessiner(
+      await planOfficiel(),
+      { fond: await ficheFactice(3), titre: 'Fiche de Sire Aldric' },
+    );
+    const pdf = await PDFDocument.load(octets);
+    const polices = pdf.context
+      .enumerateIndirectObjects()
+      .map(([, objet]) => objet)
+      .filter((objet): objet is PDFDict => objet instanceof PDFDict)
+      .filter((d) => d.get(PDFName.of('Type')) === PDFName.of('Font'))
+      .map((d) => String(d.get(PDFName.of('BaseFont'))));
+    expect(polices.some((n) => n.includes('Caveat-Regular'))).toBe(true);
+    expect(polices.some((n) => n.includes('Caveat-Bold'))).toBe(true);
+    expect(polices).toContain('/Helvetica-Bold');
+  });
+
+  it('imprime quand même en Helvetica si la police manque', async () => {
+    const generateur404 = creerGenerateurPdfLib(
+      policeCaveat('/', async () => new Response(null, { status: 404 })),
+    );
+    const octets = await generateur404.dessiner(await planOfficiel(), {
+      fond: await ficheFactice(3),
+      titre: 'Fiche de Sire Aldric',
+    });
+    expect(trouver(await lireTextes(octets), 'Sire Aldric')).toHaveLength(1);
   });
 });

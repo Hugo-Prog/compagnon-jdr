@@ -149,6 +149,7 @@ export const gabaritFicheMaison: GabaritFiche5e = {
     align: [2, MARGE + 6, 52, 8, 'l', 250],
   },
   abil: positions.abil,
+  scoreDy: 2,
   scoreX: {
     [String(X_COLONNE[0] + 40)]: X_COLONNE[0] + 140,
     [String(X_COLONNE[1] + 40)]: X_COLONNE[1] + 140,
