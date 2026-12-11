@@ -111,13 +111,13 @@ describe('générateur PDF (pdf-lib)', () => {
     }
     // Quelques positions exactes du gabarit mesuré.
     expect(trouver(lus, 'Sire Aldric')).toEqual([
-      { page: 0, x: 52, y: expect.closeTo(46, 5), taille: 13, texte: 'Sire Aldric' },
+      { page: 0, x: 36.4, y: expect.closeTo(33, 5), taille: 14, texte: 'Sire Aldric' },
     ]);
     const ca = trouver(lus, '19')[0]!;
     expect(ca.page).toBe(0);
-    expect(ca.y).toBeCloseTo(76, 5);
-    expect(ca.x).toBeLessThan(330); // centré sur 330
-    expect(trouver(lus, 'Charisme')[0]).toMatchObject({ page: 1, x: 45 });
+    expect(ca.y).toBeCloseTo(65.2, 5);
+    expect(ca.x).toBeLessThan(334.9); // centré sur 334,9
+    expect(trouver(lus, 'Charisme')[0]).toMatchObject({ page: 1, x: 28.9 });
     // Le signe moins devient un tiret : la police standard ne connaît pas « − ».
     expect(lus.some((t) => t.texte === '-1')).toBe(true);
     // Les cases cochées et les textes longs (aptitudes en colonnes) sont écrits.

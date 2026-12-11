@@ -16,6 +16,9 @@ import { donneesFiche, type ValeursFiche5e } from './donnees-fiche.ts';
 import { decorFicheMaison, gabaritFicheMaison, planFicheMaison } from './fiche-maison.ts';
 import { lireGabarit5e, type GabaritFiche5e } from './gabarit.ts';
 import gabaritBrut from './gabarit-fiche-dnd2024-aidedd.json';
+// Le gabarit mesuré par le prototype (fiche d'aide-dd avec en-tête et pied de page) : il fixe
+// les positions attendues des tests de `planFiche`, indépendamment du calage livré.
+import gabaritPrototypeBrut from './exemples/gabarit-prototype-aidedd.json';
 import { FICHE_AIDEDD, gabaritsOfficiels } from './impression-5e.ts';
 import { nomMaitriseArme, nomOutil, signe } from './libelles.ts';
 import { planFiche } from './plan-fiche.ts';
@@ -25,6 +28,7 @@ let srd: Donnees5e;
 let guerrier: Personnage5e;
 let aldric: Personnage5e;
 let gabarit: GabaritFiche5e;
+let gabaritPrototype: GabaritFiche5e;
 
 beforeAll(async () => {
   srd = await chargerDonnees5e();
@@ -35,6 +39,9 @@ beforeAll(async () => {
   if (!migre.ok) throw new Error(migre.erreur);
   aldric = migre.valeur.personnage as Personnage5e;
   gabarit = gabaritsOfficiels()[FICHE_AIDEDD]!;
+  const lu = lireGabarit5e(gabaritPrototypeBrut);
+  if (!lu.ok) throw new Error(lu.erreur);
+  gabaritPrototype = lu.valeur;
 });
 
 const variante = (
@@ -290,8 +297,9 @@ describe('libellés', () => {
 
 describe('gabarit de la fiche officielle', () => {
   it('est valide et garde ses mesures', () => {
-    expect(gabarit.txt.name).toEqual([0, 52, 46, 13, 'l', 135]);
-    expect(gabarit.blank).toHaveLength(25);
+    // Calé sur la fiche d'Hugo imprimée sans en-tête ni pied de page : plus de masques pour eux.
+    expect(gabarit.txt.name).toEqual([0, 36.4, 33, 14, 'l', 145]);
+    expect(gabarit.blank).toHaveLength(19);
     expect(gabarit.slots.p).toBe(1);
     expect(gabarit.coins.p).toBe(1);
   });
@@ -310,12 +318,12 @@ describe('gabarit de la fiche officielle', () => {
 describe('planFiche sur la fiche officielle (positions du prototype)', () => {
   let plan: InstructionImpression[];
   beforeAll(() => {
-    plan = planFiche(donneesFiche(aldric, srd), gabarit);
+    plan = planFiche(donneesFiche(aldric, srd), gabaritPrototype);
   });
 
   it('masque d’abord les « ... » et l’en-tête du navigateur', () => {
     const masques = plan.filter((i) => i.type === 'masque');
-    expect(masques).toHaveLength(gabarit.blank.length);
+    expect(masques).toHaveLength(gabaritPrototype.blank.length);
     expect(plan.slice(0, masques.length).every((i) => i.type === 'masque')).toBe(true);
   });
 
@@ -373,8 +381,8 @@ describe('planFiche sur la fiche officielle (positions du prototype)', () => {
   it('les sorts au-delà des lignes du tableau sont laissés de côté', () => {
     const v = donneesFiche(aldric, srd);
     const trop = { ...v, spells: Array.from({ length: 100 }, () => v.spells[0]!) };
-    const lignes = gabarit.spells.reduce((n, t) => n + t.lines.length - 1, 0);
-    const p = planFiche(trop, gabarit);
+    const lignes = gabaritPrototype.spells.reduce((n, t) => n + t.lines.length - 1, 0);
+    const p = planFiche(trop, gabaritPrototype);
     expect(textes(p).filter((t) => t.texte === 'Bénédiction')).toHaveLength(lignes);
   });
 });
@@ -441,7 +449,12 @@ describe('impression du système 5e', () => {
 
   it('déclare la fiche officielle d’aide-dd, 3 pages', () => {
     expect(impression.fichesOfficielles).toEqual([
-      expect.objectContaining({ id: FICHE_AIDEDD, pages: 3, empreintes: [] }),
+      expect.objectContaining({
+        id: FICHE_AIDEDD,
+        pages: 3,
+        // Empreinte de la fiche vierge d'Hugo (imprimée sans en-tête ni pied de page).
+        empreintes: ['bb00579b2c6b171c0757e0b554095b78a859561271464f257c50fbaeb5428a3a'],
+      }),
     ]);
   });
 
