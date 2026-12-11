@@ -7,3 +7,6 @@ package-lock.json
 dist/
 dev-dist/
 coverage/
+# Données du pack 5e : générées par scripts/build_srd.py, une entrée par ligne
+packages/packs/*/donnees/
+srcdata/

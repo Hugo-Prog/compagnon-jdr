@@ -3,7 +3,8 @@ import { echec, succes, type Resultat } from '../resultat.ts';
 /**
  * Langage de formules sûr, sans `eval` : un pack importé peut en contenir sans risque.
  *
- * - nombres (`8`, `1.5`), opérations `+ - * /`, parenthèses, signe moins ;
+ * - nombres (`8`, `1.5`), opérations `+ - * /`, parenthèses, signe plus ou moins
+ *   (`+@scale.barbarian.rage-damage` : le « + » des effets qui s'ajoutent) ;
  * - fonctions `min`, `max`, `floor`, `ceil` ;
  * - références `@chemin` lues dans un contexte : `@carac.for.mod`, `@prof`,
  *   `@scale.paladin.channel-divinity` (un tiret suivi d'une lettre fait partie du nom).
@@ -147,6 +148,7 @@ export function analyserFormule(source: string): Resultat<Formule> {
       }
       case 'symbole':
         if (jeton.symbole === '-') return { type: 'oppose', operande: facteur() };
+        if (jeton.symbole === '+') return facteur();
         if (jeton.symbole === '(') {
           const noeud = expression();
           attendre(')');

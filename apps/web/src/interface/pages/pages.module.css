@@ -93,3 +93,223 @@
   align-items: center;
   min-height: var(--cible);
 }
+
+.formulaire {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+
+.champ {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  flex: 1 1 14rem;
+}
+
+.champ input {
+  min-height: var(--cible);
+  padding: 0 0.75rem;
+  font: inherit;
+  color: var(--texte);
+  background: var(--surface);
+  border: 2px solid var(--bordure);
+  border-radius: var(--rayon);
+}
+
+.bouton {
+  min-height: var(--cible);
+  padding: 0.5rem 1.25rem;
+  font: inherit;
+  font-weight: 600;
+  color: var(--texte);
+  background: var(--surface);
+  border: 2px solid var(--bordure);
+  border-radius: var(--rayon);
+  cursor: pointer;
+}
+
+.boutonPrincipal {
+  color: var(--accent-texte);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.boutonDanger {
+  color: #fff;
+  background: #b3261e;
+  border-color: #b3261e;
+}
+
+.liste {
+  list-style: none;
+  margin: 0 0 1.5rem;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.ligne {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  background: var(--surface);
+  border: 2px solid var(--bordure);
+  border-radius: var(--rayon);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.erreur {
+  color: #b3261e;
+  font-weight: 600;
+}
+
+.erreurDetaillee {
+  margin: 0 0 1.5rem;
+  padding: 0.75rem 1rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+  color: #b3261e;
+  background: var(--surface);
+  border: 2px solid #b3261e;
+  border-radius: var(--rayon);
+}
+
+.fichier {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  flex: 1 1 14rem;
+}
+
+.fichier input {
+  max-width: 100%;
+  min-height: var(--cible);
+  font: inherit;
+}
+
+.rapport {
+  margin: 0 0 1.5rem;
+  padding: 0.75rem 1rem;
+  background: var(--surface);
+  border: 2px solid var(--accent);
+  border-radius: var(--rayon);
+}
+
+.sousTitre {
+  margin: 0.75rem 0 0.25rem;
+  font-size: 1.1rem;
+}
+
+fieldset.formulaire {
+  min-width: 0;
+  margin: 0 0 1.5rem;
+  border: 2px solid var(--bordure);
+  border-radius: var(--rayon);
+  padding: 0.75rem 1rem;
+}
+
+.boutonLien {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.boutonPrincipal.boutonLien {
+  color: var(--accent-texte);
+}
+
+.bouton:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.nomLien {
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+
+.ok {
+  color: #1d6b32;
+  font-weight: 600;
+}
+
+@media (prefers-color-scheme: dark) {
+  .ok {
+    color: #7fd896;
+  }
+}
+
+/* Assistant : étapes, page de l'étape, pied avec les boutons. */
+.etapes {
+  list-style: none;
+  margin: 0 0 1.25rem;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.etape {
+  min-height: var(--cible);
+  padding: 0.3rem 0.75rem;
+  font: inherit;
+  font-size: 0.95rem;
+  color: var(--texte);
+  background: var(--surface);
+  border: 2px solid var(--bordure);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.etapeFaite {
+  border-color: #1d6b32;
+}
+
+.etapeCourante {
+  color: var(--accent-texte);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.horsVue {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.pageAssistant {
+  margin-bottom: 1.5rem;
+}
+
+.titreEtape {
+  margin: 0 0 0.25rem;
+  font-size: 1.4rem;
+}
+
+.piedAssistant {
+  position: sticky;
+  bottom: 0;
+  padding: 0.75rem 0;
+  background: var(--fond);
+  border-top: 2px solid var(--bordure);
+}
+
+.piedAssistant p {
+  margin: 0 0 0.5rem;
+}

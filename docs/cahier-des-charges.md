@@ -91,8 +91,13 @@ Un univers et un système de règles se séparent : un pack de système porte le
 | Basic Roleplaying, moteur de Chaosium (base de L'Appel de Cthulhu) | [ORC](https://chaosium.com/orclicense) | Le texte du moteur universel, avec la mention ORC et le crédit « Powered by BRP ». Bon socle pour le moderne, l'horreur et les zombies. |
 | Year Zero Engine (Alien, Mutant…) | [Free Tabletop License](https://freeleaguepublishing.com/wp-content/uploads/2023/11/Year-Zero-Engine-License-Agreement.pdf) | Le SRD seulement. La licence vise l'imprimé, le PDF et les modules de table virtuelle, pas les jeux vidéo : à confirmer pour une appli. |
 | Cypher System | [Cypher Open License](https://col.montecookgames.com/), contrat avec Monte Cook Games | Le document de référence du Cypher, après lecture du contrat. |
+| Level Up Advanced 5th Edition (EN Publishing) | A5E SRD, CC-BY 4.0 (voir l'[annonce d'EN Publishing](https://enpublishingrpg.com/blogs/news/the-future-of-level-up-advanced-5e), à confirmer sur le site officiel) | Une extension compatible 5e : sous-classes, historiques, dons, sorts et créatures en plus du SRD, réécrits par l'éditeur. Étude de licence avant tout ajout. |
+| Black Flag Roleplaying, Tales of the Valiant (Kobold Press) | [Black Flag Reference Document](https://koboldpress.com/?p=47386), ORC (à confirmer) | Une autre extension compatible 5e. Le document cite aussi le SRD de Wizards : les deux mentions seraient à afficher. Étude de licence avant tout ajout. |
+| Forged in the Dark (moteur de Blades in the Dark) | [SRD](https://bladesinthedark.com/node/33), CC-BY 3.0 | Le SRD seulement, avec la mention de John Harper. Ni le nom « Blades in the Dark » dans un titre, ni la ville de Doskvol, ses PNJ, illustrations ou cartes. |
+| Ironsworn, Starforged (Shawn Tomkin) | [Licence](https://tomkinpress.com/pages/licensing), CC-BY 4.0 pour le guide de référence et les tables d'oracles | Le texte sous CC-BY 4.0 seulement ; le livre complet de Starforged est sous licence non commerciale et partage à l'identique. Bon candidat pour le jeu en solo. |
+| Pathfinder 2e, version remaniée (Paizo) | ORC (voir [Player Core](https://paizo.com/products/btq02ej2)) | Les règles des livres remaniés (Player Core, GM Core, Monster Core), jamais le monde de Golarion ni les noms réservés par Paizo. Système lourd : à étudier après la v1.5. |
 | Daggerheart | [DPCGL](https://darringtonpress.com/license) | Le SRD, mais la licence peut être modifiée par l'éditeur : à garder pour plus tard. |
-| Cyberpunk RED | [Homebrew Content Policy](https://rtalsoriangames.com/homebrew-content-policy/), pas de licence ouverte | Aucun texte de règles. Une fiche et un générateur gratuits sont permis, avec au plus un résumé des règles. Un univers cyberpunk générique passe par un système ouvert. |
+| Cyberpunk RED | [Homebrew Content Policy](https://rtalsoriangames.com/homebrew-content-policy/), pas de licence ouverte | Ni ses règles, ni son univers (Night City, ses corporations, ses gangs, ses personnages) : la politique ne permet qu'un résumé des règles. Redemandé par Hugo le 10 décembre 2026 et écarté pour cette raison. L'univers cyberpunk de l'appli est écrit par nous, sur un système ouvert (Fate, BRP ou Forged in the Dark). |
 | Star Wars | Aucune licence, propriété de Lucasfilm | Rien. Un univers « space opera » original sur un système ouvert. |
 | Contenu importé par l'utilisateur | Sous sa responsabilité | Stocké sur son appareil, jamais publié ni partagé par l'appli. L'export d'un pack porte un avertissement. |
 
@@ -140,13 +145,15 @@ Le MVP reste le joueur hors ligne (v1.0), construit dès le départ sur le socle
 | Impression | Remplissage automatique de la fiche officielle vierge fournie par l'utilisateur (usage personnel), gardée sur son appareil ; gabarit calibré sur l'impression A4 du créateur d'aide-dd, décalage réglable en mm ; fiche maison de même structure sinon | v0.2 (premier livrable, fiche maison comprise) |
 | Échange avec aide-dd | Import du fichier XML du créateur d'aide-dd, puis l'assistant fait compléter ce qui manque ; export vers ce format à étudier | v0.2 (premier livrable) |
 | Export et import JSON | Sauvegarde d'un personnage en JSON versionné ; import d'un export du prototype (migration du schéma 1 vers le schéma 2) | v0.2 |
+| Pack perso | Fichier JSON écrit par l'utilisateur à partir de ses propres livres (sous-classes, historiques, dons, sorts), validé par schéma, importé dans le stockage de l'appareil ; jamais livré, versionné ni partagé par l'appli | v0.2 (données, sans éditeur), v5 (éditeur guidé) |
 | Mode débutant | Aide contextuelle sur chaque champ de la fiche et chaque étape de l'assistant | v1.0 |
 | Systèmes au choix | Fate et Basic Roleplaying livrés ensemble, choisis par l'utilisateur dans l'appli ; preuve que le moteur est générique | v1.5 |
-| Outils du MJ | Campagnes, scènes, PNJ, jets prévus avec leurs issues, bestiaire SRD, rencontres avec difficulté estimée, initiative et PV des créatures, générateurs aléatoires | v2 |
+| Outils du MJ | Campagnes, scènes, PNJ, jets prévus avec leurs issues, bestiaire du SRD 5.2.1 (environ 300 créatures, extraites et vérifiées comme les sorts), rencontres avec difficulté estimée, initiative et PV des créatures, générateurs aléatoires | v2 |
 | Salle de jeu | Code ou QR code, pseudonymes, demandes de jet, dégâts et états appliqués, journal de partie, documents distribués, reprise après coupure | v3 |
 | Plateau | Sur l'appareil de chacun, caméra individuelle ; cartes choisies par le MJ, sorties et points d'apparition ; jetons, cases atteignables, portées, gabarits, vision par personnage, brouillard, zones déclencheurs | v4 |
 | Carte continue | Régions assemblées bord à bord et chargées à la volée ; plus tard, terrain généré à partir de tuiles libres | v4 puis plus tard |
 | Packs ouverts à tous | Import et validation de packs, éditeur guidé, export | v5 |
+| Packs d'extension sous licence ouverte | Contenu compatible 5e en plus du SRD (Level Up, Black Flag) et autres systèmes ouverts (Forged in the Dark, Ironsworn), chacun avec sa mention | Après étude des licences, au plus tôt après la v1.5 |
 | IA en option | Brouillon de scénario, import assisté d'un pack, avec la clé API de l'utilisateur | Plus tard |
 | Synchronisation | Retrouver ses personnages sur un autre appareil | Plus tard |
 
@@ -157,7 +164,7 @@ Les stories US-01 à US-20 couvrent le joueur (v1.0) ; US-21 à US-47 couvrent l
 Certaines arrivent plus tôt, avec le socle et le premier livrable :
 
 - **v0.1** : une première version d'US-21 et US-22 (accueil « univers puis rôle »).
-- **v0.2** : US-14 (export et import JSON), US-16 et US-17 (assistant), US-18 (saisie minimale du contenu perso), US-25 (impression, fiche maison comprise) et US-32 (import aide-dd).
+- **v0.2** : US-14 (export et import JSON), US-16 et US-17 (assistant), US-18 (saisie minimale du contenu perso), US-25 (impression, fiche maison comprise), US-32 (import aide-dd) et US-50 (pack perso).
 
 | ID | En tant que joueur, je veux… | Critères d'acceptation |
 | --- | --- | --- |
@@ -225,6 +232,7 @@ Stories ajoutées le 10 décembre 2026, à la demande d'Hugo :
 | --- | --- | --- | --- |
 | US-48 | v1.0 | joueur ou MJ, voir mes dés rouler à l'écran avant le résultat | Dés 3D avec physique (rebonds, ombres) qui s'arrêtent sur le résultat tiré par le moteur, jamais décidé par la physique ; environ 1,5 s, un appui passe l'animation ; réglage pour la couper, coupée aussi quand l'appareil demande moins d'animations ; aucune animation pour la saisie des dés physiques ni en « fiche seule » ; module 3D chargé au premier lancer seulement, hors ligne ensuite. En salle de jeu (v3), chacun voit le même jet rouler sur son écran. |
 | US-49 | v1.0 | joueur ou MJ, choisir mes dés parmi une liste de thèmes | Une dizaine de thèmes au départ (couleurs, matières comme le métal, la pierre, le bois ou le verre, couleur des chiffres), dessinés par nous, sans modèle commercial ni marque ; choix retenu sur l'appareil ; aperçu avant de choisir. En salle de jeu (v3), les autres voient mes dés. Plus tard : d'autres thèmes et un éditeur. |
+| US-50 | v0.2 | joueur ou MJ, importer mon pack perso tiré de mes propres livres | Un fichier JSON que j'écris (sous-classes, historiques, dons, sorts), validé par schéma avec des erreurs expliquées ; stocké sur mon appareil seulement, jamais publié ni versionné ; ses éléments apparaissent dans l'assistant et la fiche avec un badge « perso » ; un modèle de fichier vide et documenté est fourni, sans aucun texte d'un livre |
 
 ## Règles métier à implémenter
 
@@ -320,7 +328,7 @@ La fiche doit tenir une séance de 4 heures sur un téléphone sans réseau ; la
 | Fiabilité | Sauvegarde automatique à chaque modification | Aucune perte après rechargement ou fermeture brutale |
 | Données personnelles | Ni compte, ni e-mail, ni pistage ; salles identifiées par un code aléatoire | Salles inactives effacées après une durée fixée ; mention RGPD dans l'appli |
 | Sécurité | Code de salle non devinable, MJ seul à exclure un participant ; packs importés validés par schéma, sans code exécutable ; politique CSP stricte | Tests d'import de fichiers malformés ; limite de débit côté relais |
-| Coût | Hébergement gratuit pour l'usage d'un groupe d'amis | Appli sur Cloudflare Pages ; relais sur Cloudflare Workers, dans l'offre gratuite |
+| Coût | Hébergement gratuit pour l'usage d'un groupe d'amis | Appli sur GitHub Pages ; relais sur Cloudflare Workers, dans l'offre gratuite |
 | Accessibilité | WCAG 2.1 niveau AA, thème clair et sombre | Zones tactiles d'au moins 44 px ; plateau utilisable au clavier |
 | Évolutivité | Schémas versionnés (personnage, pack, campagne, événements) avec migrations | Un export v1 s'importe dans toute version ultérieure |
 | Qualité | TypeScript strict, ESLint, Prettier ; clean architecture dont les frontières sont vérifiées par ESLint | Couverture d'au moins 80 % sur le moteur de règles, les packs et la synchronisation |
@@ -361,8 +369,8 @@ Principes :
 | Impression | pdf-lib | Fiche maison et remplissage d'une fiche importée |
 | Temps réel | WebSocket + Cloudflare Workers et Durable Objects | Une salle = un objet ; ordre des événements garanti |
 | Tests | Vitest, Testing Library, Playwright | Moteur, et synchronisation testée avec plusieurs navigateurs |
-| CI/CD | GitHub Actions, Cloudflare Pages | Lint, types, tests et build sur chaque PR ; l'appli est déployée par Cloudflare Pages depuis main (aperçu pour chaque branche), le relais par GitHub Actions à partir de la v3 |
-| Hébergement | Cloudflare Pages (appli), Cloudflare Workers (relais) | Gratuit, compatible avec un dépôt GitHub privé, un seul fournisseur |
+| CI/CD | GitHub Actions, GitHub Pages | Lint, types, tests et build sur chaque PR ; l'appli est déployée sur GitHub Pages depuis main, le relais par GitHub Actions à partir de la v3 |
+| Hébergement | GitHub Pages (appli), Cloudflare Workers (relais) | Gratuit avec un dépôt public, déployé par GitHub Actions |
 
 Arborescence de départ (monorepo en npm workspaces) :
 
@@ -475,7 +483,7 @@ interface GabaritImpression {
 }
 ```
 
-Le gabarit mesuré de la v0.2 (`docs/gabarit-fiche-dnd2024-aidedd.json`, fiche A4 en points) garde son format propre ; l'interface générique `GabaritImpression` ci-dessus en sera tirée en v1.5, à partir de deux systèmes réels.
+Le gabarit mesuré de la v0.2 (`packages/packs/5e-srd/src/impression/gabarit-fiche-dnd2024-aidedd.json`, fiche A4 en points) garde son format propre ; l'interface générique `GabaritImpression` ci-dessus en sera tirée en v1.5, à partir de deux systèmes réels.
 
 Toute modification d'un schéma incrémente son `schemaVersion` et ajoute une fonction de migration testée. Le prototype (schéma 1, 5e seulement) se migre vers le schéma 2 en rangeant ses champs dans `choix` et `compteurs`.
 
@@ -483,7 +491,7 @@ Toute modification d'un schéma incrémente son `schemaVersion` et ajoute une fo
 
 Le projet suit Gitflow (Atlassian), Conventional Commits et le versionnage sémantique, comme le Cockpit. Chaque version a son document de périmètre dans `docs/versions/` : rédigé « à venir » au début, complété en « bilan » à la sortie.
 
-Le dépôt est un monorepo (npm workspaces) : l'appli, le moteur, les packs et, à partir de la v3, le relais vivent ensemble et partagent les types d'événements. Cloudflare Pages déploie l'appli depuis main, avec une adresse d'aperçu pour chaque branche ; le relais est déployé sur Cloudflare depuis main et a son propre environnement de test, alimenté depuis develop.
+Le dépôt est un monorepo (npm workspaces) : l'appli, le moteur, les packs et, à partir de la v3, le relais vivent ensemble et partagent les types d'événements. GitHub Pages publie l'appli depuis main, par GitHub Actions ; le relais est déployé sur Cloudflare depuis main et a son propre environnement de test, alimenté depuis develop.
 
 ![Gitflow · cycle d'une fonctionnalité, d'une version et d'un correctif](images/gitflow.png)
 
@@ -493,7 +501,7 @@ Conventions :
 
 - Branches : `feature/fiche-pv`, `release/0.1.0`, `hotfix/0.1.1`.
 - Commits : `feat(fiche): dégâts et soins`, `fix(creator): …`, `docs: …`, `test: …`, `refactor: …`, `chore: …`, `ci: …`.
-- Le dépôt reste privé pour l'instant. L'offre GitHub gratuite n'y permet pas de protéger les branches : la règle « PR obligatoire, CI verte, seul Hugo fusionne » est une discipline. Si le dépôt devient public, on active la protection de main et develop.
+- Le dépôt est public depuis le 11 décembre 2026. La règle « PR obligatoire, CI verte, seul Hugo fusionne » s'impose par la protection de main et develop, à activer dans les réglages du dépôt.
 - Dependabot propose chaque mois les mises à jour des dépendances, en PR vers develop.
 
 **1. Récupérer le dépôt** (il existe déjà, avec main et develop) :
@@ -572,7 +580,7 @@ Après le socle (v0.1), sept étapes, chacune livrable et utile seule : d'abord 
 | Version | Contenu | Jalon |
 | --- | --- | --- |
 | v0.1 | Le socle : monorepo en clean architecture, CI, accueil « univers puis rôle », dés, formules et premières règles 5e | La CI est verte et les tests retrouvent les chiffres de Sire Aldric |
-| v0.2 | Ta fiche à jour, imprimée : import aide-dd, mise à jour guidée avec l'assistant, fiche officielle remplie ou fiche maison, export JSON, appli en ligne sur Cloudflare Pages | Une vraie fiche importée, mise à jour et imprimée avant une séance |
+| v0.2 | Ta fiche à jour, imprimée : import aide-dd, mise à jour guidée avec l'assistant, pack perso, fiche officielle remplie ou fiche maison, export JSON, appli en ligne sur GitHub Pages | Une vraie fiche importée, mise à jour et imprimée avant une séance |
 | v1.0 | Le joueur, hors ligne (MVP) : pack 5e complet, assistant, fiche, effets, dés, compendium, mode débutant | Une séance entière jouée depuis la fiche |
 | v1.5 | Systèmes au choix : Fate et Basic Roleplaying, choisis dans l'appli | Un personnage créé et joué dans chaque système |
 | v2 | Outils du MJ, en solo | Une séance menée avec les outils, sans salle |
@@ -608,14 +616,15 @@ Ces décisions ne bloquent pas le démarrage, mais doivent être tranchées avan
 - [ ] Nom définitif de l'appli, générique (le dépôt s'appelle `compagnon-jdr` en attendant)
 - [ ] Export vers le format XML d'aide-dd : utile, ou l'import suffit ? (avant v1.0 ; l'export JSON arrive en v0.2)
 - [ ] Univers génériques à écrire en premier : fantasy, cyberpunk, apocalypse zombie, space opera ? (avant v1.5)
+- [ ] Packs d'extension : lire les licences de Level Up (A5E SRD), Black Flag, Forged in the Dark, Ironsworn et Pathfinder 2e, et choisir lesquels livrer (après v1.5)
 - [ ] Year Zero Engine : demander à Free League si une appli gratuite entre dans « module de table virtuelle » (avant de l'ajouter)
 - [ ] Durée de conservation des salles inactives sur le relais (avant v3)
 - [ ] Dégâts envoyés par le MJ : appliqués seuls ou après validation du joueur, par défaut ? (avant v3)
 - [ ] Fonds de carte : images importées par le MJ, tuiles libres à assembler, ou les deux ? (avant v4)
 - [ ] Terrain généré automatiquement au bord de la carte : utile à ta table, ou les régions assemblées par le MJ suffisent ? (fin de v4)
 - [ ] IA en option : quel fournisseur, et faut-il la proposer du tout ? (après v5)
-- [x] Dépôt public dès le départ, ou privé jusqu'à la v1.0 ? **Privé pour l'instant**, public plus tard (décision du 10 décembre 2026).
-- [x] Hébergement de l'appli : GitHub Pages, Netlify ou Cloudflare Pages ? **Cloudflare Pages** : gratuit avec un dépôt privé, même fournisseur que le relais (décision du 10 décembre 2026).
+- [x] Dépôt public dès le départ, ou privé jusqu'à la v1.0 ? **Privé** le 10 décembre 2026, puis **public** à partir du 11 décembre 2026, après vérification de l'historique.
+- [x] Hébergement de l'appli : GitHub Pages, Netlify ou Cloudflare Pages ? **GitHub Pages** : gratuit avec le dépôt public, déployé par GitHub Actions (décision du 11 décembre 2026, qui remplace Cloudflare Pages retenu le 10 décembre).
 
 ## Brief de démarrage pour une session Claude
 
@@ -640,7 +649,7 @@ Décisions déjà prises :
   d'événements et un relais Cloudflare (Durable Object par salle).
 
 Priorité : l'import aide-dd et l'impression de la fiche officielle remplie forment la v0.2, juste après
-le socle (v0.1). Le prototype les a déjà : reprends son gabarit (docs/gabarit-fiche-dnd2024-aidedd.json).
+le socle (v0.1). Le prototype les a déjà : reprends son gabarit (packages/packs/5e-srd/src/impression/gabarit-fiche-dnd2024-aidedd.json).
 
 Pour Git et la CI/CD, à chaque étape, donne-moi les commandes exactes
 et un schéma Gitflow quand on change de branche.

@@ -65,7 +65,7 @@ Les prochaines briques suivent le même chemin. En v0.2, par exemple, le contrat
 - `calculerFiche` ;
 - `etapesAssistant` ;
 - `importeurs` ;
-- `gabaritsImpression`.
+- `impression` : les fiches officielles que le système sait remplir, et un **plan d'impression** (masquer, écrire, cocher…) que l'infrastructure exécute avec pdf-lib. Le pack ne touche jamais au PDF.
 
 Le pack 5e les remplit, et les cas d'usage `importerPersonnage` et `imprimerFiche` restent génériques.
 
