@@ -29,15 +29,34 @@ const systeme: SystemeDeJeu = {
   },
   packsPerso: {
     lire(brut) {
-      const pack = brut as { id: string; nom: string; dons?: number };
+      // `dons` : nombre de dons, nommés « Don 1 », « Don 2 »… ; `textes` en remplace le texte.
+      const pack = brut as {
+        id: string;
+        nom: string;
+        description?: string;
+        dons?: number;
+        textes?: Record<number, string>;
+      };
+      const elements = Array.from({ length: Number(pack.dons) || 0 }, (_, i) => {
+        const texte = pack.textes?.[i + 1] ?? `Texte du don ${i + 1}.\n\nDeuxième paragraphe.`;
+        return {
+          famille: 'Dons',
+          id: `perso:${pack.id}:don-${i + 1}`,
+          nom: `Don ${i + 1}`,
+          details: [`Détail ${i + 1}`],
+          texte,
+          signature: texte,
+        };
+      });
       return Promise.resolve(
         typeof pack.dons === 'number'
           ? succes({
               id: pack.id,
               systeme: 'alpha',
               nom: pack.nom,
-              description: '',
+              description: pack.description ?? '',
               contenu: pack.dons ? [{ famille: 'Dons', nombre: pack.dons }] : [],
+              elements,
             })
           : echec('Pack perso invalide :\ndons : nombre attendu'),
       );
@@ -50,7 +69,11 @@ const sansPacksPerso: SystemeDeJeu = {
   personnages: systeme.personnages!,
 };
 
-function monter(adresse: string, stockes: LignePackPerso[] = []) {
+function monter(
+  adresse: string,
+  stockes: LignePackPerso[] = [],
+  options: { personnages?: unknown[]; protege?: boolean } = {},
+) {
   const contenu = new Map<string, unknown>(stockes.map((l) => [l.cle, l]));
   const catalogue = { lister: () => [systeme, sansPacksPerso] };
   const vide = {
@@ -81,6 +104,11 @@ function monter(adresse: string, stockes: LignePackPerso[] = []) {
         enregistrer: async (l) => void contenu.set(l.cle, l),
         supprimer: async (cle) => void contenu.delete(cle),
       },
+      personnages: { listerBruts: async () => options.personnages ?? [] },
+      stockage: {
+        estProtege: async () => options.protege ?? true,
+        demanderProtection: async () => options.protege ?? true,
+      },
       horloge: { maintenant: () => new Date(Date.UTC(2026, 11, 11, 10, 0)) },
     }),
   };
@@ -107,6 +135,15 @@ const fichier = (champs: Record<string, unknown>, nom = 'pack.json') =>
     nom,
     { type: 'application/json' },
   );
+
+/** Un pack déjà installé sur l'appareil. */
+const ligneStockee = (champs: Record<string, unknown>): LignePackPerso => ({
+  cle: 'alpha:mes-livres',
+  systeme: 'alpha',
+  id: 'mes-livres',
+  importeLe: '2026-12-10T10:00:00.000Z',
+  contenu: { id: 'mes-livres', nom: 'Mes livres', ...champs },
+});
 
 const champFichier = () => screen.getByLabelText('Importer un pack perso (fichier JSON)');
 
@@ -135,12 +172,21 @@ describe('mes packs perso', () => {
     ).toBeInTheDocument();
   });
 
-  it('importe un fichier, l’affiche avec le badge « perso », puis le remplace', async () => {
+  it('montre un aperçu, importe après confirmation, puis remplace en listant les changements', async () => {
     const { contenu, utilisateur } = monter('/univers/alpha/packs-perso');
     await screen.findByText('Aucun pack perso pour l’instant.');
 
     await utilisateur.upload(champFichier(), fichier({ dons: 2 }));
-    expect(await screen.findByRole('status')).toHaveTextContent('« Mes livres » est importé.');
+    const apercu = await screen.findByRole('region', { name: 'Aperçu de « Mes livres »' });
+    expect(apercu).toHaveTextContent('Nouveau pack : rien n’est encore enregistré.');
+    expect(apercu).toHaveTextContent('Dons : 2');
+    expect(contenu.size).toBe(0);
+
+    await utilisateur.click(within(apercu).getByRole('button', { name: 'Importer' }));
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      '« Mes livres » est importé. Stockage protégé',
+    );
+    expect(screen.queryByRole('region', { name: /Aperçu/ })).not.toBeInTheDocument();
     const ligne = within(await screen.findByRole('list', { name: 'Mes packs perso' })).getByRole(
       'listitem',
     );
@@ -150,10 +196,51 @@ describe('mes packs perso', () => {
     expect(ligne).toHaveTextContent('Importé le 11 décembre 2026');
     expect(contenu.size).toBe(1);
 
-    await utilisateur.upload(champFichier(), fichier({ dons: 3, nom: 'Mes livres v2' }));
+    await utilisateur.upload(
+      champFichier(),
+      fichier({ dons: 3, nom: 'Mes livres v2', textes: { 1: 'Corrigé.' } }),
+    );
+    const remplacement = await screen.findByRole('region', {
+      name: 'Aperçu de « Mes livres v2 »',
+    });
+    expect(remplacement).toHaveTextContent('l’importer le remplacera');
+    expect(remplacement).toHaveTextContent('Ajoutés (1)Dons : Don 3');
+    expect(remplacement).toHaveTextContent('Modifiés (1)Dons : Don 1');
+    expect(remplacement).not.toHaveTextContent('Retirés');
+    await utilisateur.click(within(remplacement).getByRole('button', { name: 'Importer' }));
     expect(await screen.findByText(/il remplace l’ancienne version/)).toBeInTheDocument();
     expect(await screen.findByText('Dons : 3')).toBeInTheDocument();
     expect(contenu.size).toBe(1);
+  });
+
+  it('annule un import sans rien enregistrer, et dit quand rien ne change', async () => {
+    const stocke = ligneStockee({ dons: 1 });
+    const { contenu, utilisateur } = monter('/univers/alpha/packs-perso', [stocke]);
+    await screen.findByText('Dons : 1');
+
+    await utilisateur.upload(champFichier(), fichier({ dons: 1 }));
+    const apercu = await screen.findByRole('region', { name: 'Aperçu de « Mes livres »' });
+    expect(apercu).toHaveTextContent('Aucun changement par rapport à la version installée.');
+    await utilisateur.click(within(apercu).getByRole('button', { name: 'Annuler l’import' }));
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Import annulé : rien n’a été enregistré.',
+    );
+    expect(contenu.get('alpha:mes-livres')).toBe(stocke);
+  });
+
+  it('prévient quand le nouveau fichier retire un élément utilisé par un personnage', async () => {
+    const { utilisateur } = monter('/univers/alpha/packs-perso', [ligneStockee({ dons: 2 })], {
+      personnages: [
+        { id: 'p1', packId: 'alpha', nom: 'Sire Aldric', choix: ['perso:mes-livres:don-2'] },
+      ],
+    });
+    await screen.findByText('Dons : 2');
+    await utilisateur.upload(champFichier(), fichier({ dons: 1 }));
+    const apercu = await screen.findByRole('region', { name: 'Aperçu de « Mes livres »' });
+    expect(apercu).toHaveTextContent('Retirés (1)Dons : Don 2');
+    expect(within(apercu).getByRole('alert')).toHaveTextContent(
+      'ces personnages utilisent des éléments que le nouveau fichier retire. Ils les perdront.Sire Aldric (Don 2)',
+    );
   });
 
   it('explique ce qui ne va pas, ligne par ligne, sans rien enregistrer', async () => {
@@ -194,6 +281,45 @@ describe('mes packs perso', () => {
     expect(contenu.size).toBe(0);
   });
 
+  it('avant de supprimer, liste les personnages qui utilisent le pack', async () => {
+    const { utilisateur } = monter('/univers/alpha/packs-perso', [ligneStockee({ dons: 2 })], {
+      personnages: [
+        { id: 'p1', packId: 'alpha', nom: 'Sire Aldric', choix: ['perso:mes-livres:don-1'] },
+      ],
+    });
+    await utilisateur.click(await screen.findByRole('button', { name: 'Supprimer Mes livres' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Ces personnages utilisent ce pack et perdront ses éléments :Sire Aldric (Don 1)',
+    );
+  });
+
+  it('dit si le stockage n’est pas protégé', async () => {
+    monter('/univers/alpha/packs-perso', [ligneStockee({ dons: 1 })], { protege: false });
+    expect(
+      await screen.findByText(/Ton navigateur peut effacer ces données s’il manque de place/),
+    ).toBeInTheDocument();
+  });
+
+  it('rend le fichier importé au téléchargement', async () => {
+    const avant = { createObjectURL: URL.createObjectURL, revokeObjectURL: URL.revokeObjectURL };
+    const creerUrl = vi.fn<(blob: Blob) => string>(() => 'blob:pack');
+    Object.assign(URL, { createObjectURL: creerUrl, revokeObjectURL: vi.fn() });
+    const clic = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    try {
+      const { utilisateur } = monter('/univers/alpha/packs-perso', [
+        ligneStockee({ dons: 1, _aide: 'mon commentaire' }),
+      ]);
+      await utilisateur.click(
+        await screen.findByRole('button', { name: 'Télécharger mon fichier : Mes livres' }),
+      );
+      expect(clic).toHaveBeenCalledOnce();
+      const blob = creerUrl.mock.calls[0]![0];
+      expect(JSON.parse(await blob.text())).toMatchObject({ dons: 1, _aide: 'mon commentaire' });
+    } finally {
+      Object.assign(URL, avant);
+    }
+  });
+
   it('signale les packs stockés devenus illisibles', async () => {
     monter('/univers/alpha/packs-perso', [
       {
@@ -224,5 +350,48 @@ describe('mes packs perso', () => {
     } finally {
       Object.assign(URL, avant);
     }
+  });
+});
+
+describe('contenu d’un pack perso', () => {
+  it('s’ouvre depuis la liste et déplie chaque élément, texte brut compris', async () => {
+    const { utilisateur } = monter('/univers/alpha/packs-perso', [
+      ligneStockee({
+        dons: 2,
+        description: 'Mes ajouts.',
+        textes: { 2: 'Ligne un\nligne deux\n\n<b>pas du HTML</b>' },
+      }),
+    ]);
+    await utilisateur.click(
+      await screen.findByRole('link', { name: 'Voir le contenu : Mes livres' }),
+    );
+    expect(
+      await screen.findByRole('heading', { name: 'Contenu de « Mes livres » perso' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Mes ajouts.')).toBeInTheDocument();
+    const dons = screen.getByRole('region', { name: 'Dons' });
+    expect(within(dons).getByRole('heading', { name: 'Dons (2)' })).toBeInTheDocument();
+
+    await utilisateur.click(within(dons).getByText('Don 2'));
+    expect(within(dons).getByText('Détail 2')).toBeVisible();
+    const html = within(dons).getByText('<b>pas du HTML</b>');
+    expect(html.tagName).toBe('P');
+    expect(dons.querySelector('b')).toBeNull();
+    expect(within(dons).getByText(/Ligne un/).innerHTML).toBe('Ligne un<br>ligne deux');
+
+    await utilisateur.click(screen.getByRole('link', { name: 'Revenir à mes packs perso' }));
+    expect(await screen.findByRole('heading', { name: 'Mes packs perso' })).toBeInTheDocument();
+  });
+
+  it('dit si le pack n’est pas installé, ou s’il est vide', async () => {
+    monter('/univers/alpha/packs-perso/absent');
+    expect(
+      await screen.findByText('Ce pack perso n’est pas installé sur cet appareil.'),
+    ).toBeInTheDocument();
+  });
+
+  it('montre un pack vide', async () => {
+    monter('/univers/alpha/packs-perso/mes-livres', [ligneStockee({ dons: 0 })]);
+    expect(await screen.findByText('Vide')).toBeInTheDocument();
   });
 });

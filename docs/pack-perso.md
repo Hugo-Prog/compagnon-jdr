@@ -9,8 +9,11 @@ C'est la seule façon d'utiliser dans l'appli un contenu hors SRD, par exemple l
 1. Dans l'appli : univers, puis **Joueur**, puis **Mes packs perso**, puis **Télécharger le modèle**.
 2. Range le fichier dans `packs-perso/` à la racine du dépôt (ce dossier est ignoré par Git), ou n'importe où sur ton appareil.
 3. Remplace l'exemple inventé par ton contenu.
-4. Importe le fichier avec **Importer un pack perso**. Si quelque chose ne va pas, l'appli liste chaque erreur avec son chemin, par exemple `sousClasses.0.aptitudes.1.niveau : Entrée invalide : nombre attendu`.
-5. Pour corriger ou compléter le pack, modifie le fichier et réimporte-le : un pack de même `id` remplace l'ancien.
+4. Choisis le fichier avec **Importer un pack perso**. Si quelque chose ne va pas, l'appli liste chaque erreur avec son chemin, par exemple `sousClasses.0.aptitudes.1.niveau : Entrée invalide : nombre attendu`. Sinon, elle montre un **aperçu** (contenu, changements, personnages concernés) : rien n'est enregistré avant **Importer**.
+5. Relis le pack avec **Voir le contenu** : chaque élément se déplie, avec le texte tel que tu l'as écrit.
+6. Pour corriger ou compléter le pack, modifie le fichier et réimporte-le : un pack de même `id` remplace l'ancien. L'aperçu liste les éléments ajoutés, modifiés et retirés, et prévient si un personnage utilise un élément retiré.
+
+Garde ton fichier **hors du clone du dépôt** (par exemple dans tes Documents) : aucun `git add` ne pourra alors l'embarquer. **Télécharger mon fichier** rend le fichier importé, pour le retrouver sur un autre appareil.
 
 Le modèle est aussi dans le dépôt : `packages/packs/5e-srd/src/pack-perso/modele-pack-perso.json`. Ses noms sont inventés et ne contiennent aucun texte de livre.
 
@@ -137,8 +140,11 @@ Si plusieurs éléments du SRD portent le même nom, l'appli le signale et donne
 
 - À l'import, elle vérifie la forme, puis chaque référence, et refuse le fichier entier s'il y a une erreur : rien n'est enregistré à moitié.
 - Elle garde le fichier tel quel dans IndexedDB (table `packsPerso`) et le revérifie à chaque lecture. Un pack devenu illisible (après un changement de format) est signalé, pas supprimé.
+- À chaque import, elle demande au navigateur de protéger son stockage, pour qu'il ne l'efface pas s'il manque de place. La page dit si c'est accordé ; sinon, garde ton fichier pour pouvoir le réimporter.
+- Avant une suppression, elle liste les personnages qui utilisent le pack.
 - Les éléments du pack rejoignent ceux du SRD avec un identifiant `perso:<pack>:<id>`, qui leur donne le badge « perso ».
-- Ils serviront à l'assistant, à la fiche et à l'import aide-dd, avec les branches suivantes de la v0.2 (`feature/import-aidedd`, `feature/assistant`). L'export JSON d'un personnage (`feature/export-json`) avertira s'il fait référence à un pack perso.
+- Ils servent à l'assistant, à la fiche, à l'impression et à l'import aide-dd. L'export JSON d'un personnage avertit s'il fait référence à un pack perso.
+- Le format 2 (v0.3.0 : espèces, options de classe, objets, apports chiffrés, choix) est décrit dans `docs/versions/v0.3.0.md`.
 
 ## Règle juridique
 
