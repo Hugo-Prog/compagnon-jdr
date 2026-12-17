@@ -69,6 +69,20 @@ export function vueResume(p: Personnage5e, d: Donnees5e): VuePage {
       ...(fiche.taille
         ? [{ terme: 'Taille', definition: NOM_TAILLE[fiche.taille] ?? fiche.taille }]
         : []),
+      ...(fiche.visionDansLeNoir
+        ? [{ terme: 'Vision dans le noir', definition: enMetres(fiche.visionDansLeNoir) }]
+        : []),
+      ...(fiche.resistances.length
+        ? [
+            {
+              terme: 'Résistances',
+              definition: fiche.resistances.map((t) => NOM_DEGATS[t] ?? t).join(', '),
+            },
+          ]
+        : []),
+      ...(fiche.maitrisesPerso.outils.length
+        ? [{ terme: 'Outils (pack perso)', definition: fiche.maitrisesPerso.outils.join(', ') }]
+        : []),
     ],
   });
 
@@ -93,7 +107,11 @@ export function vueResume(p: Personnage5e, d: Donnees5e): VuePage {
       .map((s) => [
         NOM_COMPETENCE[s],
         signe(fiche.competences[s].bonus),
-        fiche.competences[s].maitrise ?? '',
+        fiche.competences[s].expertise
+          ? 'expertise'
+          : fiche.competences[s].maitrise === 'aptitude'
+            ? 'aptitude (perso)'
+            : (fiche.competences[s].maitrise ?? ''),
       ]),
   });
 
@@ -289,7 +307,7 @@ export function vueResume(p: Personnage5e, d: Donnees5e): VuePage {
       {
         type: 'liste',
         cle: 'inventaire.ajouterObjet',
-        libelle: 'Ajouter un objet du SRD',
+        libelle: 'Ajouter un objet (SRD ou pack perso)',
         valeur: '',
         options: objets.map(([id, o]) => ({
           valeur: id,

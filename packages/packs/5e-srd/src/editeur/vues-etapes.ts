@@ -10,6 +10,7 @@ import {
   calculerFiche,
   CODES_CARACS,
   enMetres,
+  type CodeCarac,
   type CodeCompetence,
   type Fiche5e,
 } from '../fiche/calculer-fiche.ts';
@@ -28,6 +29,7 @@ import {
   pluriel,
 } from './libelles.ts';
 import {
+  choixDApports,
   choixDeClasse,
   classeDe,
   donsDOrigine,
@@ -774,12 +776,63 @@ function etapeOptions(p: Personnage5e, d: Donnees5e): VuePage {
     }
     return { type: 'groupe', titre, blocs: sousBlocs };
   });
+  for (const c of choixDApports(p, d)) {
+    const pris = p.choix.choixAptitudes[c.cle] ?? [];
+    const options = c.options.map((v) => ({ valeur: v, libelle: libelleApport(c.genre, v) }));
+    const quoi =
+      c.genre === 'caracteristique'
+        ? '+1 à une caractéristique'
+        : c.genre === 'expertise'
+          ? pluriel(c.n, 'expertise')
+          : pluriel(c.n, 'maîtrise');
+    blocs.push({
+      type: 'groupe',
+      titre: `${nomDe(d, c.source)} : choisis ${quoi}`,
+      blocs: [
+        c.n === 1
+          ? {
+              type: 'choixUnique',
+              cle: `choixAptitudes.${c.cle}`,
+              titre: 'Ton choix',
+              options,
+              valeur: pris[0] ?? null,
+            }
+          : {
+              type: 'choixMultiple',
+              cle: `choixAptitudes.${c.cle}`,
+              titre: `${c.n} choix`,
+              options,
+              valeurs: pris,
+              max: c.n,
+            },
+      ],
+    });
+  }
   return {
     titre: 'Options de classe',
     intro:
       'Certaines aptitudes te demandent un choix. Seules les options permises à ton niveau sont proposées.',
     blocs,
   };
+}
+
+/** Une option d'apport au choix, en clair (« Sagesse », « Athlétisme », « Armes de guerre »). */
+function libelleApport(genre: string, valeur: string): string {
+  if (genre === 'caracteristique') return NOM_CARAC[valeur as CodeCarac] ?? valeur;
+  if (genre === 'competence' || genre === 'expertise')
+    return NOM_COMPETENCE[valeur as CodeCompetence] ?? valeur;
+  if (genre === 'sauvegarde') return `Sauvegardes de ${NOM_CARAC[valeur as CodeCarac] ?? valeur}`;
+  if (genre === 'arme') return valeur === 'mar' ? 'Armes de guerre' : 'Armes courantes';
+  if (genre === 'armure')
+    return (
+      {
+        lgt: 'Armures légères',
+        med: 'Armures intermédiaires',
+        hvy: 'Armures lourdes',
+        shl: 'Boucliers',
+      }[valeur] ?? valeur
+    );
+  return valeur;
 }
 
 // --- 8. Équipement ------------------------------------------------------------------------

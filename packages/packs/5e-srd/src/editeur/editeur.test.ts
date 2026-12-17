@@ -6,7 +6,7 @@ import type { Donnees5e } from '../donnees/schemas.ts';
 import { calculerFiche } from '../fiche/calculer-fiche.ts';
 import { importerAideDD } from '../import-aidedd/importer-aidedd.ts';
 import modelePackPerso from '../pack-perso/modele-pack-perso.json';
-import { fusionnerPacksPerso, lirePackPerso5e } from '../pack-perso/pack-perso-5e.ts';
+import { fusionnerPacksPerso, idPerso, lirePackPerso5e } from '../pack-perso/pack-perso-5e.ts';
 import {
   nouveauPersonnage5e,
   PERSO,
@@ -494,5 +494,98 @@ describe('toutes les classes, espèces et historiques du SRD', () => {
     expect(calculerFiche(p, srd).caracteristiques.str.score).toBe(20);
     expect(manques(p)['caracteristiques']).toBe('');
     expect(bloc(editeur.etape(p, 'caracteristiques'), 'base.str')).toMatchObject({ max: 20 });
+  });
+});
+
+describe('choix des apports d’un pack perso', () => {
+  const P = (id: string) => idPerso('exemple-invente', id);
+
+  /** Un éditeur avec le modèle, dont la Lueur intérieure demande deux choix. */
+  function editeurPerso() {
+    const copie = JSON.parse(JSON.stringify(modelePackPerso)) as typeof modelePackPerso;
+    copie.aptitudes['lueur-interieure'].apports = [
+      { type: 'caracteristique', parmi: ['sag', 'cha'], valeur: 1 },
+      {
+        type: 'maitrise',
+        genre: 'competence',
+        parmi: ['histoire', 'nature', 'religion'],
+        nombre: 2,
+      },
+      { type: 'maitrise', genre: 'arme', parmi: ['simples', 'guerre'], nombre: 1 },
+      { type: 'maitrise', genre: 'armure', parmi: ['lourdes', 'boucliers'], nombre: 1 },
+      { type: 'maitrise', genre: 'sauvegarde', parmi: ['sag', 'cha'], nombre: 1 },
+      { type: 'maitrise', genre: 'expertise', parmi: ['athletisme', 'survie'], nombre: 1 },
+      { type: 'maitrise', genre: 'outil', parmi: ['Outils de veille', 'Lanterne'], nombre: 1 },
+    ] as never;
+    const pack = lirePackPerso5e(copie, srd);
+    if (!pack.ok) throw new Error(pack.erreur);
+    return creerEditeur5e(fusionnerPacksPerso(srd, [pack.valeur]));
+  }
+
+  it('l’étape des options les propose, dit ce qui manque, et les garde', () => {
+    const e = editeurPerso();
+    const agir = (p: Personnage5e, cle: string, valeur: Action['valeur']) =>
+      e.appliquer(p, { cle, valeur }) as Personnage5e;
+    let p = agir(
+      agir(nouveauPersonnage5e('l', maintenant), 'classe', 'barbarian'),
+      'espece',
+      P('lumignon'),
+    );
+    const etape = (q: Personnage5e) => e.etapes(q).find((x) => x.id === 'options');
+    expect(etape(p)?.manque).toBe('Fais le choix : Lueur intérieure.');
+
+    const page = e.etape(p, 'options');
+    const groupes = page.blocs.filter((b) => b.type === 'groupe').map((b) => b.titre);
+    expect(groupes).toEqual(
+      expect.arrayContaining([
+        'Lueur intérieure : choisis +1 à une caractéristique',
+        'Lueur intérieure : choisis 2 maîtrises',
+        'Lueur intérieure : choisis 1 expertise',
+      ]),
+    );
+    const cle = (rang: number) => `choixAptitudes.apport:${P('lueur-interieure')}:${rang}`;
+    const libelles = (rang: number) =>
+      (bloc(page, cle(rang)) as unknown as { options: { libelle: string }[] }).options.map(
+        (o) => o.libelle,
+      );
+    expect(libelles(0)).toEqual(['Sagesse', 'Charisme']);
+    expect(libelles(1)).toEqual(['Histoire', 'Nature', 'Religion']);
+    expect(libelles(2)).toEqual(['Armes courantes', 'Armes de guerre']);
+    expect(libelles(3)).toEqual(['Armures lourdes', 'Boucliers']);
+    expect(libelles(4)).toEqual(['Sauvegardes de Sagesse', 'Sauvegardes de Charisme']);
+    expect(libelles(6)).toEqual(['Outils de veille', 'Lanterne']);
+
+    for (const [rang, valeur] of [
+      [0, 'wis'],
+      [1, ['his', 'rel']],
+      [2, 'mar'],
+      [3, 'shl'],
+      [4, 'cha'],
+      [5, 'ath'],
+      [6, 'Lanterne'],
+    ] as const)
+      p = agir(p, cle(rang), valeur as Action['valeur']);
+    expect(etape(p)?.manque).toBe('');
+    expect(calculerFiche(p, fusionnerPacksPerso(srd, [])).competences.his.maitrise).toBeNull();
+
+    // Un autre niveau ou une autre classe ne les efface pas.
+    p = agir(p, 'niveau', 3);
+    p = agir(p, 'classe', 'paladin');
+    expect(p.choix.choixAptitudes[`apport:${P('lueur-interieure')}:0`]).toEqual(['wis']);
+    expect(p.choix.choixAptitudes[`apport:${P('lueur-interieure')}:1`]).toEqual(['his', 'rel']);
+  });
+
+  it('« Mon personnage » montre vision dans le noir, outils et expertise', () => {
+    const e = editeurPerso();
+    const agir = (p: Personnage5e, cle: string, valeur: Action['valeur']) =>
+      e.appliquer(p, { cle, valeur }) as Personnage5e;
+    let p = agir(nouveauPersonnage5e('l', maintenant), 'classe', 'barbarian');
+    p = agir(p, 'espece', P('lumignon'));
+    p = agir(p, `choixAptitudes.apport:${P('lueur-interieure')}:5`, 'ath');
+    p = agir(p, `choixAptitudes.apport:${P('lueur-interieure')}:6`, 'Lanterne');
+    const texte = JSON.stringify(e.resume(p));
+    expect(texte).toContain('{"terme":"Vision dans le noir","definition":"18 m"}');
+    expect(texte).toContain('{"terme":"Outils (pack perso)","definition":"Lanterne"}');
+    expect(texte).toContain('["Athlétisme","+3","expertise"]');
   });
 });

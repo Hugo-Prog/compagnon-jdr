@@ -7,6 +7,7 @@
 import type { Classe, Donnees5e, Historique } from '../donnees/schemas.ts';
 import {
   calculerFiche,
+  cleChoixApport,
   CODES_CARACS,
   type CodeCarac,
   type Fiche5e,
@@ -113,6 +114,48 @@ export function choixDeClasse(choix: Choix5e, d: Donnees5e): ChoixDeClasse[] {
       if (options.length)
         resultat.push({ cle: `${aptitude}@${c.lvl}`, aptitude, n: c.n, options, niveau: c.lvl });
     }
+  return resultat;
+}
+
+/** Un choix demandé par un apport d'aptitude ou de don perso (+1 au choix, maîtrise…). */
+export interface ChoixDApport {
+  /** Clé dans `choix.choixAptitudes` : `apport:<identifiant>:<rang>`. */
+  readonly cle: string;
+  /** L'aptitude ou le don qui demande le choix. */
+  readonly source: string;
+  readonly genre:
+    'caracteristique' | 'competence' | 'expertise' | 'sauvegarde' | 'outil' | 'arme' | 'armure';
+  readonly n: number;
+  readonly options: readonly string[];
+}
+
+/** Les choix que demandent les apports des aptitudes et dons acquis (packs perso). */
+export function choixDApports(p: Personnage5e, d: Donnees5e): ChoixDApport[] {
+  const resultat: ChoixDApport[] = [];
+  const vus = new Set<string>();
+  for (const a of calculerFiche(p, d).aptitudes) {
+    if (!a.id || vus.has(a.id)) continue;
+    vus.add(a.id);
+    ((d.dons[a.id] ?? d.aptitudes[a.id])?.apports ?? []).forEach((apport, rang) => {
+      const cle = cleChoixApport(a.id!, rang);
+      if (apport.t === 'caracteristique' && apport.parmi.length > 1)
+        resultat.push({
+          cle,
+          source: a.id!,
+          genre: 'caracteristique',
+          n: 1,
+          options: apport.parmi,
+        });
+      else if (apport.t === 'maitrise' && apport.nombre > 0)
+        resultat.push({
+          cle,
+          source: a.id!,
+          genre: apport.genre,
+          n: apport.nombre,
+          options: apport.parmi,
+        });
+    });
+  }
   return resultat;
 }
 
@@ -254,8 +297,11 @@ export const ETAPES: readonly DefinitionEtape[] = [
   {
     id: 'options',
     titre: 'Options de classe',
-    visible: (p, d) => choixDeClasse(p.choix, d).length > 0,
+    visible: (p, d) => choixDeClasse(p.choix, d).length > 0 || choixDApports(p, d).length > 0,
     manque: (p, d) => {
+      for (const c of choixDApports(p, d))
+        if ((p.choix.choixAptitudes[c.cle] ?? []).length !== c.n)
+          return `Fais le choix : ${nomDe(d, c.source)}.`;
       for (const c of choixDeClasse(p.choix, d)) {
         const pris = p.choix.choixAptitudes[c.cle] ?? [];
         if (pris.length !== c.n) return `Fais le choix : ${nomDe(d, c.aptitude)}.`;

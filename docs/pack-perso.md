@@ -231,7 +231,7 @@ Des options qui rejoignent le choix d'une aptitude existante, du SRD ou du pack 
 - Avant une suppression, elle liste les personnages qui utilisent le pack.
 - Les éléments du pack rejoignent ceux du SRD avec un identifiant `perso:<pack>:<id>`, qui leur donne le badge « perso ».
 - Ils servent à l'assistant, à la fiche, à l'impression et à l'import aide-dd. L'export JSON d'un personnage avertit s'il fait référence à un pack perso.
-- **Apports** : le calcul de la fiche les applique à partir de la branche suivante de la v0.3.0 (`feature/pack-perso-fiche`) ; ils sont déjà lus, vérifiés et affichés sur la page **Voir le contenu**.
+- **Apports** : le calcul de la fiche les applique (CA, vitesse, maîtrises, expertise, caractéristiques…). Ceux « au choix » se règlent à l'étape **Options** de l'assistant. « Mon personnage » et la fiche imprimée montrent aussi la vision dans le noir, les résistances et les outils.
 
 ## Règle juridique
 
