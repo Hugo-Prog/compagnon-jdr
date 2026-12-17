@@ -17,7 +17,8 @@ import {
   type Resultat,
 } from '@compagnon/moteur';
 import type { CatalogueSystemes } from '../ports/catalogue-systemes.ts';
-import type { DepotPacksPerso, LignePackPerso } from '../ports/depot-packs-perso.ts';
+import type { DepotPacksPerso } from '../ports/depot-packs-perso.ts';
+import { contenusPacksPerso } from './contenus-packs-perso.ts';
 import type { Horloge } from '../ports/horloge.ts';
 import type {
   CalculEmpreinte,
@@ -123,11 +124,8 @@ export function creerServicesImpression(dependances: {
     reconnue: reconnaitre(f.systeme, f.empreinte)?.nom ?? null,
   });
 
-  const contenusPacksPerso = async (systeme: string) =>
-    (await packsPerso.lister())
-      .map((ligne) => ligne as Partial<LignePackPerso> | undefined)
-      .filter((ligne) => ligne?.systeme === systeme)
-      .map((ligne) => ligne?.contenu);
+  const contenusPacksPersoDu = async (systeme: string) =>
+    contenusPacksPerso(await packsPerso.lister(), systeme, catalogue);
 
   return {
     proposee: (systeme) => impressionDu(systeme) !== undefined,
@@ -185,7 +183,7 @@ export function creerServicesImpression(dependances: {
       const personnage = lu.valeur;
       const impression = impressionDu(personnage.packId);
       if (!impression) return echec('Cet univers ne sait pas encore imprimer de fiche.');
-      const contexte = { packsPerso: await contenusPacksPerso(personnage.packId) };
+      const contexte = { packsPerso: await contenusPacksPersoDu(personnage.packId) };
       const titre = `Fiche de ${personnage.nom || 'personnage'}`;
       const nomFichier = nomFichierFiche(personnage.nom, mode);
 

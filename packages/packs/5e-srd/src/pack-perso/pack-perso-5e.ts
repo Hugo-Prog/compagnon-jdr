@@ -608,6 +608,45 @@ function decrireElements(
 // Utilisation dans l'appli
 // ---------------------------------------------------------------------------------------
 
+/**
+ * Replace les textes collés dans l'appli dans une copie du fichier. La clé est l'identifiant
+ * complet (`perso:<pack>:<id>`) ; le texte va dans `description` pour une sous-classe ou un
+ * historique, dans `texte` pour une aptitude, un don ou un sort. Un fichier illisible ou un
+ * identifiant inconnu sont rendus tels quels : la validation dira ce qui ne va pas.
+ */
+export function appliquerTextes5e(
+  brut: unknown,
+  textes: Readonly<Record<string, string>>,
+): unknown {
+  if (typeof brut !== 'object' || brut === null || Array.isArray(brut)) return brut;
+  const fichier = JSON.parse(JSON.stringify(brut)) as Record<string, unknown>;
+  const pid = fichier['id'];
+  if (typeof pid !== 'string') return brut;
+  const objet = (v: unknown): Record<string, unknown> | undefined =>
+    typeof v === 'object' && v !== null && !Array.isArray(v)
+      ? (v as Record<string, unknown>)
+      : undefined;
+
+  for (const [cle, texte] of Object.entries(textes)) {
+    const prefixe = idPerso(pid, '');
+    if (!cle.startsWith(prefixe)) continue;
+    const id = cle.slice(prefixe.length);
+    for (const famille of ['sousClasses', 'historiques'] as const) {
+      const liste = fichier[famille];
+      if (!Array.isArray(liste)) continue;
+      for (const element of liste) {
+        const e = objet(element);
+        if (e?.['id'] === id) e['description'] = texte;
+      }
+    }
+    for (const famille of ['aptitudes', 'dons', 'sorts'] as const) {
+      const e = objet(objet(fichier[famille])?.[id]);
+      if (e) e['texte'] = texte;
+    }
+  }
+  return fichier;
+}
+
 /** Ce que la liste des packs perso montre. */
 export function resumerPackPerso5e(pack: PackPerso5e): PackPersoLu {
   // On compte ce que l'utilisateur a écrit : l'aptitude créée pour les sorts d'une

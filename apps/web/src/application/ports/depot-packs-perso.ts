@@ -14,6 +14,11 @@ export interface LignePackPerso {
   readonly importeLe: string;
   /** Le fichier importé, tel quel. */
   readonly contenu: unknown;
+  /**
+   * Textes collés par l'utilisateur dans l'appli, par identifiant complet d'élément. Ils
+   * complètent ou remplacent ceux du fichier, et sont gardés quand le pack est réimporté.
+   */
+  readonly textes?: Readonly<Record<string, string>>;
 }
 
 export interface DepotPacksPerso {

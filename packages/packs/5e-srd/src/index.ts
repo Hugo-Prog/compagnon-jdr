@@ -6,6 +6,7 @@ import { importerAideDD } from './import-aidedd/importer-aidedd.ts';
 import { manifeste5e } from './manifeste.ts';
 import modelePackPerso from './pack-perso/modele-pack-perso.json';
 import {
+  appliquerTextes5e,
   fusionnerPacksPerso,
   lirePackPerso5e,
   resumerPackPerso5e,
@@ -67,6 +68,7 @@ export const systeme5e: SystemeDeJeu = {
       const lu = lirePackPerso5e(brut, await chargerDonnees5e());
       return lu.ok ? { ok: true, valeur: resumerPackPerso5e(lu.valeur) } : lu;
     },
+    appliquerTextes: appliquerTextes5e,
     modele: modelePackPerso,
   },
   impression: creerImpression5e(donneesAvecPacksPerso),
