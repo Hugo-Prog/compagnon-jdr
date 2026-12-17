@@ -8,7 +8,7 @@ import { fusionnerPacksPerso, idPerso, lirePackPerso5e } from '../pack-perso/pac
 import exportPrototype from '../personnage/exemples/export-prototype.json';
 import { migrerDepuisPrototype } from '../personnage/migration-prototype.ts';
 import { nouveauPersonnage5e, PERSO, type Personnage5e } from '../personnage/personnage-5e.ts';
-import { calculerFiche, enMetres } from './calculer-fiche.ts';
+import { calculerFiche, cleChoixApport, enMetres } from './calculer-fiche.ts';
 import xmlPaladin from './exemples/aide-dd-paladin-niveau6.xml?raw';
 
 const maintenant = new Date('2026-12-11T10:00:00.000Z');
@@ -88,9 +88,9 @@ describe('fiche calculée du guerrier importé (périmètre v0.2)', () => {
 
   it('compétences de l’Acolyte, sorts d’Initié à la magie, ressources', () => {
     const f = calculerFiche(guerrier, srd);
-    expect(f.competences.ins).toEqual({ bonus: 2, maitrise: 'historique' });
-    expect(f.competences.rel).toEqual({ bonus: 1, maitrise: 'historique' });
-    expect(f.competences.ath).toEqual({ bonus: 2, maitrise: null });
+    expect(f.competences.ins).toEqual({ bonus: 2, maitrise: 'historique', expertise: false });
+    expect(f.competences.rel).toEqual({ bonus: 1, maitrise: 'historique', expertise: false });
+    expect(f.competences.ath).toEqual({ bonus: 2, maitrise: null, expertise: false });
     expect(f.sortsToujoursPrepares).toEqual([
       { id: 'phbsplGuidance00', source: 'Initié à la magie' },
       { id: 'phbsplBless00000', source: 'Initié à la magie' },
@@ -234,7 +234,7 @@ describe('cas particuliers', () => {
       srd,
     );
     expect(elfe.vitesse).toBe(35);
-    expect(elfe.competences.prc).toEqual({ bonus: 2, maitrise: 'espece' });
+    expect(elfe.competences.prc).toEqual({ bonus: 2, maitrise: 'espece', expertise: false });
     const fatigue = calculerFiche(
       variante(guerrier, {}, { compteurs: { ...guerrier.compteurs, epuisement: 2 } }),
       srd,
@@ -448,5 +448,140 @@ describe('compléments : échelles, armes nommées, aptitudes passives', () => {
       srd,
     );
     expect([f.competences.arc.bonus, f.competences.rel.bonus]).toEqual([3, 3]);
+  });
+});
+
+describe('apports d’un pack perso (format 2)', () => {
+  const P = (id: string) => idPerso('exemple-invente', id);
+
+  /** Les données du SRD avec le modèle, éventuellement modifié, ou sans aucun apport. */
+  function donnees(changer?: (pack: typeof modelePackPerso) => void, sansApports = false) {
+    const copie = JSON.parse(JSON.stringify(modelePackPerso)) as typeof modelePackPerso;
+    changer?.(copie);
+    if (sansApports) {
+      for (const a of Object.values(copie.aptitudes)) delete (a as { apports?: unknown }).apports;
+      for (const d of Object.values(copie.dons)) delete (d as { apports?: unknown }).apports;
+    }
+    const pack = lirePackPerso5e(copie, srd);
+    if (!pack.ok) throw new Error(pack.erreur);
+    return fusionnerPacksPerso(srd, [pack.valeur]);
+  }
+
+  /** Sire Aldric en lumignon niveau 7, serment et historique du modèle, sans armure. */
+  const lumignon = (choix: Partial<Personnage5e['choix']> = {}, inventaire = aldric.inventaire) =>
+    variante(
+      aldric,
+      {
+        niveau: 7,
+        sousClasse: P('serment-de-la-lanterne'),
+        espece: P('lumignon'),
+        taille: 'sm',
+        choixEspece: {
+          [P('lumignon--choix-1')]: [P('lignee-du-crepuscule')],
+          [P('lumignon--choix-2')]: ['prc'],
+        },
+        historique: P('gardien-de-phare'),
+        choixAptitudes: { [`${P('lueur-du-veilleur')}@3`]: [P('eclat-protecteur')] },
+        ...choix,
+      },
+      { inventaire: inventaire.map((o) => ({ ...o, equipe: false })) },
+    );
+
+  it('vitesse, initiative, vision, résistance, maîtrise et sorts accordés', () => {
+    const sans = calculerFiche(lumignon(), donnees(undefined, true));
+    const avec = calculerFiche(lumignon(), donnees());
+    // Pas assuré : +3 m sans armure lourde ; Veilleur attentif : +2 à l'initiative.
+    expect(avec.vitesse - sans.vitesse).toBe(10);
+    expect(avec.initiative - sans.initiative).toBe(2);
+    expect(avec.visionDansLeNoir).toBe(60);
+    expect(avec.resistances).toEqual(['radiant']);
+    expect(sans.resistances).toEqual([]);
+    // Lignée du crépuscule : maîtrise de Discrétion. Perception vient d'abord de l'historique.
+    expect(avec.competences.ste).toMatchObject({ maitrise: 'aptitude', expertise: false });
+    expect(sans.competences.ste.maitrise).toBeNull();
+    expect(avec.competences.prc.maitrise).toBe('historique');
+    // Lueur intérieure accorde Lumière dès la création.
+    expect(avec.sortsToujoursPrepares).toContainEqual({
+      id: 'phbsplLight00000',
+      source: 'Lueur intérieure',
+    });
+  });
+
+  it('respecte les conditions d’équipement : bouclier, armure lourde', () => {
+    const d = donnees();
+    const bouclier = { elementId: 'phbarmShield0000', nom: 'Bouclier', qte: 1, equipe: true };
+    const plates = { elementId: 'phbarmPlateArmor', nom: 'Harnois', qte: 1, equipe: true };
+    const nu = calculerFiche(lumignon(), d);
+    const avecBouclier = calculerFiche({ ...lumignon(), inventaire: [bouclier] }, d);
+    // Éclat protecteur : +1 à la CA avec un bouclier, en plus des 2 du bouclier.
+    expect(avecBouclier.ca - nu.ca).toBe(3);
+    const lourd = calculerFiche({ ...lumignon(), inventaire: [plates] }, d);
+    expect(lourd.vitesse).toBe(nu.vitesse - 10);
+  });
+
+  it('caractéristique et maîtrises au choix, expertise, bonus chiffrés', () => {
+    const d = donnees((p) => {
+      p.aptitudes['lueur-interieure'].apports = [
+        { type: 'caracteristique', parmi: ['sag', 'cha'], valeur: 1 },
+        { type: 'caracteristique', parmi: ['con'], valeur: 2, max: 22 },
+        { type: 'maitrise', genre: 'expertise', parmi: ['athletisme', 'histoire'], nombre: 1 },
+        { type: 'maitrise', genre: 'sauvegarde', valeurs: ['dex'] },
+        { type: 'maitrise', genre: 'outil', valeurs: ['Outils de veille'] },
+        { type: 'maitrise', genre: 'armure', valeurs: ['lourdes'] },
+        { type: 'bonus', cible: 'sauvegarde:sag', valeur: 1 },
+        { type: 'bonus', cible: 'competence:histoire', valeur: '@prof' },
+        { type: 'bonus', cible: 'pv-par-niveau', valeur: 1 },
+        { type: 'bonus', cible: 'attaque:corps-a-corps', valeur: 1 },
+        { type: 'bonus', cible: 'degats:corps-a-corps', valeur: 2 },
+        { type: 'vision-dans-le-noir', portee: 36 },
+      ] as never;
+    });
+    const sans = calculerFiche(lumignon(), donnees(undefined, true));
+    const choix = {
+      [cleChoixApport(P('lueur-interieure'), 0)]: ['wis'],
+      [cleChoixApport(P('lueur-interieure'), 2)]: ['his', 'ath'],
+    };
+    const f = calculerFiche(
+      lumignon({ choixAptitudes: { ...lumignon().choix.choixAptitudes, ...choix } }),
+      d,
+    );
+    expect(f.caracteristiques.wis.score - sans.caracteristiques.wis.score).toBe(1);
+    expect(f.caracteristiques.cha.score).toBe(sans.caracteristiques.cha.score);
+    expect(f.caracteristiques.con.score - sans.caracteristiques.con.score).toBe(2);
+    // Expertise : une seule option retenue (nombre 1), la maîtrise doublée.
+    expect(f.competences.his).toMatchObject({ maitrise: 'aptitude', expertise: true });
+    expect(f.competences.ath.expertise).toBe(false);
+    expect(f.competences.his.bonus).toBe(f.caracteristiques.int.mod + 2 * f.maitrise + f.maitrise);
+    expect(f.sauvegardes.dex.maitrise).toBe(true);
+    expect(f.sauvegardes.wis.bonus - sans.sauvegardes.wis.bonus).toBe(
+      1 + (f.caracteristiques.wis.mod - sans.caracteristiques.wis.mod),
+    );
+    expect(f.maitrisesPerso).toEqual({ outils: ['Outils de veille'], armes: [], armures: ['hvy'] });
+    expect(f.pvMax - sans.pvMax).toBe(
+      7 + 7 * (f.caracteristiques.con.mod - sans.caracteristiques.con.mod),
+    );
+    expect(f.visionDansLeNoir).toBe(120);
+  });
+
+  it('dégâts en dés et bonus d’attaque sur les armes équipées', () => {
+    const d = donnees((p) => {
+      p.aptitudes['lueur-interieure'].apports = [
+        { type: 'bonus', cible: 'attaque:corps-a-corps', valeur: 1 },
+        { type: 'bonus', cible: 'degats:corps-a-corps', valeur: 2 },
+      ] as never;
+    });
+    const epee = aldric.inventaire.find(
+      (o) => o.elementId && srd.objets[o.elementId]?.k === 'weapon',
+    )!;
+    const choix = { choixAptitudes: { [`${P('lueur-du-veilleur')}@3`]: [P('eclat-vengeur')] } };
+    const base = calculerFiche(
+      { ...lumignon(choix), inventaire: [{ ...epee, equipe: true }] },
+      srd,
+    );
+    const f = calculerFiche({ ...lumignon(choix), inventaire: [{ ...epee, equipe: true }] }, d);
+    const [attaque] = f.attaques;
+    expect(attaque!.toucher - base.attaques[0]!.toucher).toBe(1);
+    expect(attaque!.degatsEnPlus).toContain('1d4');
+    expect(attaque!.degats).not.toBe(base.attaques[0]!.degats);
   });
 });
