@@ -589,3 +589,38 @@ describe('choix des apports d’un pack perso', () => {
     expect(texte).toContain('["Athlétisme","+3","expertise"]');
   });
 });
+
+describe('éléments de pack perso introuvables', () => {
+  it('l’assistant et « Mon personnage » disent quel pack réimporter', () => {
+    const P = (id: string) => idPerso('exemple-invente', id);
+    const pack = lirePackPerso5e(modelePackPerso, srd);
+    if (!pack.ok) throw new Error(pack.erreur);
+    const avecPack = creerEditeur5e(fusionnerPacksPerso(srd, [pack.valeur]));
+    let p = nouveauPersonnage5e('x', maintenant);
+    for (const [cle, valeur] of [
+      ['niveau', 3],
+      ['classe', 'paladin'],
+      ['sousClasse', P('serment-de-la-lanterne')],
+      ['historique', P('gardien-de-phare')],
+      ['espece', P('lumignon')],
+    ] as const)
+      p = avecPack.appliquer(p, { cle, valeur }) as Personnage5e;
+    expect(JSON.stringify(avecPack.resume(p))).not.toContain('introuvable');
+
+    // Le pack a été supprimé : l'éditeur ne connaît plus que le SRD.
+    const message =
+      'Élément introuvable : réimporte ton pack perso « exemple-invente », ou choisis autre chose.';
+    const etapes = Object.fromEntries(editeur.etapes(p).map((e) => [e.id, e.manque]));
+    expect(etapes['sous-classe']).toBe(message);
+    expect(etapes.historique).toBe(message);
+    expect(etapes.espece).toBe(message);
+    expect(JSON.stringify(editeur.resume(p))).toContain(
+      '3 éléments de pack perso introuvables sur cet appareil : réimporte le pack « exemple-invente »',
+    );
+    // Un identifiant du SRD inconnu garde le message habituel.
+    const srdInconnu = editeur.appliquer(p, { cle: 'historique', valeur: 'inconnu' });
+    expect(editeur.etapes(srdInconnu).find((e) => e.id === 'historique')?.manque).toBe(
+      'Choisis un historique.',
+    );
+  });
+});

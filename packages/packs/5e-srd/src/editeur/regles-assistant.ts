@@ -195,6 +195,41 @@ interface DefinitionEtape {
 
 const toujours = () => true;
 
+/**
+ * Un choix qui désigne un élément de pack perso absent des données (pack supprimé, élément
+ * retiré du fichier) : le message dit quel pack réimporter. Vide sinon.
+ */
+export function messageIntrouvable(id: string | null, d: Donnees5e): string {
+  const pack = id ? /^perso:([^:]+):/.exec(id)?.[1] : undefined;
+  if (!id || !pack) return '';
+  const connu =
+    d.classes.some((c) => c.subclasses.some((s) => s.id === id)) ||
+    d.historiques.some((h) => h.id === id) ||
+    d.especes.some((e) => e.id === id) ||
+    id in d.aptitudes ||
+    id in d.dons ||
+    id in d.sorts ||
+    id in d.objets;
+  return connu
+    ? ''
+    : `Élément introuvable : réimporte ton pack perso « ${pack} », ou choisis autre chose.`;
+}
+
+/** Les éléments de pack perso que le personnage désigne et que les données n'ont pas. */
+export function elementsIntrouvables(c: Choix5e, d: Donnees5e): string[] {
+  const ids = [
+    c.sousClasse,
+    c.historique,
+    c.espece,
+    ...Object.values(c.choixEspece).flat(),
+    ...Object.values(c.choixAptitudes).flat(),
+    ...Object.values(c.sortsAuChoix).flat(),
+    ...c.sortsMineurs,
+    ...c.sortsPrepares,
+  ];
+  return [...new Set(ids.filter((id): id is string => !!id && !!messageIntrouvable(id, d)))];
+}
+
 export const ETAPES: readonly DefinitionEtape[] = [
   {
     id: 'classe',
@@ -216,7 +251,7 @@ export const ETAPES: readonly DefinitionEtape[] = [
       const classe = classeDe(c, d);
       return classe?.subclasses.some((s) => s.id === c.sousClasse)
         ? ''
-        : 'Choisis une sous-classe.';
+        : messageIntrouvable(c.sousClasse, d) || 'Choisis une sous-classe.';
     },
   },
   {
@@ -226,7 +261,9 @@ export const ETAPES: readonly DefinitionEtape[] = [
     manque: (p, d) => {
       const c = p.choix;
       if (c.historique !== PERSO)
-        return d.historiques.some((h) => h.id === c.historique) ? '' : 'Choisis un historique.';
+        return d.historiques.some((h) => h.id === c.historique)
+          ? ''
+          : messageIntrouvable(c.historique, d) || 'Choisis un historique.';
       const h = c.historiquePerso;
       if (!h.nom.trim()) return 'Donne un nom à ton historique.';
       if (h.caracteristiques.length !== 3)
@@ -244,7 +281,7 @@ export const ETAPES: readonly DefinitionEtape[] = [
     visible: toujours,
     manque: (p, d) => {
       const espece = d.especes.find((e) => e.id === p.choix.espece);
-      if (!espece) return 'Choisis une espèce.';
+      if (!espece) return messageIntrouvable(p.choix.espece, d) || 'Choisis une espèce.';
       if (espece.size.length > 1 && !p.choix.taille) return 'Choisis ta taille.';
       for (const c of espece.choices)
         if ((p.choix.choixEspece[c.from] ?? []).length !== c.n)

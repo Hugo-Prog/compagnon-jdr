@@ -15,7 +15,7 @@ import { estPerso, texteEnHtml } from '../pack-perso/pack-perso-5e.ts';
 import { COMPTEURS_5E, PERSO, type Personnage5e } from '../personnage/personnage-5e.ts';
 import { niveauDepuisXp, signe, XP_PAR_NIVEAU } from '../regles/caracteristiques.ts';
 import { NOM_CARAC, NOM_COMPETENCE, NOM_DEGATS, NOM_TAILLE, PIECES } from './libelles.ts';
-import { classeDe, historiqueRetenu, nomDe } from './regles-assistant.ts';
+import { classeDe, elementsIntrouvables, historiqueRetenu, nomDe } from './regles-assistant.ts';
 
 const RECHARGE: Readonly<Record<string, string>> = { lr: 'repos long', sr: 'repos court' };
 
@@ -46,6 +46,15 @@ export function vueResume(p: Personnage5e, d: Donnees5e): VuePage {
   const prochainSeuil = XP_PAR_NIVEAU[fiche.niveau];
 
   const blocs: BlocVue[] = [{ type: 'paragraphe', texte: identite }];
+  const introuvables = elementsIntrouvables(c, d);
+  if (introuvables.length) {
+    const packs = [...new Set(introuvables.map((id) => id.split(':')[1]))];
+    blocs.push({
+      type: 'paragraphe',
+      ton: 'alerte',
+      texte: `${introuvables.length === 1 ? 'Un élément' : `${introuvables.length} éléments`} de pack perso introuvable${introuvables.length === 1 ? '' : 's'} sur cet appareil : réimporte ${packs.length === 1 ? 'le pack' : 'les packs'} ${packs.map((x) => `« ${x} »`).join(', ')} (Mes packs perso). Les valeurs ci-dessous n’en tiennent pas compte.`,
+    });
+  }
   if (niveauAtteint > fiche.niveau)
     blocs.push({
       type: 'paragraphe',
