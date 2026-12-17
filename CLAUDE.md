@@ -26,6 +26,7 @@ La référence est `docs/cahier-des-charges.md`. Ne t'en écarte pas sans le dir
 | --- | --- |
 | v0.1 | Socle : monorepo, CI, accueil « univers puis rôle », premiers modules du moteur |
 | v0.2 | **Premier livrable** : import aide-dd, mise à jour guidée, fiche officielle remplie et imprimée |
+| v0.3 | Pack perso complet (format 2) : espèces, options de classe, objets, apports chiffrés, aperçu avant import |
 | v1.0 | Joueur hors ligne (MVP) : pack 5e complet, assistant, fiche, effets, dés, compendium |
 | v1.5 | Fate et Basic Roleplaying livrés ensemble, au choix de l'utilisateur dans l'appli |
 | v2 | Outils du MJ en solo |

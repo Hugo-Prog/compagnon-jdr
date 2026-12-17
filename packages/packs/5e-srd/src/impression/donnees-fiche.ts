@@ -284,11 +284,16 @@ export function donneesFiche(personnage: Personnage5e, d: Donnees5e): ValeursFic
       else if (c.sub !== 'origin')
         retenus.filter((id) => id !== PERSO).forEach((id) => traits.push(nomDe(id)));
     }
-    if (espece.dark) traits.push(`Vision dans le noir ${metres(espece.dark)}`);
   }
+  // Vision dans le noir de l'espèce, ou d'un apport de pack perso s'il porte plus loin.
+  if (f.visionDansLeNoir) traits.push(`Vision dans le noir ${metres(f.visionDansLeNoir)}`);
+  if (f.resistances.length)
+    traits.push(`Résistance : ${f.resistances.map((t) => TYPE_DEGATS[t] ?? t).join(', ')}`);
 
   // --- Maîtrises ------------------------------------------------------------------------------
-  const armor = Object.fromEntries((classe?.armor ?? []).map((k) => [k, true]));
+  const armor = Object.fromEntries(
+    [...(classe?.armor ?? []), ...f.maitrisesPerso.armures].map((k) => [k, true]),
+  );
   const outilHistorique =
     choix.historique === PERSO
       ? choix.historiquePerso.outil
@@ -296,6 +301,7 @@ export function donneesFiche(personnage: Personnage5e, d: Donnees5e): ValeursFic
   const tools = [
     outilHistorique ? nomOutil(outilHistorique) : '',
     ...(classe?.tools ?? []).map(nomOutil),
+    ...f.maitrisesPerso.outils,
   ]
     .filter(Boolean)
     .join(', ');
@@ -345,7 +351,9 @@ export function donneesFiche(personnage: Personnage5e, d: Donnees5e): ValeursFic
     spTraits: traits.join('\n'),
     feats: dons.join('\n'),
     armor,
-    weapons: (classe?.weapons ?? []).map(nomMaitriseArme).join(', '),
+    weapons: [...new Set([...(classe?.weapons ?? []), ...f.maitrisesPerso.armes])]
+      .map(nomMaitriseArme)
+      .join(', '),
     tools,
     spAbility: inc ? NOM_CARAC[inc.carac] : '',
     spMod: inc ? signe(f.caracteristiques[inc.carac].mod) : '',

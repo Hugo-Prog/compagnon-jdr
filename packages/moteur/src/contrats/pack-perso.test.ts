@@ -28,10 +28,15 @@ describe('enveloppe d’un pack perso', () => {
   });
 
   it('refuse une version inconnue, un identifiant mal écrit, un nom vide', () => {
-    const lu = lireEnveloppePackPerso({ ...enveloppe, version: 2, id: 'Mes Livres', nom: ' ' });
-    expect(!lu.ok && lu.erreur).toContain('version : version 1 attendue');
+    const lu = lireEnveloppePackPerso({ ...enveloppe, version: 3, id: 'Mes Livres', nom: ' ' });
+    expect(!lu.ok && lu.erreur).toContain('version : version 1 ou 2 attendue');
     expect(!lu.ok && lu.erreur).toContain('id : minuscules, chiffres et tirets');
     expect(!lu.ok && lu.erreur).toContain('nom : nom obligatoire');
+  });
+
+  it('lit les versions 1 et 2', () => {
+    expect(lireEnveloppePackPerso({ ...enveloppe, version: 1 }).ok).toBe(true);
+    expect(lireEnveloppePackPerso({ ...enveloppe, version: 2 }).ok).toBe(true);
   });
 
   it('refuse ce qui n’est pas un objet', () => {

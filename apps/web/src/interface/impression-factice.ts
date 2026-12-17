@@ -9,6 +9,7 @@ import {
 } from '../application/cas-usage/impression.ts';
 import type { CatalogueSystemes } from '../application/ports/catalogue-systemes.ts';
 import type { FicheVierge } from '../application/ports/impression.ts';
+import type { StockageAppareil } from '../application/ports/stockage-appareil.ts';
 import type { ServicesPersonnages } from '../application/cas-usage/personnages.ts';
 
 /** Un « PDF » factice est le texte `pdf:<pages>`. */
@@ -43,3 +44,9 @@ export function impressionFactice(
   });
   return { ...services, fiches };
 }
+
+/** Un stockage d'appareil factice, que le navigateur accepte toujours de protéger. */
+export const stockageFactice: StockageAppareil = {
+  estProtege: () => Promise.resolve(true),
+  demanderProtection: () => Promise.resolve(true),
+};
