@@ -45,6 +45,15 @@ const systeme: SystemeDeJeu = {
           : echec('Pack perso invalide :\ndons.x.nom : texte attendu'),
       );
     },
+    /** Un texte collé remplace celui du don désigné par `perso:<pack>:<id>`. */
+    appliquerTextes(brut, textes) {
+      const pack = structuredClone(brut) as { id: string; dons?: Record<string, string> };
+      for (const [cle, texte] of Object.entries(textes)) {
+        const id = cle.replace(`perso:${pack.id}:`, '');
+        if (pack.dons && id in pack.dons) pack.dons[id] = texte;
+      }
+      return pack;
+    },
     modele: { format: 'compagnon-jdr/pack-perso', nom: 'Modèle' },
   },
 };
@@ -194,6 +203,61 @@ describe('packs perso', () => {
       { personnageId: 'p1', nom: 'Sire Aldric', elements: ['B'] },
     ]);
     expect(await services.utilisations('essai:absent')).toEqual([]);
+  });
+
+  describe('textes collés dans l’appli', () => {
+    const textes = async (services: ReturnType<typeof preparer>['services']) =>
+      Object.fromEntries(
+        (await services.lister('essai')).packs[0]!.elements.map((e) => [e.nom, e.texte]),
+      );
+
+    it('remplacent le texte du fichier, survivent au réimport, partent dans le fichier', async () => {
+      const { services, lignes } = preparer();
+      await services.importer('essai', fichier({ dons: { a: '', b: 'B' } }));
+      expect(services.accepteTextes('essai')).toBe(true);
+      expect(services.accepteTextes('autre')).toBe(false);
+
+      expect(
+        await services.enregistrerTexte('essai:mes-livres', 'perso:mes-livres:a', 'Collé\r\nici'),
+      ).toEqual({
+        ok: true,
+        valeur: undefined,
+      });
+      expect(await textes(services)).toEqual({ A: 'Collé\nici', B: 'B' });
+      expect((await services.lister('essai')).packs[0]!.textesColles).toEqual([
+        'perso:mes-livres:a',
+      ]);
+
+      // Le fichier stocké ne change pas ; le fichier téléchargé contient le texte collé.
+      expect(lignes.get('essai:mes-livres')).toMatchObject({ contenu: { dons: { a: '' } } });
+      expect(JSON.parse((await services.fichier('essai:mes-livres'))!)).toMatchObject({
+        dons: { a: 'Collé\nici', b: 'B' },
+      });
+
+      // Réimporter le squelette : le texte collé reste, et l'aperçu ne voit aucun changement.
+      const apercu = await services.previsualiser('essai', fichier({ dons: { a: '', b: 'B' } }));
+      expect(apercu.ok && apercu.valeur.modifies).toEqual([]);
+      await services.importer('essai', fichier({ dons: { a: '', b: 'B' } }));
+      expect(await textes(services)).toEqual({ A: 'Collé\nici', B: 'B' });
+
+      // Un texte vide revient au texte du fichier.
+      await services.enregistrerTexte('essai:mes-livres', 'perso:mes-livres:a', '  ');
+      expect(await textes(services)).toEqual({ A: '', B: 'B' });
+      expect((await services.lister('essai')).packs[0]!.textesColles).toEqual([]);
+    });
+
+    it('refuse un pack absent ou un élément inconnu', async () => {
+      const { services } = preparer();
+      await services.importer('essai', fichier({ dons: { a: 'A' } }));
+      const refus = await Promise.all([
+        services.enregistrerTexte('essai:absent', 'perso:absent:a', 'x'),
+        services.enregistrerTexte('essai:mes-livres', 'perso:mes-livres:z', 'x'),
+      ]);
+      expect(refus.map((r) => (r.ok ? 'accepté' : r.erreur))).toEqual([
+        'Ce pack perso n’est pas installé sur cet appareil.',
+        'Cet élément n’existe pas dans le pack.',
+      ]);
+    });
   });
 
   describe('aperçu avant import', () => {

@@ -4,6 +4,7 @@ import type { Donnees5e } from '../donnees/schemas.ts';
 import { systeme5e } from '../index.ts';
 import modele from './modele-pack-perso.json';
 import {
+  appliquerTextes5e,
   estPerso,
   fusionnerPacksPerso,
   idPerso,
@@ -245,6 +246,43 @@ describe('éléments montrés à l’utilisateur', () => {
     ).elements;
     const changes = avant.filter((e, i) => e.signature !== apres[i]!.signature).map((e) => e.nom);
     expect(changes).toEqual(['Pas assuré']);
+  });
+});
+
+describe('textes collés dans l’appli', () => {
+  it('vont dans la description ou le texte de chaque famille, sans toucher au fichier', () => {
+    const avant = copier(modele);
+    const avecTextes = appliquerTextes5e(modele, {
+      [P('serment-de-la-lanterne')]: 'Texte de la sous-classe.',
+      [P('gardien-de-phare')]: 'Texte de l’historique.',
+      [P('veilleur-attentif')]: 'Texte du don.',
+      [P('pas-assure')]: 'Texte de l’aptitude.',
+      [P('rayon-du-veilleur')]: 'Texte du sort.',
+      [P('inconnu')]: 'ignoré',
+      'perso:autre-pack:pas-assure': 'ignoré aussi',
+    });
+    expect(modele).toEqual(avant);
+    const textes = new Map(lireOk(avecTextes).elements.map((e) => [e.nom, e.texte]));
+    expect(Object.fromEntries(textes)).toEqual({
+      'Serment de la Lanterne': 'Texte de la sous-classe.',
+      'Gardien de phare': 'Texte de l’historique.',
+      'Veilleur attentif': 'Texte du don.',
+      'Lueur du veilleur': modele.aptitudes['lueur-du-veilleur'].texte,
+      'Pas assuré': 'Texte de l’aptitude.',
+      'Rayon du veilleur': 'Texte du sort.',
+    });
+  });
+
+  it('rendent tel quel un fichier qui n’a pas la forme attendue', () => {
+    expect(appliquerTextes5e(null, { a: 'b' })).toBeNull();
+    expect(appliquerTextes5e([1], { a: 'b' })).toEqual([1]);
+    expect(appliquerTextes5e({ nom: 'sans id' }, { a: 'b' })).toEqual({ nom: 'sans id' });
+    const bizarre = { id: 'p', sousClasses: 'pas une liste', dons: { x: 'pas un objet' } };
+    expect(appliquerTextes5e(bizarre, { 'perso:p:x': 'texte' })).toEqual(bizarre);
+  });
+
+  it('sont proposés par le système 5e', () => {
+    expect(systeme5e.packsPerso?.appliquerTextes).toBe(appliquerTextes5e);
   });
 });
 

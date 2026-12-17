@@ -89,6 +89,13 @@ export interface PacksPersoDuSysteme {
    * Asynchrone : la validation peut charger les données du système (références).
    */
   lire(brut: unknown): Promise<Resultat<PackPersoLu>>;
+  /**
+   * Replace dans le fichier les textes que l'utilisateur a collés dans l'appli, rangés par
+   * identifiant complet d'élément (`ElementPackPerso.id`). Rend une copie : le fichier
+   * stocké ne change pas. Un identifiant inconnu est ignoré. Sans cette fonction, le
+   * système n'accepte pas de texte collé.
+   */
+  appliquerTextes?(brut: unknown, textes: Readonly<Record<string, string>>): unknown;
   /** Un modèle de fichier à télécharger, avec des noms inventés et aucun texte de livre. */
   readonly modele: unknown;
 }

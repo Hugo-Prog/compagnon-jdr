@@ -1,4 +1,4 @@
-import { useEffect, useState, type ChangeEvent } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import type { ElementPackPerso } from '@compagnon/moteur';
 import type {
@@ -8,6 +8,7 @@ import type {
   UtilisationPackPerso,
 } from '../../application/cas-usage/packs-perso.ts';
 import { Gabarit } from '../composants/Gabarit.tsx';
+import { ZoneFichier } from '../composants/ZoneFichier.tsx';
 import { fr } from '../i18n/fr.ts';
 import { useServices } from '../services.tsx';
 import { telechargerTexte as telecharger } from '../telecharger.ts';
@@ -155,14 +156,9 @@ export function PagePacksPerso() {
     );
 
   /** Le fichier choisi est validé et comparé ; rien n'est enregistré avant confirmation. */
-  const choisir = async (evenement: ChangeEvent<HTMLInputElement>) => {
-    const champ = evenement.currentTarget;
-    const fichier = champ.files?.[0];
-    if (!fichier) return;
+  const choisir = async (fichier: File) => {
     const texte = await fichier.text();
     const resultat = await services.previsualiser(univers.id, texte);
-    // Vide le champ : le même fichier, corrigé, peut être choisi à nouveau.
-    champ.value = '';
     setMessage(null);
     if (!resultat.ok) {
       setEnAttente(null);
@@ -220,11 +216,12 @@ export function PagePacksPerso() {
       <h1 className={styles.titre}>{fr.packsPerso.titre}</h1>
       <p className={styles.intro}>{fr.packsPerso.intro}</p>
 
+      <ZoneFichier
+        libelle={fr.packsPerso.importer}
+        accept=".json,application/json"
+        onFichier={(fichier) => void choisir(fichier)}
+      />
       <div className={styles.formulaire}>
-        <label className={styles.fichier}>
-          {fr.packsPerso.importer}
-          <input type="file" accept=".json,application/json" onChange={(e) => void choisir(e)} />
-        </label>
         {modele && (
           <button
             type="button"

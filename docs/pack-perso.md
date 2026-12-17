@@ -10,7 +10,9 @@ C'est la seule façon d'utiliser dans l'appli un contenu hors SRD, par exemple l
 2. Range le fichier dans `packs-perso/` à la racine du dépôt (ce dossier est ignoré par Git), ou n'importe où sur ton appareil.
 3. Remplace l'exemple inventé par ton contenu.
 4. Choisis le fichier avec **Importer un pack perso**. Si quelque chose ne va pas, l'appli liste chaque erreur avec son chemin, par exemple `sousClasses.0.aptitudes.1.niveau : Entrée invalide : nombre attendu`. Sinon, elle montre un **aperçu** (contenu, changements, personnages concernés) : rien n'est enregistré avant **Importer**.
-5. Relis le pack avec **Voir le contenu** : chaque élément se déplie, avec le texte tel que tu l'as écrit.
+5. Relis le pack avec **Voir le contenu** : chaque élément se déplie. Une recherche (nom, détail ou texte, accents facultatifs), un filtre par famille et un filtre « sans texte » aident à s'y retrouver dans un gros pack.
+   - **Coller le texte de mon livre** : tu peux laisser les champs `texte` (et `description`) vides dans le fichier, puis coller chaque texte dans l'appli. Il est rangé avec le pack, dans le navigateur, et **survit à un réimport du même pack** : tu peux corriger le fichier sans perdre tes textes. Le badge « texte collé » le signale ; **Revenir au texte du fichier** l'oublie.
+   - **Télécharger mon fichier** rend le fichier avec les textes collés : c'est une sauvegarde complète, à garder sur ton ordinateur (hors du dépôt).
 6. Pour corriger ou compléter le pack, modifie le fichier et réimporte-le : un pack de même `id` remplace l'ancien. L'aperçu liste les éléments ajoutés, modifiés et retirés, et prévient si un personnage utilise un élément retiré.
 
 Garde ton fichier **hors du clone du dépôt** (par exemple dans tes Documents) : aucun `git add` ne pourra alors l'embarquer. **Télécharger mon fichier** rend le fichier importé, pour le retrouver sur un autre appareil.

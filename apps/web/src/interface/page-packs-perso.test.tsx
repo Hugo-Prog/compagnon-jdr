@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { RouterProvider, createMemoryRouter } from 'react-router';
 import { echec, succes, validerPersonnage, type SystemeDeJeu } from '@compagnon/moteur';
@@ -35,6 +35,7 @@ const systeme: SystemeDeJeu = {
         nom: string;
         description?: string;
         dons?: number;
+        sorts?: number;
         textes?: Record<number, string>;
       };
       const elements = Array.from({ length: Number(pack.dons) || 0 }, (_, i) => {
@@ -48,6 +49,15 @@ const systeme: SystemeDeJeu = {
           signature: texte,
         };
       });
+      const sorts = Array.from({ length: Number(pack.sorts) || 0 }, (_, i) => ({
+        famille: 'Sorts',
+        id: `perso:${pack.id}:sort-${i + 1}`,
+        nom: `Sort ${i + 1}`,
+        details: [],
+        texte: 'Un sort.',
+        signature: 'sort',
+      }));
+      elements.push(...sorts);
       return Promise.resolve(
         typeof pack.dons === 'number'
           ? succes({
@@ -60,6 +70,15 @@ const systeme: SystemeDeJeu = {
             })
           : echec('Pack perso invalide :\ndons : nombre attendu'),
       );
+    },
+    /** Un texte collé pour `perso:<pack>:don-N` va dans `textes[N]`. */
+    appliquerTextes(brut, textes) {
+      const pack = structuredClone(brut) as { id: string; textes?: Record<number, string> };
+      for (const [cle, texte] of Object.entries(textes)) {
+        const n = /^perso:[^:]+:don-(\d+)$/.exec(cle)?.[1];
+        if (n) pack.textes = { ...pack.textes, [Number(n)]: texte };
+      }
+      return pack;
     },
     modele: { format: 'compagnon-jdr/pack-perso', nom: 'Modèle' },
   },
@@ -211,6 +230,22 @@ describe('mes packs perso', () => {
     expect(await screen.findByText(/il remplace l’ancienne version/)).toBeInTheDocument();
     expect(await screen.findByText('Dons : 3')).toBeInTheDocument();
     expect(contenu.size).toBe(1);
+  });
+
+  it('accepte un fichier glissé dans la zone d’import', async () => {
+    const { contenu } = monter('/univers/alpha/packs-perso');
+    const zone = await screen.findByTestId('zone-fichier');
+    expect(zone).toHaveTextContent('Glisse ton fichier ici, ou choisis-le sur ton appareil.');
+    fireEvent.dragEnter(zone);
+    expect(zone.className).toMatch(/survol/);
+    fireEvent.dragLeave(zone);
+    expect(zone.className).not.toMatch(/survol/);
+    fireEvent.drop(zone, { dataTransfer: { files: [] } });
+    fireEvent.drop(zone, { dataTransfer: { files: [fichier({ dons: 1 })] } });
+    expect(
+      await screen.findByRole('region', { name: 'Aperçu de « Mes livres »' }),
+    ).toBeInTheDocument();
+    expect(contenu.size).toBe(0);
   });
 
   it('annule un import sans rien enregistrer, et dit quand rien ne change', async () => {
@@ -381,6 +416,90 @@ describe('contenu d’un pack perso', () => {
 
     await utilisateur.click(screen.getByRole('link', { name: 'Revenir à mes packs perso' }));
     expect(await screen.findByRole('heading', { name: 'Mes packs perso' })).toBeInTheDocument();
+  });
+
+  it('cherche par nom, détail ou texte, sans accents, et filtre par famille', async () => {
+    const { utilisateur } = monter('/univers/alpha/packs-perso/mes-livres', [
+      ligneStockee({ dons: 3, textes: { 2: 'Une flèche ÉCLATANTE.', 3: '' } }),
+    ]);
+    expect(await screen.findByRole('status')).toHaveTextContent('3 éléments');
+    const recherche = screen.getByRole('searchbox', { name: 'Rechercher' });
+
+    await utilisateur.type(recherche, 'eclat');
+    expect(screen.getByRole('status')).toHaveTextContent('1 élément sur 3');
+    expect(screen.getByText('Don 2')).toBeInTheDocument();
+    expect(screen.queryByText('Don 1')).not.toBeInTheDocument();
+
+    await utilisateur.clear(recherche);
+    await utilisateur.type(recherche, 'détail 1');
+    expect(screen.getByRole('status')).toHaveTextContent('1 élément sur 3');
+    expect(screen.getByText('Don 1')).toBeInTheDocument();
+
+    await utilisateur.type(recherche, ' introuvable');
+    expect(screen.getByText('Aucun élément ne correspond à ta recherche.')).toBeInTheDocument();
+
+    await utilisateur.clear(recherche);
+    await utilisateur.click(screen.getByRole('checkbox', { name: /sans texte/ }));
+    expect(screen.getByRole('status')).toHaveTextContent('1 élément sur 3');
+    const don3 = screen.getByText('Don 3').closest('summary')!;
+    expect(don3).toHaveTextContent('texte à compléter');
+  });
+
+  it('filtre par famille quand le pack en a plusieurs', async () => {
+    const { utilisateur } = monter('/univers/alpha/packs-perso/mes-livres', [
+      ligneStockee({ dons: 2, sorts: 1 }),
+    ]);
+    const famille = await screen.findByRole('combobox', { name: 'Famille' });
+    await utilisateur.selectOptions(famille, 'Sorts');
+    expect(screen.getByRole('status')).toHaveTextContent('1 élément sur 3');
+    expect(screen.queryByRole('region', { name: 'Dons' })).not.toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Sorts' })).toHaveTextContent('Sort 1');
+  });
+
+  it('colle le texte d’un élément, le garde sur l’appareil, puis revient au fichier', async () => {
+    const { contenu, utilisateur } = monter('/univers/alpha/packs-perso/mes-livres', [
+      ligneStockee({ dons: 1, textes: { 1: '' } }),
+    ]);
+    await utilisateur.click(await screen.findByText('Don 1'));
+    await utilisateur.click(screen.getByRole('button', { name: 'Coller le texte de mon livre' }));
+    const champ = screen.getByRole('textbox', { name: 'Texte de « Don 1 »' });
+    await utilisateur.click(screen.getByRole('button', { name: 'Annuler' }));
+    expect(champ).not.toBeInTheDocument();
+
+    await utilisateur.click(screen.getByRole('button', { name: 'Coller le texte de mon livre' }));
+    await utilisateur.type(
+      screen.getByRole('textbox', { name: 'Texte de « Don 1 »' }),
+      'Mon texte collé.',
+    );
+    await utilisateur.click(screen.getByRole('button', { name: 'Enregistrer le texte' }));
+    expect(
+      await screen.findByText('Texte de « Don 1 » enregistré sur cet appareil.'),
+    ).toBeInTheDocument();
+    expect(await screen.findByText('Mon texte collé.')).toBeInTheDocument();
+    expect(screen.getByText('Don 1').closest('summary')).toHaveTextContent('texte collé');
+    expect(contenu.get('alpha:mes-livres')).toMatchObject({
+      textes: { 'perso:mes-livres:don-1': 'Mon texte collé.' },
+    });
+
+    await utilisateur.click(screen.getByRole('button', { name: 'Revenir au texte du fichier' }));
+    expect(
+      await screen.findByText('« Don 1 » reprend le texte de ton fichier.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Mon texte collé.')).not.toBeInTheDocument();
+  });
+
+  it('dit pourquoi un texte n’a pas pu être enregistré', async () => {
+    const { contenu, utilisateur } = monter('/univers/alpha/packs-perso/mes-livres', [
+      ligneStockee({ dons: 1 }),
+    ]);
+    await utilisateur.click(await screen.findByText('Don 1'));
+    await utilisateur.click(screen.getByRole('button', { name: 'Modifier le texte' }));
+    contenu.clear();
+    await utilisateur.click(screen.getByRole('button', { name: 'Enregistrer le texte' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Ce pack perso n’est pas installé sur cet appareil.',
+    );
+    expect(screen.getByRole('textbox', { name: 'Texte de « Don 1 »' })).toBeInTheDocument();
   });
 
   it('dit si le pack n’est pas installé, ou s’il est vide', async () => {

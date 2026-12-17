@@ -7,10 +7,11 @@ import {
   type Resultat,
 } from '@compagnon/moteur';
 import type { CatalogueSystemes } from '../ports/catalogue-systemes.ts';
-import type { DepotPacksPerso, LignePackPerso } from '../ports/depot-packs-perso.ts';
+import type { DepotPacksPerso } from '../ports/depot-packs-perso.ts';
 import type { DepotPersonnages } from '../ports/depot-personnages.ts';
 import type { Horloge } from '../ports/horloge.ts';
 import type { StockageAppareil } from '../ports/stockage-appareil.ts';
+import { contenuAvecTextes, textesDe, type LignePackPersoLue } from './contenus-packs-perso.ts';
 
 /** Taille maximale d'un fichier importé : bien au-delà d'un pack écrit à la main. */
 export const TAILLE_MAX_PACK_PERSO = 5_000_000;
@@ -19,6 +20,8 @@ export const TAILLE_MAX_PACK_PERSO = 5_000_000;
 export interface PackPersoInstalle extends PackPersoLu {
   readonly cle: string;
   readonly importeLe: string;
+  /** Éléments dont le texte a été collé dans l'appli (identifiants complets). */
+  readonly textesColles: readonly string[];
 }
 
 export interface ListePacksPerso {
@@ -79,6 +82,13 @@ export interface ServicesPacksPerso {
   utilisations(cle: string): Promise<UtilisationPackPerso[]>;
   /** Vrai si le navigateur protège le stockage ; undefined s'il ne le dit pas. */
   stockageProtege(): Promise<boolean | undefined>;
+  /** Vrai si le système accepte des textes collés dans l'appli. */
+  accepteTextes(systeme: string): boolean;
+  /**
+   * Colle le texte d'un élément (identifiant complet), qui remplace celui du fichier. Un
+   * texte vide revient au texte du fichier. Refusé si le pack ou l'élément n'existe pas.
+   */
+  enregistrerTexte(cle: string, element: string, texte: string): Promise<Resultat<void>>;
   supprimer(cle: string): Promise<void>;
 }
 
@@ -112,13 +122,20 @@ export function creerServicesPacksPerso(dependances: {
   const packsDu = (systeme: string) =>
     catalogue.lister().find((s) => s.manifeste.id === systeme)?.packsPerso;
 
-  /** Valide le contenu d'une ligne stockée avec son système. */
+  /** Valide le contenu d'une ligne stockée avec son système, textes collés compris. */
   const relire = async (brut: unknown): Promise<PackPersoInstalle | undefined> => {
-    const ligne = brut as Partial<LignePackPerso> | undefined;
+    const ligne = brut as LignePackPersoLue;
     if (!ligne || typeof ligne.systeme !== 'string' || typeof ligne.cle !== 'string') return;
-    const lu = await packsDu(ligne.systeme)?.lire(ligne.contenu);
+    const packs = packsDu(ligne.systeme);
+    const lu = await packs?.lire(contenuAvecTextes(ligne, packs));
     if (!lu?.ok) return;
-    return { ...lu.valeur, cle: ligne.cle, importeLe: String(ligne.importeLe) };
+    const ids = new Set(lu.valeur.elements.map((e) => e.id));
+    return {
+      ...lu.valeur,
+      cle: ligne.cle,
+      importeLe: String(ligne.importeLe),
+      textesColles: Object.keys(textesDe(ligne)).filter((id) => ids.has(id)),
+    };
   };
 
   /** Lit et valide un fichier pour ce système : tout ce que l'import vérifie. */
@@ -192,11 +209,18 @@ export function creerServicesPacksPerso(dependances: {
     async previsualiser(systeme, texte) {
       const analyse = await analyser(systeme, texte);
       if (!analyse.ok) return analyse;
-      const { lu, cle } = analyse.valeur;
-      const ligne = await depot.lire(cle);
+      const { brut, cle } = analyse.valeur;
+      let { lu } = analyse.valeur;
+      const ligne = (await depot.lire(cle)) as LignePackPersoLue;
       // Une version installée devenue illisible est remplacée : tout compte comme ajouté.
       const ancienne = await relire(ligne);
       const remplace = ligne !== undefined;
+      // Les textes collés restent après l'import : on compare les deux versions avec eux.
+      if (Object.keys(textesDe(ligne)).length > 0) {
+        const packs = packsDu(systeme);
+        const avecTextes = await packs?.lire(contenuAvecTextes({ ...ligne, contenu: brut }, packs));
+        if (avecTextes?.ok) lu = avecTextes.valeur;
+      }
       const avant = new Map((ancienne?.elements ?? []).map((e) => [e.id, e]));
       const apres = new Set(lu.elements.map((e) => e.id));
       const retires = [...avant.values()].filter((e) => !apres.has(e.id));
@@ -216,12 +240,23 @@ export function creerServicesPacksPerso(dependances: {
     async importer(systeme, texte) {
       const analyse = await analyser(systeme, texte);
       if (!analyse.ok) return analyse;
-      const { brut, lu, cle } = analyse.valeur;
-      const remplace = (await depot.lire(cle)) !== undefined;
+      const { brut, cle } = analyse.valeur;
+      const ancienne = (await depot.lire(cle)) as LignePackPersoLue;
       const importeLe = horloge.maintenant().toISOString();
-      await depot.enregistrer({ cle, systeme, id: lu.id, importeLe, contenu: brut });
+      // Les textes collés dans l'appli sont gardés : un fichier réimporté ne les efface pas.
+      const textes = textesDe(ancienne);
+      await depot.enregistrer({
+        cle,
+        systeme,
+        id: analyse.valeur.lu.id,
+        importeLe,
+        contenu: brut,
+        ...(Object.keys(textes).length > 0 && { textes }),
+      });
       const stockageProtege = await stockage.demanderProtection();
-      return succes({ pack: { ...lu, cle, importeLe }, remplace, stockageProtege });
+      const pack = await relire(await depot.lire(cle));
+      if (!pack) return echec('Le pack importé n’a pas pu être relu.');
+      return succes({ pack, remplace: ancienne !== undefined, stockageProtege });
     },
 
     modele(systeme) {
@@ -230,10 +265,11 @@ export function creerServicesPacksPerso(dependances: {
     },
 
     async fichier(cle) {
-      const ligne = (await depot.lire(cle)) as Partial<LignePackPerso> | undefined;
-      return ligne?.contenu === undefined
-        ? undefined
-        : `${JSON.stringify(ligne.contenu, null, 2)}\n`;
+      const ligne = (await depot.lire(cle)) as LignePackPersoLue;
+      if (ligne?.contenu === undefined) return undefined;
+      // Les textes collés partent dans le fichier : il sert aussi de sauvegarde complète.
+      const contenu = contenuAvecTextes(ligne, packsDu(String(ligne.systeme)));
+      return `${JSON.stringify(contenu, null, 2)}\n`;
     },
 
     async utilisations(cle) {
@@ -242,6 +278,30 @@ export function creerServicesPacksPerso(dependances: {
     },
 
     stockageProtege: () => stockage.estProtege(),
+
+    accepteTextes: (systeme) => packsDu(systeme)?.appliquerTextes !== undefined,
+
+    async enregistrerTexte(cle, element, texte) {
+      const ligne = (await depot.lire(cle)) as LignePackPersoLue;
+      const pack = await relire(ligne);
+      if (!ligne || !pack) return echec('Ce pack perso n’est pas installé sur cet appareil.');
+      if (!packsDu(pack.systeme)?.appliquerTextes)
+        return echec('Ce système n’accepte pas de texte collé.');
+      if (!pack.elements.some((e) => e.id === element))
+        return echec('Cet élément n’existe pas dans le pack.');
+      const textes: Record<string, string> = { ...textesDe(ligne) };
+      if (texte.trim()) textes[element] = texte.replace(/\r\n?/g, '\n');
+      else delete textes[element];
+      await depot.enregistrer({
+        cle: pack.cle,
+        systeme: pack.systeme,
+        id: pack.id,
+        importeLe: pack.importeLe,
+        contenu: ligne.contenu,
+        textes,
+      });
+      return succes(undefined);
+    },
 
     supprimer: (cle) => depot.supprimer(cle),
   };
