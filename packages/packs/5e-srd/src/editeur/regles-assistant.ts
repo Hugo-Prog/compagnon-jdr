@@ -333,7 +333,7 @@ export const ETAPES: readonly DefinitionEtape[] = [
   },
   {
     id: 'options',
-    titre: 'Options de classe',
+    titre: 'Options',
     visible: (p, d) => choixDeClasse(p.choix, d).length > 0 || choixDApports(p, d).length > 0,
     manque: (p, d) => {
       for (const c of choixDApports(p, d))
