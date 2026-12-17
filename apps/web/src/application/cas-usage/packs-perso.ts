@@ -76,6 +76,8 @@ export interface ServicesPacksPerso {
   importer(systeme: string, texte: string): Promise<Resultat<ImportPackPerso>>;
   /** Le modèle de fichier du système, prêt à enregistrer, ou undefined. */
   modele(systeme: string): string | undefined;
+  /** Le schéma JSON du fichier, pour l'éditeur de texte de l'utilisateur, ou undefined. */
+  schemaJson(systeme: string): string | undefined;
   /** Le fichier importé, tel quel, prêt à enregistrer sur l'appareil ; undefined si absent. */
   fichier(cle: string): Promise<string | undefined>;
   /** Les personnages qui utilisent des éléments de ce pack. */
@@ -262,6 +264,11 @@ export function creerServicesPacksPerso(dependances: {
     modele(systeme) {
       const modele = packsDu(systeme)?.modele;
       return modele === undefined ? undefined : `${JSON.stringify(modele, null, 2)}\n`;
+    },
+
+    schemaJson(systeme) {
+      const schema = packsDu(systeme)?.schemaJson;
+      return schema === undefined ? undefined : `${JSON.stringify(schema, null, 2)}\n`;
     },
 
     async fichier(cle) {

@@ -81,6 +81,7 @@ const systeme: SystemeDeJeu = {
       return pack;
     },
     modele: { format: 'compagnon-jdr/pack-perso', nom: 'Modèle' },
+    schemaJson: { type: 'object', title: 'Schéma du pack' },
   },
 };
 const sansPacksPerso: SystemeDeJeu = {
@@ -379,9 +380,17 @@ describe('mes packs perso', () => {
     try {
       const { utilisateur } = monter('/univers/alpha/packs-perso');
       await utilisateur.click(await screen.findByRole('button', { name: 'Télécharger le modèle' }));
-      expect(clic).toHaveBeenCalledOnce();
       const blob = creerUrl.mock.calls[0]![0];
       expect(JSON.parse(await blob.text())).toEqual(systeme.packsPerso!.modele);
+
+      await utilisateur.click(
+        screen.getByRole('button', { name: 'Télécharger le schéma (pour ton éditeur)' }),
+      );
+      expect(JSON.parse(await creerUrl.mock.calls[1]![0].text())).toEqual({
+        type: 'object',
+        title: 'Schéma du pack',
+      });
+      expect(clic).toHaveBeenCalledTimes(2);
     } finally {
       Object.assign(URL, avant);
     }

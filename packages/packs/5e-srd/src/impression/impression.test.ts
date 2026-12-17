@@ -285,7 +285,8 @@ describe('libellés', () => {
   it('outils et armes au choix', () => {
     expect(nomOutil('choice:tool:game:*')).toBe('un jeu au choix');
     expect(nomOutil('choice:3:tool:music:*')).toBe('un instrument au choix');
-    expect(nomOutil('choice:1:tool:art:*')).toBe('un outil au choix');
+    expect(nomOutil('choice:1:tool:art:*')).toBe('un outil d’artisan au choix');
+    expect(nomOutil('choice:1:tool:vehicle:*')).toBe('un outil au choix');
     expect(nomOutil('thief')).toBe('outils de voleur');
     expect(nomOutil('inconnu')).toBe('inconnu');
     expect(nomMaitriseArme('mar:rapier')).toBe('rapière');

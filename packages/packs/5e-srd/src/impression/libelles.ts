@@ -85,7 +85,9 @@ export function nomOutil(code: string): string {
       ? 'un jeu au choix'
       : code.includes('music')
         ? 'un instrument au choix'
-        : 'un outil au choix';
+        : code.includes(':art:')
+          ? 'un outil d’artisan au choix'
+          : 'un outil au choix';
   return OUTILS[code] ?? code;
 }
 

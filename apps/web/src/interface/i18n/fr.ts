@@ -73,11 +73,12 @@ export const fr = {
     lien: 'Mes packs perso',
     titre: 'Mes packs perso',
     intro:
-      'Un pack perso ajoute le contenu de tes propres livres (sous-classes, historiques, dons, sorts) à cet univers. Il reste sur cet appareil : l’appli ne l’envoie nulle part et ne le publie jamais.',
+      'Un pack perso ajoute le contenu de tes propres livres (espèces, sous-classes, historiques, dons, sorts, objets) à cet univers. Il reste sur cet appareil : l’appli ne l’envoie nulle part et ne le publie jamais.',
     importer: 'Importer un pack perso (fichier JSON)',
     modele: 'Télécharger le modèle',
+    schema: 'Télécharger le schéma (pour ton éditeur)',
     aideModele:
-      'Le modèle contient un exemple inventé, avec un commentaire pour chaque champ. Remplace-le par le contenu de tes livres, puis importe le fichier.',
+      'Le modèle contient un exemple inventé, avec un commentaire pour chaque champ. Remplace-le par le contenu de tes livres, puis importe le fichier. Range le schéma à côté du fichier : ton éditeur de texte (VS Code…) proposera alors les clés et les valeurs, et soulignera les erreurs. Les textes peuvent rester vides : tu les colleras dans l’appli.',
     chargement: 'Chargement de tes packs perso…',
     vide: 'Aucun pack perso pour l’instant.',
     importe: (nom: string) => `« ${nom} » est importé.`,

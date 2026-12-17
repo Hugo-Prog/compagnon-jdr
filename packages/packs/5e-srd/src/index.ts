@@ -10,6 +10,7 @@ import {
   fusionnerPacksPerso,
   lirePackPerso5e,
   resumerPackPerso5e,
+  schemaJsonPackPerso5e,
   type PackPerso5e,
 } from './pack-perso/pack-perso-5e.ts';
 import { contenuPerso5e } from './personnage/contenu-perso.ts';
@@ -70,6 +71,7 @@ export const systeme5e: SystemeDeJeu = {
     },
     appliquerTextes: appliquerTextes5e,
     modele: modelePackPerso,
+    schemaJson: schemaJsonPackPerso5e(),
   },
   impression: creerImpression5e(donneesAvecPacksPerso),
 };

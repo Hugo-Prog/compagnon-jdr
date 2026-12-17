@@ -444,7 +444,9 @@ function nomOutil(outil: string): string {
       ? 'un jeu au choix'
       : outil.includes('music')
         ? 'un instrument au choix'
-        : 'un outil au choix';
+        : outil.includes(':art:')
+          ? 'un outil d’artisan au choix'
+          : 'un outil au choix';
   return (
     {
       'art:calligrapher': 'matériel de calligraphe',
