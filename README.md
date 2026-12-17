@@ -7,13 +7,13 @@ Compagnon gratuit, en français, pour jouer au jeu de rôle dans plusieurs unive
 
 Premier système : la 5e édition, règles 2024 (SRD 5.2.1). Projet non officiel, non affilié aux éditeurs des jeux pris en charge.
 
-**État** : version 0.2.0, premier livrable (12 décembre 2026). L'appli est en ligne : https://hugo-prog.github.io/compagnon-jdr/
+**État** : version 0.3.0, le contenu de ses propres livres au complet (décembre 2026). L'appli est en ligne : https://hugo-prog.github.io/compagnon-jdr/
 
 Pour la 5e édition, côté joueur :
 
 - **Importer** son personnage depuis le créateur d'aide-dd (XML), depuis le prototype ou depuis un export de l'appli (JSON).
 - **Le compléter et le faire évoluer** avec l'assistant : classe, sous-classe, historique, espèce, caractéristiques, compétences, options, équipement, sorts. Monter de niveau, c'est changer le niveau puis compléter ce que l'assistant signale.
-- **Ajouter le contenu de ses propres livres** (sous-classe, historique, dons) par la saisie de l'assistant ou un « pack perso ». Il reste sur l'appareil, l'appli ne le publie jamais.
+- **Ajouter le contenu de ses propres livres** avec un « pack perso » : espèces, sous-classes, historiques, dons, sorts, objets, options de classe, et leurs effets chiffrés (bonus, maîtrises, caractéristiques, vision dans le noir, résistances), que la fiche calcule. On prépare un fichier JSON (modèle et schéma fournis pour l'éditeur de texte), on voit un aperçu avant l'import, puis on colle les textes de son livre dans l'appli. Tout reste sur l'appareil : l'appli ne le publie jamais.
 - **Consulter « Mon personnage »** : la fiche calculée, avec l'XP, l'inventaire, les pièces et les notes modifiables.
 - **Imprimer sa fiche** : sur la fiche vierge qu'on fournit une fois (gardée sur l'appareil), ou sur la fiche maison de l'appli.
 - **Exporter** son personnage en JSON, pour le garder ou le passer sur un autre appareil.
