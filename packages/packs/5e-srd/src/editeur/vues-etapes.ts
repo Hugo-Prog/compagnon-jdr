@@ -728,7 +728,7 @@ function etapeCompetences(p: Personnage5e, d: Donnees5e, fiche: Fiche5e): VuePag
   };
 }
 
-// --- 7. Options de classe -----------------------------------------------------------------
+// --- 7. Options (classe, sous-classe, contenu perso) -----------------------------------------------------------------
 function etapeOptions(p: Personnage5e, d: Donnees5e): VuePage {
   const blocs = choixDeClasse(p.choix, d).map((c): BlocVue => {
     const pris = p.choix.choixAptitudes[c.cle] ?? [];
@@ -809,9 +809,9 @@ function etapeOptions(p: Personnage5e, d: Donnees5e): VuePage {
     });
   }
   return {
-    titre: 'Options de classe',
+    titre: 'Options',
     intro:
-      'Certaines aptitudes te demandent un choix. Seules les options permises à ton niveau sont proposées.',
+      'Certaines aptitudes de ta classe, de ta sous-classe ou de ton contenu perso te demandent un choix. Seules les options permises à ton niveau sont proposées.',
     blocs,
   };
 }
