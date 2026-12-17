@@ -31,7 +31,7 @@ npm install
 npm run dev
 ```
 
-`npm run verifier` lance tout ce que vérifie la CI : lint, types, tests et build. L'architecture est décrite dans `docs/architecture.md`.
+`npm run verifier` lance lint, types, tests et build. `npm run e2e` lance le parcours du joueur dans Chromium (Playwright), sur l'appli construite, mode hors ligne compris ; la CI le lance après le build. L'architecture est décrite dans `docs/architecture.md`.
 
 ## Licences
 
