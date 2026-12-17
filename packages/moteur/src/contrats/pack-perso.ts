@@ -44,6 +44,31 @@ export const enveloppePackPerso = z.looseObject({
 
 export type EnveloppePackPerso = z.infer<typeof enveloppePackPerso>;
 
+/**
+ * Un élément d'un pack perso, tel que l'appli le montre et le compare : une sous-classe,
+ * un don, un sort… Le texte reste celui que l'utilisateur a écrit (texte brut, jamais du
+ * HTML), pour qu'il puisse le relire.
+ */
+export interface ElementPackPerso {
+  /** Famille, au pluriel, telle qu'affichée (« Sous-classes »). */
+  readonly famille: string;
+  /**
+   * Identifiant complet, celui que les personnages enregistrent. L'appli s'en sert pour
+   * savoir quels personnages utilisent un élément.
+   */
+  readonly id: string;
+  readonly nom: string;
+  /** Lignes courtes sous le nom (« Paladin », « Niveau 3 : Lueur du veilleur »…). */
+  readonly details: readonly string[];
+  /** Le texte écrit par l'utilisateur ; une ligne vide sépare deux paragraphes. */
+  readonly texte: string;
+  /**
+   * Empreinte de l'élément tel qu'écrit dans le fichier : deux versions d'un pack
+   * comparent leurs signatures pour repérer les éléments modifiés.
+   */
+  readonly signature: string;
+}
+
 /** Ce que l'appli sait d'un pack perso valide, pour le lister et l'afficher. */
 export interface PackPersoLu {
   readonly id: string;
@@ -52,6 +77,8 @@ export interface PackPersoLu {
   readonly description: string;
   /** Contenu compté par famille, dans l'ordre d'affichage (« 2 sous-classes »…). */
   readonly contenu: readonly { readonly famille: string; readonly nombre: number }[];
+  /** Chaque élément, dans l'ordre d'affichage des familles. */
+  readonly elements: readonly ElementPackPerso[];
 }
 
 /** Ce qu'un système sait faire des packs perso. */

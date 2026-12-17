@@ -87,6 +87,36 @@ export const fr = {
     supprimer: 'Supprimer',
     confirmer: (nom: string) => `Supprimer définitivement ${nom}`,
     annuler: 'Annuler',
+    voirContenu: 'Voir le contenu',
+    telechargerFichier: 'Télécharger mon fichier',
+    // Aperçu avant l'import
+    apercuTitre: (nom: string) => `Aperçu de « ${nom} »`,
+    apercuNouveau: 'Nouveau pack : rien n’est encore enregistré.',
+    apercuRemplace:
+      'Un pack de même identifiant est installé : l’importer le remplacera. Rien n’est encore enregistré.',
+    ajoutes: (n: number) => `Ajoutés (${n})`,
+    modifies: (n: number) => `Modifiés (${n})`,
+    retires: (n: number) => `Retirés (${n})`,
+    aucunChangement: 'Aucun changement par rapport à la version installée.',
+    element: (famille: string, nom: string) => `${famille} : ${nom}`,
+    personnagesTouches:
+      'Attention : ces personnages utilisent des éléments que le nouveau fichier retire. Ils les perdront.',
+    utilisation: (nom: string, elements: readonly string[]) => `${nom} (${elements.join(', ')})`,
+    confirmerImport: 'Importer',
+    annulerImport: 'Annuler l’import',
+    importAnnule: 'Import annulé : rien n’a été enregistré.',
+    // Suppression
+    utiliseParAvant: 'Ces personnages utilisent ce pack et perdront ses éléments :',
+    // Stockage de l'appareil
+    stockageProtege: 'Stockage protégé : ton navigateur ne l’effacera pas sans ton accord.',
+    stockageNonProtege:
+      'Ton navigateur peut effacer ces données s’il manque de place : garde ton fichier sur ton ordinateur pour pouvoir le réimporter.',
+    // Page « Contenu du pack »
+    contenuTitre: (nom: string) => `Contenu de « ${nom} »`,
+    contenuIntro:
+      'Le contenu tel que tu l’as écrit dans ton fichier. Pour le corriger, modifie le fichier puis réimporte-le.',
+    introuvable: 'Ce pack perso n’est pas installé sur cet appareil.',
+    retourPacks: 'Revenir à mes packs perso',
     illisibles: (n: number) =>
       n === 1
         ? '1 pack perso enregistré est illisible : il n’est pas affiché. Réimporte-le après l’avoir corrigé.'

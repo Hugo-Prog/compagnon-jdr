@@ -19,6 +19,7 @@ import {
   analyserFormule,
   echec,
   identifiantPerso,
+  type ElementPackPerso,
   lireEnveloppePackPerso,
   retirerCommentaires,
   succes,
@@ -26,6 +27,7 @@ import {
   type Resultat,
 } from '@compagnon/moteur';
 import { manifeste5e } from '../manifeste.ts';
+import { ABREGE_CARAC, NOM_COMPETENCE, NOM_ECOLE } from '../editeur/libelles.ts';
 import type { Aptitude, Donnees5e, Don, Historique, Sort, SousClasse } from '../donnees/schemas.ts';
 import {
   CARACS_PERSO,
@@ -182,6 +184,8 @@ export interface PackPerso5e {
   readonly aptitudes: Readonly<Record<string, Aptitude>>;
   readonly dons: Readonly<Record<string, Don>>;
   readonly sorts: Readonly<Record<string, Sort>>;
+  /** Chaque élément, texte brut compris, pour la page « Contenu du pack » et l'aperçu. */
+  readonly elements: readonly ElementPackPerso[];
 }
 
 const PREFIXE_PERSO = 'perso:';
@@ -454,7 +458,150 @@ function convertir(fichier: FichierPackPerso5e, srd: Donnees5e): Resultat<PackPe
     aptitudes,
     dons,
     sorts,
+    elements: decrireElements(fichier, srd, { aptitudes, dons, sorts, sousClasses, historiques }),
   });
+}
+
+// ---------------------------------------------------------------------------------------
+// Éléments montrés à l'utilisateur (page « Contenu du pack », aperçu d'un import)
+// ---------------------------------------------------------------------------------------
+
+const NOM_CATEGORIE_DON: Readonly<Record<string, string>> = {
+  origin: 'Don d’origine',
+  general: 'Don général',
+  fightingStyle: 'Style de combat',
+  epicBoon: 'Faveur épique',
+};
+
+const NOM_RECUPERATION: Readonly<Record<string, string>> = {
+  lr: 'repos long',
+  sr: 'repos court',
+};
+
+const ligneUtilisations = (u: z.infer<typeof utilisations> | undefined) =>
+  u ? [`Utilisations : ${u.max} par ${NOM_RECUPERATION[u.recuperation] ?? u.recuperation}`] : [];
+
+/**
+ * Décrit chaque élément du pack avec le texte écrit par l'utilisateur. Les références sont
+ * déjà résolues : on affiche le nom de l'élément désigné, du pack ou du SRD.
+ */
+function decrireElements(
+  fichier: FichierPackPerso5e,
+  srd: Donnees5e,
+  pack: Pick<PackPerso5e, 'aptitudes' | 'dons' | 'sorts' | 'sousClasses' | 'historiques'>,
+): ElementPackPerso[] {
+  const pid = fichier.id;
+  const nomDe = (id: string): string =>
+    pack.aptitudes[id]?.name ??
+    pack.dons[id]?.name ??
+    pack.sorts[id]?.name ??
+    srd.aptitudes[id]?.name ??
+    srd.dons[id]?.name ??
+    srd.sorts[id]?.name ??
+    srd.objets[id]?.name ??
+    srd.classes.find((c) => c.id === id)?.name ??
+    id;
+  const signature = (valeur: unknown) => JSON.stringify(valeur);
+  const elements: ElementPackPerso[] = [];
+
+  fichier.sousClasses.forEach((sc, i) => {
+    const convertie = pack.sousClasses[i]!;
+    const grants = pack.aptitudes[idPerso(pid, `${sc.id}--sorts`)]?.grants ?? [];
+    elements.push({
+      famille: 'Sous-classes',
+      id: idPerso(pid, sc.id),
+      nom: sc.nom,
+      details: [
+        `Classe : ${nomDe(convertie.classe)}`,
+        ...convertie.sousClasse.features
+          .filter((f) => !f.id.endsWith('--sorts'))
+          .map((f) => `Niveau ${f.lvl} : ${nomDe(f.id)}`),
+        ...grants.map(
+          (g) => `Sorts toujours préparés (niveau ${g.lvl}) : ${g.spells.map(nomDe).join(', ')}`,
+        ),
+      ],
+      texte: sc.description,
+      signature: signature(sc),
+    });
+  });
+
+  fichier.historiques.forEach((h, i) => {
+    const converti = pack.historiques[i]!;
+    // Un historique perso ne contient que des objets désignés par identifiant.
+    const objets = (converti.equip[0]?.items ?? []).flatMap((o) => ('id' in o ? [o] : []));
+    elements.push({
+      famille: 'Historiques',
+      id: idPerso(pid, h.id),
+      nom: h.nom,
+      details: [
+        `Caractéristiques : ${h.caracteristiques.map((c) => ABREGE_CARAC[c]).join(', ')}`,
+        `Compétences : ${h.competences.map((c) => NOM_COMPETENCE[c]).join(', ')}`,
+        `Outil : ${h.outil}`,
+        `Don d’origine : ${nomDe(converti.feat)}`,
+        ...(h.equipement
+          ? [
+              `Équipement : ${[
+                ...objets.map((o) => `${nomDe(o.id)}${o.n > 1 ? ` (${o.n})` : ''}`),
+                ...(h.equipement.or > 0 ? [`${h.equipement.or} po`] : []),
+              ].join(', ')}, ou ${h.richesse} po`,
+            ]
+          : [`Équipement : ${h.richesse} po`]),
+      ],
+      texte: h.description,
+      signature: signature(h),
+    });
+  });
+
+  for (const [id, d] of Object.entries(fichier.dons))
+    elements.push({
+      famille: 'Dons',
+      id: idPerso(pid, id),
+      nom: d.nom,
+      details: [
+        NOM_CATEGORIE_DON[d.categorie] ?? d.categorie,
+        ...(d.prerequis.trim() ? [`Prérequis : ${d.prerequis.trim()}`] : []),
+        ...ligneUtilisations(d.utilisations),
+      ],
+      texte: d.texte,
+      signature: signature(d),
+    });
+
+  for (const [id, a] of Object.entries(fichier.aptitudes))
+    elements.push({
+      famille: 'Aptitudes',
+      id: idPerso(pid, id),
+      nom: a.nom,
+      details: ligneUtilisations(a.utilisations),
+      texte: a.texte,
+      signature: signature(a),
+    });
+
+  for (const [id, s] of Object.entries(fichier.sorts)) {
+    const converti = pack.sorts[idPerso(pid, id)];
+    const composantes = [
+      ...(s.composantes.verbale ? ['V'] : []),
+      ...(s.composantes.somatique ? ['S'] : []),
+      ...(s.composantes.materielle.trim() ? [`M (${s.composantes.materielle.trim()})`] : []),
+    ];
+    elements.push({
+      famille: 'Sorts',
+      id: idPerso(pid, id),
+      nom: s.nom,
+      details: [
+        `${s.niveau === 0 ? 'Sort mineur' : `Niveau ${s.niveau}`} · ${NOM_ECOLE[s.ecole] ?? s.ecole}${s.rituel ? ' (rituel)' : ''}`,
+        `Incantation : ${s.incantation} · Portée : ${s.portee}`,
+        `Durée : ${s.concentration ? 'concentration, ' : ''}${s.duree}`,
+        ...(composantes.length ? [`Composantes : ${composantes.join(', ')}`] : []),
+        `Classes : ${(converti?.cls ?? []).map(nomDe).join(', ')}`,
+      ],
+      texte: s.niveauxSuperieurs.trim()
+        ? `${s.texte}\n\nAux niveaux supérieurs. ${s.niveauxSuperieurs.trim()}`
+        : s.texte,
+      signature: signature(s),
+    });
+  }
+
+  return elements;
 }
 
 // ---------------------------------------------------------------------------------------
@@ -463,19 +610,17 @@ function convertir(fichier: FichierPackPerso5e, srd: Donnees5e): Resultat<PackPe
 
 /** Ce que la liste des packs perso montre. */
 export function resumerPackPerso5e(pack: PackPerso5e): PackPersoLu {
-  const nombre = (r: Readonly<Record<string, unknown>>) => Object.keys(r).length;
+  // On compte ce que l'utilisateur a écrit : l'aptitude créée pour les sorts d'une
+  // sous-classe n'apparaît pas, comme sur la page « Contenu du pack ».
+  const contenu = new Map<string, number>();
+  for (const e of pack.elements) contenu.set(e.famille, (contenu.get(e.famille) ?? 0) + 1);
   return {
     id: pack.id,
     systeme: manifeste5e.id,
     nom: pack.nom,
     description: pack.description,
-    contenu: [
-      { famille: 'Sous-classes', nombre: pack.sousClasses.length },
-      { famille: 'Historiques', nombre: pack.historiques.length },
-      { famille: 'Dons', nombre: nombre(pack.dons) },
-      { famille: 'Aptitudes', nombre: nombre(pack.aptitudes) },
-      { famille: 'Sorts', nombre: nombre(pack.sorts) },
-    ].filter((f) => f.nombre > 0),
+    contenu: [...contenu].map(([famille, nombre]) => ({ famille, nombre })),
+    elements: pack.elements,
   };
 }
 

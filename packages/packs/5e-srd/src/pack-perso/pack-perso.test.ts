@@ -50,8 +50,8 @@ describe('le modèle fourni', () => {
       { famille: 'Sous-classes', nombre: 1 },
       { famille: 'Historiques', nombre: 1 },
       { famille: 'Dons', nombre: 1 },
-      // deux aptitudes écrites, plus celle qui accorde les sorts du serment
-      { famille: 'Aptitudes', nombre: 3 },
+      // les deux aptitudes écrites ; celle qui accorde les sorts du serment ne compte pas
+      { famille: 'Aptitudes', nombre: 2 },
       { famille: 'Sorts', nombre: 1 },
     ]);
   });
@@ -157,6 +157,94 @@ describe('conversion dans la forme des données du SRD', () => {
     expect(pack.dons[P('veilleur-attentif')]?.desc).toMatch(
       /^<p><em>Prérequis : Niveau 4\+<\/em><\/p><p>/,
     );
+  });
+});
+
+describe('éléments montrés à l’utilisateur', () => {
+  it('décrivent chaque élément du modèle, références résolues, texte brut gardé', () => {
+    const { elements } = resumerPackPerso5e(lireOk(modele));
+    expect(elements.map((e) => [e.famille, e.id, e.nom])).toEqual([
+      ['Sous-classes', P('serment-de-la-lanterne'), 'Serment de la Lanterne'],
+      ['Historiques', P('gardien-de-phare'), 'Gardien de phare'],
+      ['Dons', P('veilleur-attentif'), 'Veilleur attentif'],
+      ['Aptitudes', P('lueur-du-veilleur'), 'Lueur du veilleur'],
+      ['Aptitudes', P('pas-assure'), 'Pas assuré'],
+      ['Sorts', P('rayon-du-veilleur'), 'Rayon du veilleur'],
+    ]);
+    const [serment, phare, veilleur, lueur, , rayon] = elements;
+    expect(serment!.details).toEqual([
+      'Classe : Paladin',
+      'Niveau 3 : Lueur du veilleur',
+      'Niveau 7 : Pas assuré',
+      'Sorts toujours préparés (niveau 3) : Bouclier de la foi, Détection de la magie',
+      'Sorts toujours préparés (niveau 5) : Aide, Arme magique',
+    ]);
+    expect(phare!.details).toEqual([
+      'Caractéristiques : CON, SAG, INT',
+      'Compétences : Perception, Survie',
+      'Outil : Outils de navigateur',
+      'Don d’origine : Veilleur attentif',
+      'Équipement : Vêtements de voyageur, Livre, 12 po, ou 50 po',
+    ]);
+    expect(veilleur!.details).toEqual(['Don d’origine']);
+    expect(lueur!.details).toEqual(['Utilisations : max(1, @abilities.cha.mod) par repos long']);
+    expect(lueur!.texte).toContain('\n\nUne ligne vide commence un nouveau paragraphe.');
+    expect(rayon!.details).toEqual([
+      'Niveau 1 · Évocation',
+      'Incantation : 1 action · Portée : 18 m',
+      'Durée : Instantanée',
+      'Composantes : V, S',
+      'Classes : Paladin, Clerc',
+    ]);
+  });
+
+  it('détaillent prérequis, rituel, concentration, matériel et niveaux supérieurs', () => {
+    const pack = lireOk(
+      variante((p) => {
+        Object.assign(p.dons['veilleur-attentif'], {
+          categorie: 'general',
+          prerequis: 'Niveau 4+',
+          utilisations: { max: 2, recuperation: 'repos-court' },
+        });
+        Object.assign(p.sorts['rayon-du-veilleur'], {
+          niveau: 0,
+          rituel: true,
+          concentration: true,
+          duree: '1 minute',
+          composantes: { verbale: false, somatique: false, materielle: 'une perle' },
+          niveauxSuperieurs: 'Un rayon de plus.',
+        });
+        delete (p.historiques[0] as { equipement?: unknown }).equipement;
+      }),
+    );
+    const parNom = new Map(pack.elements.map((e) => [e.nom, e]));
+    expect(parNom.get('Veilleur attentif')!.details).toEqual([
+      'Don général',
+      'Prérequis : Niveau 4+',
+      'Utilisations : 2 par repos court',
+    ]);
+    expect(parNom.get('Rayon du veilleur')!.details.slice(0, 4)).toEqual([
+      'Sort mineur · Évocation (rituel)',
+      'Incantation : 1 action · Portée : 18 m',
+      'Durée : concentration, 1 minute',
+      'Composantes : M (une perle)',
+    ]);
+    expect(parNom.get('Rayon du veilleur')!.texte).toMatch(
+      /\n\nAux niveaux supérieurs\. Un rayon de plus\.$/,
+    );
+    expect(parNom.get('Gardien de phare')!.details.at(-1)).toBe('Équipement : 50 po');
+  });
+
+  it('ont une signature qui change avec l’élément, et seulement avec lui', () => {
+    const avant = lireOk(modele).elements;
+    const apres = lireOk(
+      variante((p) => {
+        p.aptitudes['pas-assure'].texte = 'Autre texte.';
+        p._aide = 'un commentaire ne compte pas';
+      }),
+    ).elements;
+    const changes = avant.filter((e, i) => e.signature !== apres[i]!.signature).map((e) => e.nom);
+    expect(changes).toEqual(['Pas assuré']);
   });
 });
 
