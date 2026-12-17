@@ -55,6 +55,7 @@ const systeme: SystemeDeJeu = {
       return pack;
     },
     modele: { format: 'compagnon-jdr/pack-perso', nom: 'Modèle' },
+    schemaJson: { type: 'object', title: 'Schéma' },
   },
 };
 
@@ -319,6 +320,8 @@ describe('packs perso', () => {
     const { services } = preparer();
     expect(JSON.parse(services.modele('essai')!)).toEqual(systeme.packsPerso!.modele);
     expect(services.modele('autre')).toBeUndefined();
+    expect(JSON.parse(services.schemaJson('essai')!)).toEqual({ type: 'object', title: 'Schéma' });
+    expect(services.schemaJson('autre')).toBeUndefined();
     expect(services.accepte('essai')).toBe(true);
     expect(services.accepte('autre')).toBe(false);
   });

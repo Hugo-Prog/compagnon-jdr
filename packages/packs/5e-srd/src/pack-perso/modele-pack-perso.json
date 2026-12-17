@@ -1,24 +1,77 @@
 {
-  "_aide": "Modèle de pack perso pour la 5e. Tout ce qui est ici est INVENTÉ pour l'exemple : remplacez-le par le contenu de vos propres livres. Les clés qui commencent par « _ » sont des commentaires, ignorés à l'import. Ce fichier reste sur votre appareil : l'appli ne l'envoie nulle part. Mode d'emploi complet : docs/pack-perso.md.",
+  "_aide": "Modèle de pack perso pour la 5e (format 2). Tout ce qui est ici est INVENTÉ pour l'exemple : remplacez-le par le contenu de vos propres livres. Les clés qui commencent par « _ » sont des commentaires, ignorés à l'import. Ce fichier reste sur votre appareil : l'appli ne l'envoie nulle part. Les champs « texte » et « description » peuvent rester vides : vous pourrez coller vos textes dans l'appli (page « Contenu du pack »). Mode d'emploi complet : docs/pack-perso.md.",
+  "_$schema": "Le schéma JSON, à télécharger depuis l'appli et à ranger à côté de ce fichier : votre éditeur (VS Code…) propose alors les clés et les valeurs, et souligne les erreurs.",
+  "$schema": "./schema-pack-perso-5e-srd.json",
   "format": "compagnon-jdr/pack-perso",
-  "version": 1,
+  "version": 2,
   "systeme": "5e-srd",
   "_id": "Identifiant du pack : minuscules, chiffres et tirets. Réimporter un pack de même identifiant le remplace.",
   "id": "exemple-invente",
   "nom": "Exemple inventé",
   "description": "Un pack d'exemple, sans aucun texte de livre.",
 
-  "_aptitudes": "Aptitudes de vos sous-classes. La clé (ex. « lueur-du-veilleur ») est l'identifiant qu'une sous-classe utilise pour y faire référence.",
+  "_especes": "« tailles » : petite, moyenne (très-petite, grande). « vitesse » et « visionDansLeNoir » en mètres. « traits » : des aptitudes de ce pack ou du SRD. « choix » : une option parmi des aptitudes (« parmi »), ou des compétences (« competences », ou « toutes »).",
+  "especes": [
+    {
+      "id": "lumignon",
+      "nom": "Lumignon",
+      "description": "Espèce inventée pour l'exemple.",
+      "resume": "Petit peuple dont la peau luit doucement.",
+      "tailles": ["petite", "moyenne"],
+      "vitesse": 9,
+      "visionDansLeNoir": 18,
+      "traits": ["lueur-interieure"],
+      "choix": [
+        { "nom": "Lignée lumignonne", "parmi": ["lignee-de-l-aube", "lignee-du-crepuscule"] },
+        { "nom": "Sens aiguisés", "competences": ["perception", "survie"] }
+      ]
+    }
+  ],
+
+  "_aptitudes": "Aptitudes de vos sous-classes, traits d'espèce, options. La clé (ex. « lueur-du-veilleur ») est l'identifiant que les autres éléments utilisent pour y faire référence. « apports » : effets permanents que la fiche calcule (bonus, maitrise, caracteristique, vision-dans-le-noir, resistance). « sorts » : sorts toujours préparés, avec des lancements gratuits. « choix » : options à choisir à un niveau. « echelles » : valeurs par niveau, lues par les formules (@scale.<clé de l'aptitude>.<nom>).",
   "aptitudes": {
     "lueur-du-veilleur": {
       "nom": "Lueur du veilleur",
       "texte": "Exemple inventé. Par une action bonus, votre arme émet une lumière vive dans un rayon de 3 m pendant 1 minute.\n\nUne ligne vide commence un nouveau paragraphe.",
       "_utilisations": "Facultatif. « max » : un nombre ou une formule (@prof, @abilities.cha.mod, max(1, @abilities.cha.mod)…). « recuperation » : repos-long ou repos-court.",
-      "utilisations": { "max": "max(1, @abilities.cha.mod)", "recuperation": "repos-long" }
+      "utilisations": { "max": "max(1, @abilities.cha.mod)", "recuperation": "repos-long" },
+      "echelles": { "des": { "3": "1d6", "11": "1d8" } },
+      "choix": [{ "niveau": 3, "nombre": 1, "parmi": ["eclat-protecteur", "eclat-vengeur"] }]
+    },
+    "eclat-protecteur": {
+      "nom": "Éclat protecteur",
+      "texte": "Exemple inventé.",
+      "apports": [{ "type": "bonus", "cible": "ca", "valeur": 1, "si": "avec-bouclier" }]
+    },
+    "eclat-vengeur": {
+      "nom": "Éclat vengeur",
+      "texte": "Exemple inventé.",
+      "apports": [{ "type": "bonus", "cible": "degats:corps-a-corps", "valeur": "1d4" }]
     },
     "pas-assure": {
       "nom": "Pas assuré",
-      "texte": "Exemple inventé. Votre vitesse augmente de 3 m tant que vous ne portez pas d'armure lourde."
+      "texte": "Exemple inventé. Votre vitesse augmente de 3 m tant que vous ne portez pas d'armure lourde.",
+      "apports": [{ "type": "bonus", "cible": "vitesse", "valeur": 3, "si": "sans-armure-lourde" }]
+    },
+    "lueur-interieure": {
+      "nom": "Lueur intérieure",
+      "texte": "Exemple inventé.",
+      "apports": [{ "type": "resistance", "degats": ["radiant"] }],
+      "sorts": [{ "niveau": 0, "sorts": ["Lumière"] }]
+    },
+    "lignee-de-l-aube": {
+      "nom": "Lignée de l'aube",
+      "texte": "Exemple inventé.",
+      "apports": [{ "type": "bonus", "cible": "competence:perception", "valeur": 1 }]
+    },
+    "lignee-du-crepuscule": {
+      "nom": "Lignée du crépuscule",
+      "texte": "Exemple inventé.",
+      "apports": [{ "type": "maitrise", "genre": "competence", "valeurs": ["discretion"] }]
+    },
+    "regard-des-brumes": {
+      "nom": "Regard des brumes",
+      "texte": "Exemple inventé : une option qui rejoint un choix d'une classe du SRD (voir « optionsDeClasse »)."
     }
   },
 
@@ -41,7 +94,7 @@
     }
   ],
 
-  "_historiques": "« caracteristiques » : trois parmi for, dex, con, int, sag, cha. « competences » : deux noms français (athletisme, perception, survie…). « don » : un don d'origine, de ce pack ou du SRD. « equipement » (option A, facultatif) : des objets du SRD et des pièces d'or ; « richesse » (option B) : les pièces d'or à la place.",
+  "_historiques": "« caracteristiques » : trois parmi for, dex, con, int, sag, cha. « competences » : deux noms français (athletisme, perception, survie…). « outil » : un texte, ou un outil au choix ({ \"auChoix\": \"artisan\" }, musique ou jeu). « don » : un don d'origine, de ce pack ou du SRD. « equipement » (option A, facultatif) : des objets de ce pack ou du SRD et des pièces d'or ; « richesse » (option B) : les pièces d'or à la place.",
   "historiques": [
     {
       "id": "gardien-de-phare",
@@ -49,22 +102,38 @@
       "description": "Historique inventé pour l'exemple.",
       "caracteristiques": ["con", "sag", "int"],
       "competences": ["perception", "survie"],
-      "outil": "Outils de navigateur",
+      "outil": { "auChoix": "artisan" },
       "don": "veilleur-attentif",
       "equipement": {
-        "objets": [{ "objet": "Vêtements de voyageur", "quantite": 1 }, { "objet": "Livre" }],
+        "objets": [{ "objet": "lanterne-de-veille", "quantite": 1 }, { "objet": "Livre" }],
         "or": 12
       },
       "richesse": 50
     }
   ],
 
-  "_dons": "« categorie » : origine, general, style-de-combat ou faveur-epique.",
+  "_dons": "« categorie » : origine, general, style-de-combat ou faveur-epique. « apports » : comme pour une aptitude.",
   "dons": {
     "veilleur-attentif": {
       "nom": "Veilleur attentif",
       "categorie": "origine",
-      "texte": "Exemple inventé. Vous ne pouvez pas être surpris tant que vous êtes conscient."
+      "texte": "Exemple inventé. Vous ne pouvez pas être surpris tant que vous êtes conscient.",
+      "apports": [{ "type": "bonus", "cible": "initiative", "valeur": 2 }]
+    },
+    "main-sure": {
+      "nom": "Main sûre",
+      "categorie": "general",
+      "prerequis": "Niveau 4+",
+      "texte": "Exemple inventé.",
+      "apports": [
+        { "type": "caracteristique", "parmi": ["dex", "sag"], "valeur": 1 },
+        {
+          "type": "maitrise",
+          "genre": "competence",
+          "parmi": ["escamotage", "medecine"],
+          "nombre": 1
+        }
+      ]
     }
   },
 
@@ -84,5 +153,31 @@
       "texte": "Exemple inventé. Un rayon de lumière frappe une créature que vous voyez dans la portée.",
       "niveauxSuperieurs": ""
     }
-  }
+  },
+
+  "_objets": "« type » : arme, armure, equipement, outil, consommable, contenant ou tresor. Une arme : « categorie » (simple-corps-a-corps, simple-distance, guerre-corps-a-corps, guerre-distance), « degats » (1d8), « typeDegats », « proprietes ». Une armure : « categorie » (legere, intermediaire, lourde, bouclier), « ca », « dexMax ».",
+  "objets": {
+    "lanterne-de-veille": {
+      "type": "equipement",
+      "nom": "Lanterne de veille",
+      "texte": "Objet inventé."
+    },
+    "baton-de-phare": {
+      "type": "arme",
+      "nom": "Bâton de phare",
+      "categorie": "simple-corps-a-corps",
+      "degats": "1d6",
+      "typeDegats": "contondant",
+      "proprietes": ["polyvalente"]
+    },
+    "manteau-de-ressac": {
+      "type": "armure",
+      "nom": "Manteau de ressac",
+      "categorie": "legere",
+      "ca": 11
+    }
+  },
+
+  "_optionsDeClasse": "Des options qui rejoignent un choix d'une aptitude existante (manifestations occultes, métamagie, styles de combat…) : « aptitude » désigne l'aptitude qui offre le choix, « options » les aptitudes ou dons à y ajouter.",
+  "optionsDeClasse": [{ "aptitude": "Manifestations occultes", "options": ["regard-des-brumes"] }]
 }

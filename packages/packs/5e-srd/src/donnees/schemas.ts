@@ -218,11 +218,48 @@ const effet = z.strictObject({
   c: z.string(),
 });
 
+/**
+ * Un effet permanent d'une aptitude ou d'un don perso (format 2 du pack perso), déjà
+ * traduit en codes. Le SRD n'en a pas : ses effets passent par `eff`. Le calcul de la fiche
+ * lit les deux.
+ */
+export const apport = z.discriminatedUnion('t', [
+  z.strictObject({
+    t: z.literal('bonus'),
+    /** `ca`, `vitesse`, `initiative`, `pv-par-niveau`, `sauvegardes`, `sauvegarde:wis`,
+     *  `competence:prc`, `attaque:mw`, `attaque:rw`, `degats:mw`, `degats:rw`. */
+    cible: z.string().min(1),
+    /** Nombre ou formule ; pour des dégâts, des dés (`1d4`). Vitesse en pieds. */
+    valeur: z.string().min(1),
+    si: z.enum(['sans-armure', 'sans-armure-lourde', 'avec-armure', 'avec-bouclier']).optional(),
+  }),
+  z.strictObject({
+    t: z.literal('maitrise'),
+    genre: z.enum(['competence', 'expertise', 'sauvegarde', 'outil', 'arme', 'armure']),
+    /** Maîtrises acquises d'office (codes, ou texte libre pour un outil). */
+    valeurs: z.array(z.string().min(1)),
+    /** Maîtrises au choix : `nombre` parmi `parmi` (vide : aucun choix). */
+    parmi: z.array(z.string().min(1)),
+    nombre: z.number().int().nonnegative(),
+  }),
+  z.strictObject({
+    t: z.literal('caracteristique'),
+    parmi: z.array(codeCarac).min(1),
+    valeur: z.number().int().positive(),
+    max: z.number().int().min(20).max(30),
+  }),
+  z.strictObject({ t: z.literal('vision'), pieds: z.number().int().positive() }),
+  z.strictObject({ t: z.literal('resistance'), degats: z.array(z.string().min(1)).min(1) }),
+]);
+
+export type Apport = z.infer<typeof apport>;
+
 export const aptitude = z.strictObject({
   ...nomme,
   desc: z.string(),
   eff: z.array(effet).optional(),
   uses: utilisations.optional(),
+  apports: z.array(apport).optional(),
   /** Sorts accordés à un niveau, avec lancements gratuits éventuels (`free` par `per`). */
   grants: z
     .array(
@@ -261,6 +298,7 @@ export const don = z.strictObject({
   desc: z.string(),
   eff: z.array(effet).optional(),
   uses: utilisations.optional(),
+  apports: z.array(apport).optional(),
 });
 
 /** Un jet de dégâts ou de soins d'un sort : `n`d`f` + `b`, `sc` dés en plus par niveau. */

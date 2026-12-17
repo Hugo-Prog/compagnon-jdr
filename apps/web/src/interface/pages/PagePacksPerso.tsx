@@ -210,6 +210,7 @@ export function PagePacksPerso() {
   };
 
   const modele = services.modele(univers.id);
+  const schema = services.schemaJson(univers.id);
 
   return (
     <Gabarit univers={univers} role="joueur">
@@ -229,6 +230,15 @@ export function PagePacksPerso() {
             onClick={() => telecharger(`pack-perso-${univers.id}-modele.json`, modele)}
           >
             {fr.packsPerso.modele}
+          </button>
+        )}
+        {schema && (
+          <button
+            type="button"
+            className={styles.bouton}
+            onClick={() => telecharger(`schema-pack-perso-${univers.id}.json`, schema)}
+          >
+            {fr.packsPerso.schema}
           </button>
         )}
       </div>
