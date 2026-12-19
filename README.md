@@ -7,7 +7,7 @@ Compagnon gratuit, en français, pour jouer au jeu de rôle dans plusieurs unive
 
 Premier système : la 5e édition, règles 2024 (SRD 5.2.1). Projet non officiel, non affilié aux éditeurs des jeux pris en charge.
 
-**État** : version 0.3.0, le contenu de ses propres livres au complet (décembre 2026). L'appli est en ligne : https://hugo-prog.github.io/compagnon-jdr/
+**État** : version 0.3.1, le contenu de ses propres livres au complet (décembre 2026). L'appli est en ligne : https://hugo-prog.github.io/compagnon-jdr/
 
 Pour la 5e édition, côté joueur :
 
@@ -31,7 +31,7 @@ npm install
 npm run dev
 ```
 
-`npm run verifier` lance tout ce que vérifie la CI : lint, types, tests et build. L'architecture est décrite dans `docs/architecture.md`.
+`npm run verifier` lance lint, types, tests et build. `npm run e2e` lance le parcours du joueur dans Chromium (Playwright), sur l'appli construite, mode hors ligne compris ; la CI le lance après le build. L'architecture est décrite dans `docs/architecture.md`.
 
 ## Licences
 

@@ -1,5 +1,5 @@
 # Intégration continue : chaque Pull Request vers develop ou main, et chaque push sur ces branches,
-# doit passer le lint, les types, les tests (avec couverture) et le build.
+# doit passer le lint, les types, les tests (avec couverture), le build et les parcours Playwright.
 name: CI
 
 on:
@@ -45,3 +45,9 @@ jobs:
 
       - name: Build de l'appli
         run: npm run build
+
+      - name: Navigateur des parcours (Playwright, Chromium)
+        run: npx playwright install --with-deps chromium
+
+      - name: Parcours de bout en bout (Playwright)
+        run: npm run e2e

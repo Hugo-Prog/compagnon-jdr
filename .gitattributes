@@ -1,0 +1,16 @@
+# Fins de ligne : LF partout, quel que soit le système (Windows compris).
+# Sans ce fichier, Git pour Windows convertit en CRLF au clonage, et Prettier
+# (lancé par `npm run lint`) signale alors tous les fichiers.
+* text=auto eol=lf
+
+# Fichiers binaires : jamais convertis.
+*.png binary
+*.jpg binary
+*.ico binary
+*.pdf binary
+*.ttf binary
+*.woff binary
+*.woff2 binary
+
+# Export réel du créateur d'aide-dd : gardé octet pour octet, avec ses fins de ligne d'origine.
+docs/exemples/*.xml -text

@@ -1,6 +1,6 @@
 {
   "name": "@compagnon/moteur",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "description": "Domaine générique : dés, formules, effets, grille, et contrats que chaque système de jeu remplit. Fonctions pures, sans React.",
   "type": "module",

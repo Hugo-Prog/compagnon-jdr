@@ -14,18 +14,20 @@ import {
   type CodeCompetence,
   type Fiche5e,
 } from '../fiche/calculer-fiche.ts';
-import { estPerso, texteEnHtml } from '../pack-perso/pack-perso-5e.ts';
+import { estPerso, marquePerso, texteEnHtml } from '../pack-perso/pack-perso-5e.ts';
 import { PERSO, type Personnage5e } from '../personnage/personnage-5e.ts';
 import { signe } from '../regles/caracteristiques.ts';
 import {
   ABREGE_CARAC,
   ALIGNEMENTS,
+  familleOutilAuChoix,
   NOM_ARMURE,
   NOM_CARAC,
   NOM_COMPETENCE,
   NOM_ECOLE,
   NOM_OBJET_AU_CHOIX,
   NOM_TAILLE,
+  OUTILS_AU_CHOIX,
   pluriel,
 } from './libelles.ts';
 import {
@@ -54,7 +56,7 @@ function element(d: Donnees5e, id: string, precision?: string): ElementVue {
     nom: e?.name ?? id,
     ...(precision ? { precision } : {}),
     ...(e?.desc ? { html: e.desc } : {}),
-    ...(estPerso(id) ? { perso: true } : {}),
+    ...marquePerso(d, id),
     ...(e && !e.fr && !estPerso(id) ? { vo: true } : {}),
   };
 }
@@ -72,7 +74,7 @@ function optionSort(d: Donnees5e, id: string, desactivee = false): OptionVue {
     libelle: s.name,
     detail: NOM_ECOLE[s.school] ?? '',
     ...(etiquettes.length ? { etiquettes } : {}),
-    ...(estPerso(id) ? { perso: true } : {}),
+    ...marquePerso(d, id),
     ...(desactivee ? { desactivee } : {}),
   };
 }
@@ -199,7 +201,7 @@ function etapeSousClasse(p: Personnage5e, d: Donnees5e): VuePage {
           valeur: s.id,
           libelle: s.name,
           ...(estPerso(s.id)
-            ? { detail: 'De ton pack perso.', perso: true }
+            ? { detail: 'De ton pack perso.', ...marquePerso(d, s.id) }
             : { detail: 'Sous-classe du SRD (gratuite).' }),
         })),
         {
@@ -352,7 +354,7 @@ function etapeHistorique(p: Personnage5e, d: Donnees5e): VuePage {
             nomDe(d, h.feat),
             ...h.skills.map((s) => NOM_COMPETENCE[s]),
           ],
-          ...(estPerso(h.id) ? { perso: true } : {}),
+          ...marquePerso(d, h.id),
         })),
         {
           valeur: PERSO,
@@ -380,6 +382,20 @@ function etapeHistorique(p: Personnage5e, d: Donnees5e): VuePage {
             { terme: 'Outil', definition: nomOutil(h.tool) },
           ],
         },
+        ...(familleOutilAuChoix(h.tool)
+          ? [
+              {
+                type: 'choixUnique',
+                cle: 'outilHistorique',
+                titre: 'Ton outil',
+                valeur: p.choix.outilHistorique || null,
+                options: OUTILS_AU_CHOIX[familleOutilAuChoix(h.tool)!]!.map((o) => ({
+                  valeur: o,
+                  libelle: o,
+                })),
+              } satisfies BlocVue,
+            ]
+          : []),
         { type: 'elements', titre: 'Don d’origine', elements: [element(d, h.feat)] },
       ],
     });
@@ -419,7 +435,7 @@ function etapeHistorique(p: Personnage5e, d: Donnees5e): VuePage {
           options: donsDOrigine(d).map((id) => ({
             valeur: id,
             libelle: nomDe(d, id),
-            ...(estPerso(id) ? { perso: true } : {}),
+            ...marquePerso(d, id),
           })),
         },
         { type: 'texte', cle: 'historiquePerso.outil', libelle: 'Outil', valeur: hp.outil },
@@ -517,7 +533,7 @@ function etapeEspece(p: Personnage5e, d: Donnees5e, fiche: Fiche5e): VuePage {
           ...(origine ? donsDOrigine(d) : c.pool).map((id) => ({
             valeur: id,
             libelle: nomDe(d, id),
-            ...(estPerso(id) ? { perso: true } : {}),
+            ...marquePerso(d, id),
           })),
           ...(origine
             ? [
@@ -735,7 +751,7 @@ function etapeOptions(p: Personnage5e, d: Donnees5e): VuePage {
     const options = c.options.map((id) => ({
       valeur: id,
       libelle: nomDe(d, id),
-      ...(estPerso(id) ? { perso: true } : {}),
+      ...marquePerso(d, id),
     }));
     const titre = `${nomDe(d, c.aptitude)} (niveau ${c.niveau})`;
     const sousBlocs: BlocVue[] = [
@@ -918,7 +934,7 @@ function etapeSorts(p: Personnage5e, d: Donnees5e, fiche: Fiche5e): VuePage {
         nom: nomDe(d, s.id),
         precision: s.source,
         ...(d.sorts[s.id]?.desc ? { html: d.sorts[s.id]!.desc } : {}),
-        ...(estPerso(s.id) ? { perso: true } : {}),
+        ...marquePerso(d, s.id),
       })),
     });
   if (incantation.sortsMineurs)

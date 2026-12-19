@@ -392,6 +392,8 @@ export const donnees5e = z.strictObject({
   dons: z.record(idFoundry, don),
   sorts: z.record(idFoundry, sort),
   objets: z.record(idFoundry, objet),
+  /** Noms des packs perso fusionnés, par identifiant de pack (absent pour le SRD seul). */
+  packs: z.record(z.string(), z.string()).optional(),
 });
 
 export type Classe = z.infer<typeof classe>;

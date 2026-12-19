@@ -585,7 +585,7 @@ describe('choix des apports d’un pack perso', () => {
     p = agir(p, `choixAptitudes.apport:${P('lueur-interieure')}:6`, 'Lanterne');
     const texte = JSON.stringify(e.resume(p));
     expect(texte).toContain('{"terme":"Vision dans le noir","definition":"18 m"}');
-    expect(texte).toContain('{"terme":"Outils (pack perso)","definition":"Lanterne"}');
+    expect(texte).toContain('{"terme":"Outils","definition":"Lanterne"}');
     expect(texte).toContain('["Athlétisme","+3","expertise"]');
   });
 });
@@ -622,5 +622,68 @@ describe('éléments de pack perso introuvables', () => {
     expect(editeur.etapes(srdInconnu).find((e) => e.id === 'historique')?.manque).toBe(
       'Choisis un historique.',
     );
+  });
+});
+
+describe('outil au choix d’un historique', () => {
+  it('se choisit dans une liste, se vérifie, s’efface avec l’historique, s’imprime', () => {
+    let p = faire(nouveauPersonnage5e('o', maintenant), ['historique', 'phbbgSoldier0000']);
+    const etape = () => editeur.etapes(p).find((e) => e.id === 'historique')?.manque;
+    expect(etape()).toBe('Choisis ton outil.');
+    const choixOutil = bloc(editeur.etape(p, 'historique'), 'outilHistorique') as unknown as {
+      titre: string;
+      options: { libelle: string }[];
+    };
+    expect(choixOutil.titre).toBe('Ton outil');
+    expect(choixOutil.options.map((o) => o.libelle)).toEqual([
+      'Cartes à jouer',
+      'Dés',
+      'Échecs draconiques',
+      'Jeu des trois dragons',
+    ]);
+
+    p = faire(p, ['outilHistorique', 'Dés']);
+    expect(etape()).toBe('');
+    expect(JSON.stringify(editeur.resume(p))).toContain('{"terme":"Outils","definition":"Dés"}');
+
+    // Un autre historique efface l'outil retenu ; un outil fixe n'en demande pas.
+    p = faire(p, ['historique', 'phbbgCriminal000']);
+    expect(p.choix.outilHistorique).toBe('');
+    expect(etape()).toBe('');
+    expect(bloc(editeur.etape(p, 'historique'), 'outilHistorique')).toBeUndefined();
+    expect(JSON.stringify(editeur.resume(p))).toContain(
+      '{"terme":"Outils","definition":"outils de voleur"}',
+    );
+  });
+
+  it('un ancien personnage, sans outil retenu, reste valide', () => {
+    const ancien = JSON.parse(JSON.stringify(nouveauPersonnage5e('a', maintenant)));
+    delete ancien.choix.outilHistorique;
+    const lu = validerPersonnage5e(ancien);
+    expect(lu.ok && lu.valeur.choix.outilHistorique).toBe('');
+  });
+});
+
+describe('nom du pack perso à côté du badge', () => {
+  it('les options et éléments d’un pack portent son nom', () => {
+    const pack = lirePackPerso5e(modelePackPerso, srd);
+    if (!pack.ok) throw new Error(pack.erreur);
+    const e = creerEditeur5e(fusionnerPacksPerso(srd, [pack.valeur]));
+    let p = nouveauPersonnage5e('n', maintenant);
+    for (const [cle, valeur] of [
+      ['niveau', 3],
+      ['classe', 'paladin'],
+    ] as const)
+      p = e.appliquer(p, { cle, valeur }) as Personnage5e;
+    const sousClasses = bloc(e.etape(p, 'sous-classe'), 'sousClasse') as unknown as {
+      options: { libelle: string; perso?: boolean; pack?: string }[];
+    };
+    expect(sousClasses.options.find((o) => o.libelle === 'Serment de la Lanterne')).toMatchObject({
+      perso: true,
+      pack: 'Exemple inventé',
+    });
+    // Le choix « Mon propre serment » reste perso, sans pack.
+    expect(sousClasses.options.at(-1)).toMatchObject({ perso: true });
+    expect(sousClasses.options.at(-1)?.pack).toBeUndefined();
   });
 });

@@ -8,6 +8,7 @@ import modele from './modele-pack-perso.json';
 import {
   appliquerTextes5e,
   estPerso,
+  marquePerso,
   fusionnerPacksPerso,
   idPerso,
   lirePackPerso5e,
@@ -759,6 +760,15 @@ describe('fusion avec le SRD', () => {
 
     expect(estPerso(P('rayon-du-veilleur'))).toBe(true);
     expect(estPerso('phbsplAid0000000')).toBe(false);
+  });
+
+  it('garde le nom de chaque pack, pour le badge « perso »', () => {
+    const tout = fusionnerPacksPerso(srd, [lireOk(modele)]);
+    expect(tout.packs).toEqual({ 'exemple-invente': 'Exemple inventé' });
+    expect(marquePerso(tout, P('lumignon'))).toEqual({ perso: true, pack: 'Exemple inventé' });
+    expect(marquePerso(tout, 'perso:autre:x')).toEqual({ perso: true });
+    expect(marquePerso(tout, 'phbsplAid0000000')).toEqual({});
+    expect(marquePerso(srd, P('lumignon'))).toEqual({ perso: true });
   });
 
   it('sans pack perso, rend des données équivalentes au SRD', () => {

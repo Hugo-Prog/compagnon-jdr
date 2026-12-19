@@ -11,10 +11,18 @@ import {
   enMetres,
   type CodeCompetence,
 } from '../fiche/calculer-fiche.ts';
-import { estPerso, texteEnHtml } from '../pack-perso/pack-perso-5e.ts';
+import { marquePerso, texteEnHtml } from '../pack-perso/pack-perso-5e.ts';
 import { COMPTEURS_5E, PERSO, type Personnage5e } from '../personnage/personnage-5e.ts';
 import { niveauDepuisXp, signe, XP_PAR_NIVEAU } from '../regles/caracteristiques.ts';
-import { NOM_CARAC, NOM_COMPETENCE, NOM_DEGATS, NOM_TAILLE, PIECES } from './libelles.ts';
+import {
+  familleOutilAuChoix,
+  NOM_CARAC,
+  NOM_COMPETENCE,
+  NOM_DEGATS,
+  NOM_TAILLE,
+  PIECES,
+} from './libelles.ts';
+import { nomOutil as nomOutilLisible } from '../impression/libelles.ts';
 import { classeDe, elementsIntrouvables, historiqueRetenu, nomDe } from './regles-assistant.ts';
 
 const RECHARGE: Readonly<Record<string, string>> = { lr: 'repos long', sr: 'repos court' };
@@ -44,6 +52,21 @@ export function vueResume(p: Personnage5e, d: Donnees5e): VuePage {
   const xp = compteur(COMPTEURS_5E.xp);
   const niveauAtteint = niveauDepuisXp(xp);
   const prochainSeuil = XP_PAR_NIVEAU[fiche.niveau];
+
+  // Outils maîtrisés : celui de l'historique (retenu s'il était au choix), puis ceux des packs.
+  const outilDonnees = d.historiques.find((h) => h.id === c.historique)?.tool;
+  const outils = [
+    ...(c.historique === PERSO && c.historiquePerso.outil.trim()
+      ? [c.historiquePerso.outil.trim()]
+      : familleOutilAuChoix(outilDonnees)
+        ? c.outilHistorique
+          ? [c.outilHistorique]
+          : []
+        : outilDonnees
+          ? [nomOutilLisible(outilDonnees)]
+          : []),
+    ...fiche.maitrisesPerso.outils,
+  ];
 
   const blocs: BlocVue[] = [{ type: 'paragraphe', texte: identite }];
   const introuvables = elementsIntrouvables(c, d);
@@ -89,9 +112,7 @@ export function vueResume(p: Personnage5e, d: Donnees5e): VuePage {
             },
           ]
         : []),
-      ...(fiche.maitrisesPerso.outils.length
-        ? [{ terme: 'Outils (pack perso)', definition: fiche.maitrisesPerso.outils.join(', ') }]
-        : []),
+      ...(outils.length ? [{ terme: 'Outils', definition: outils.join(', ') }] : []),
     ],
   });
 
@@ -160,7 +181,7 @@ export function vueResume(p: Personnage5e, d: Donnees5e): VuePage {
           nom: nomDe(d, id),
           precision: precision?.(id) ?? `Niveau ${d.sorts[id]!.lvl}`,
           html: d.sorts[id]!.desc,
-          ...(estPerso(id) ? { perso: true } : {}),
+          ...marquePerso(d, id),
         }));
     const toujours = new Map(fiche.sortsToujoursPrepares.map((s) => [s.id, s.source]));
     blocs.push({
@@ -197,7 +218,7 @@ export function vueResume(p: Personnage5e, d: Donnees5e): VuePage {
         nom: a.nom,
         precision: a.niveau ? `${a.source} · niveau ${a.niveau}` : a.source,
         ...(html ? { html } : {}),
-        ...(a.perso ? { perso: true } : {}),
+        ...(a.perso ? { perso: true, ...(a.id ? marquePerso(d, a.id) : {}) } : {}),
         ...(donnee && !donnee.fr && !a.perso ? { vo: true } : {}),
       };
     }),

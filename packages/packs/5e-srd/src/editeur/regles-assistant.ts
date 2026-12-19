@@ -13,7 +13,7 @@ import {
   type Fiche5e,
 } from '../fiche/calculer-fiche.ts';
 import { PERSO, type Choix5e, type Personnage5e } from '../personnage/personnage-5e.ts';
-import { NOM_CARAC, pluriel } from './libelles.ts';
+import { familleOutilAuChoix, NOM_CARAC, pluriel } from './libelles.ts';
 
 /** Tableau standard des règles 2024. */
 export const TABLEAU_STANDARD = [15, 14, 13, 12, 10, 8] as const;
@@ -260,10 +260,13 @@ export const ETAPES: readonly DefinitionEtape[] = [
     visible: toujours,
     manque: (p, d) => {
       const c = p.choix;
+      const retenu = d.historiques.find((h) => h.id === c.historique);
       if (c.historique !== PERSO)
-        return d.historiques.some((h) => h.id === c.historique)
-          ? ''
-          : messageIntrouvable(c.historique, d) || 'Choisis un historique.';
+        return !retenu
+          ? messageIntrouvable(c.historique, d) || 'Choisis un historique.'
+          : familleOutilAuChoix(retenu.tool) && !c.outilHistorique
+            ? 'Choisis ton outil.'
+            : '';
       const h = c.historiquePerso;
       if (!h.nom.trim()) return 'Donne un nom à ton historique.';
       if (h.caracteristiques.length !== 3)
