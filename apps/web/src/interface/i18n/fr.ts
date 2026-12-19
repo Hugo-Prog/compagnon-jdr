@@ -36,6 +36,7 @@ export const fr = {
     chargement: 'Chargement de tes personnages…',
     vide: 'Aucun personnage pour l’instant.',
     imprimer: 'Imprimer',
+    jouer: 'Jouer',
     completer: 'Compléter avec l’assistant',
     ouvrir: (nom: string) => `Ouvrir ${nom}`,
     nom: 'Nom du nouveau personnage',
@@ -191,6 +192,9 @@ export const fr = {
   blocs: {
     perso: 'perso',
     persoDuPack: (pack: string) => `perso · ${pack}`,
+    caseNumero: (libelle: string, n: number, max: number) => `${libelle} : case ${n} sur ${max}`,
+    confirmer: (action: string) => `Confirmer : ${action.toLowerCase()}`,
+    annuler: 'Annuler',
     vo: 'VO',
     voTitre: 'Texte resté en anglais',
     aucun: '—',
@@ -216,12 +220,20 @@ export const fr = {
     chargement: 'Chargement du personnage…',
     retour: 'Revenir à mes personnages',
     modifier: 'Modifier avec l’assistant',
+    jouer: 'Jouer (fiche de jeu)',
     imprimer: 'Imprimer ma fiche',
     exporter: 'Exporter (JSON)',
     aCompleter: 'Étapes à compléter',
     aCompleterIntro:
       'Il manque encore des choix pour que ta fiche soit juste (un import ne peut pas tout deviner). Complète ces étapes avec l’assistant :',
     enregistre: 'Enregistré sur cet appareil.',
+  },
+  ficheDeJeu: {
+    chargement: 'Chargement de la fiche de jeu…',
+    indisponible: 'Ce système n’a pas encore de fiche de jeu.',
+    monPersonnage: 'Mon personnage',
+    modifier: 'Modifier avec l’assistant',
+    retour: 'Revenir à mes personnages',
   },
   campagnes: {
     titre: 'Mes campagnes',

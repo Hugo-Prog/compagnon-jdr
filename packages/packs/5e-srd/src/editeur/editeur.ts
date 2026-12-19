@@ -9,6 +9,7 @@ import { appliquerAction, terminerPersonnage } from './actions.ts';
 import { ETAPES } from './regles-assistant.ts';
 import { vueResume } from './resume.ts';
 import { vueEtape } from './vues-etapes.ts';
+import { actionJeu, vueJeu } from '../jeu/vue-jeu.ts';
 
 /**
  * Les cas d'usage ne passent ici qu'un personnage déjà validé par `validerPersonnage5e` :
@@ -27,7 +28,11 @@ export function creerEditeur5e(d: Donnees5e): EditeurPersonnage {
       return vueEtape(en5e(p), d, visible ? etapeId : 'classe');
     },
     resume: (p) => vueResume(en5e(p), d),
-    appliquer: (p, action) => appliquerAction(en5e(p), action, d),
+    jeu: (p) => vueJeu(en5e(p), d),
+    appliquer: (p, action) =>
+      action.cle.startsWith('jeu.')
+        ? actionJeu(en5e(p), d, action)
+        : appliquerAction(en5e(p), action, d),
     terminer: (p) => terminerPersonnage(en5e(p), d),
   };
 }

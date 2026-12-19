@@ -134,6 +134,52 @@ export type BlocVue =
       /** Libellé complet pour les lecteurs d'écran (« Retirer Épée longue »). */
       readonly libelleAccessible?: string;
       readonly danger?: boolean;
+      /** Bouton mis en avant (action principale de la page). */
+      readonly principal?: boolean;
+      /** Demande confirmation avant d'envoyer l'action : ce texte dit ce qui va changer. */
+      readonly confirmation?: string;
+    }
+  /** Une jauge (points de vie…) : la valeur sur le maximum, avec une barre. */
+  | {
+      readonly type: 'jauge';
+      readonly libelle: string;
+      readonly valeur: number;
+      readonly max: number;
+      /** Une précision à côté (« PV temporaires : 5 »). */
+      readonly detail?: string;
+    }
+  /**
+   * Un nombre à saisir et des boutons qui l'envoient, chacun à sa clé (« Dégâts »,
+   * « Soins »). Le champ se vide après l'envoi.
+   */
+  | {
+      readonly type: 'saisie';
+      readonly libelle: string;
+      readonly min: number;
+      readonly max: number;
+      readonly boutons: readonly {
+        readonly cle: string;
+        readonly libelle: string;
+        readonly ton?: 'principal' | 'danger' | 'succes';
+      }[];
+      readonly indication?: string;
+    }
+  /** De grands chiffres à lire d'un coup d'œil (CA, initiative, vitesse…). */
+  | {
+      readonly type: 'chiffres';
+      readonly elements: readonly { readonly libelle: string; readonly valeur: string }[];
+    }
+  /**
+   * Des cases à cocher en série (utilisations, emplacements) : `valeur` cases cochées sur
+   * `max`. Renvoie le nouveau nombre de cases cochées.
+   */
+  | {
+      readonly type: 'cases';
+      readonly cle: string;
+      readonly libelle: string;
+      readonly detail?: string;
+      readonly valeur: number;
+      readonly max: number;
     }
   /** Des blocs regroupés dans un cadre, côte à côte si `enLigne`. */
   | {

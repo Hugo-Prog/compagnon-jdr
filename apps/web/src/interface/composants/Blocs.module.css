@@ -352,3 +352,182 @@
   color: var(--texte-doux);
   font-size: 0.9rem;
 }
+
+/* --- Fiche de jeu : jauge, saisie, chiffres, cases en série, confirmation ------------- */
+.boutonPrincipal {
+  color: var(--accent-texte);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.boutonSucces {
+  color: #ffffff;
+  background: #1d6b32;
+  border-color: #1d6b32;
+}
+
+.boutonsSaisie .boutonDanger:not(:disabled) {
+  color: #ffffff;
+  background: #b3261e;
+}
+
+.bouton:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.jauge {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.jaugeChiffres {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.jaugeValeur {
+  font-size: 2.4rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.jaugeMax {
+  color: var(--texte-doux);
+  font-size: 1.1rem;
+}
+
+.jaugeDetail {
+  margin-left: auto;
+  color: var(--texte-doux);
+  font-size: 0.9rem;
+}
+
+.jaugeBarre {
+  height: 0.6rem;
+  background: var(--bordure);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.jaugeBarre span {
+  display: block;
+  height: 100%;
+  background: #1d6b32;
+}
+
+.jaugeBarre .jaugeBasse {
+  background: #b3261e;
+}
+
+.saisie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+
+.saisie .champ {
+  flex: 1 1 6rem;
+  min-width: 0;
+}
+
+.boutonsSaisie {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.saisie .note {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.chiffres {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(4.25rem, 1fr));
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+}
+
+.chiffre {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  padding: 0.5rem 0.25rem;
+  background: var(--surface);
+  border: 2px solid var(--bordure);
+  border-radius: var(--rayon);
+}
+
+.chiffre dd {
+  margin: 0;
+  font-size: 1.4rem;
+  font-weight: 800;
+}
+
+.chiffre dt {
+  color: var(--texte-doux);
+  font-size: 0.8rem;
+}
+
+.ligneCases {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: var(--cible);
+  border-bottom: 1px solid var(--bordure);
+}
+
+.nomCases {
+  display: flex;
+  flex-direction: column;
+  font-weight: 600;
+}
+
+.nomCases small {
+  color: var(--texte-doux);
+  font-weight: 400;
+}
+
+.casesSerie {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+/* Une case de 44 px de cible, dessinée en carré plein quand elle est cochée. */
+.caseSerie {
+  appearance: none;
+  width: var(--cible);
+  height: var(--cible);
+  margin: 0;
+  border: 2px solid var(--accent);
+  border-radius: 0.5rem;
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.caseSerie:checked {
+  background: var(--accent);
+}
+
+.caseSerie:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.confirmation {
+  padding: 0.75rem;
+  background: var(--surface);
+  border: 2px solid var(--accent);
+  border-radius: var(--rayon);
+}
+
+.confirmation p {
+  margin: 0 0 0.5rem;
+}

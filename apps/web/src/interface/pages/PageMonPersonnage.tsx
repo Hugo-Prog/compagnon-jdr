@@ -82,10 +82,15 @@ export function PageMonPersonnage() {
       <h1 className={styles.titre}>{page.titre}</h1>
       {page.intro && <p className={styles.intro}>{page.intro}</p>}
       <div className={styles.actions}>
-        <Link
-          className={`${styles.bouton} ${styles.boutonPrincipal} ${styles.boutonLien}`}
-          to={assistant}
-        >
+        {editeur.jeu && (
+          <Link
+            className={`${styles.bouton} ${styles.boutonPrincipal} ${styles.boutonLien}`}
+            to={`/univers/${univers.id}/joueur/${personnageId}/jouer`}
+          >
+            {fr.monPersonnage.jouer}
+          </Link>
+        )}
+        <Link className={`${styles.bouton} ${styles.boutonLien}`} to={assistant}>
           {fr.monPersonnage.modifier}
         </Link>
         {impression.proposee(univers.id) && (

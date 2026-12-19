@@ -83,6 +83,11 @@ export interface Ressource {
   readonly recharges: readonly string[];
   /** Vrai pour une réserve de points (Imposition des mains) plutôt que des cases. */
   readonly reserve: boolean;
+  /**
+   * Ce qu'un repos court rend : tout, un nombre d'utilisations (Conduit divin : 1), ou
+   * rien. Un repos long rend toujours tout.
+   */
+  readonly recuperationCourte: 'tout' | number | null;
 }
 
 export interface Attaque {
@@ -395,12 +400,17 @@ export function calculerFiche(personnage: Personnage5e, d: Donnees5e): Fiche5e {
     if (!a.id || !uses || uses.max === '20') continue;
     // La période peut venir d'une échelle : l'Inspiration bardique se recharge au repos
     // long, puis au repos court à partir du niveau 5 (`@scale.bardic-inspiration.recovery`).
-    const recharges = uses.rec
-      .map((r) => (r.p.startsWith('@') ? valeurEchelle(r.p.slice(1)) : r.p))
+    const periodes = uses.rec.map((r) => ({
+      ...r,
+      p: r.p.startsWith('@') ? valeurEchelle(r.p.slice(1)) : r.p,
+    }));
+    const recharges = periodes
+      .map((r) => r.p)
       .filter((p): p is 'lr' | 'sr' => p === 'lr' || p === 'sr');
     if (!recharges.length) continue;
     const max = evaluer(uses.max);
     if (max <= 0) continue;
+    const courte = periodes.find((r) => r.p === 'sr');
     ressources.push({
       cle: COMPTEURS_5E.ressource(a.id),
       id: a.id,
@@ -408,6 +418,11 @@ export function calculerFiche(personnage: Personnage5e, d: Donnees5e): Fiche5e {
       max,
       recharges,
       reserve: max > 10,
+      recuperationCourte: !courte
+        ? null
+        : courte.t === 'formula'
+          ? Math.max(0, evaluer(courte.f ?? '0'))
+          : 'tout',
     });
   }
 
@@ -449,6 +464,7 @@ export function calculerFiche(personnage: Personnage5e, d: Donnees5e): Fiche5e {
               max,
               recharges: [g.per === 'sr' ? 'sr' : 'lr'],
               reserve: false,
+              recuperationCourte: g.per === 'sr' ? 'tout' : null,
             });
         }
       }

@@ -93,6 +93,11 @@ export interface EditeurPersonnage {
   /** Résumé calculé du personnage (« Mon personnage »), avec ses quelques champs modifiables. */
   resume(personnage: Personnage): VuePage;
   /**
+   * La fiche de jeu, pendant une partie : seuls les champs qui bougent en jeu (PV,
+   * ressources, repos…) s'y modifient, par `appliquer`. Facultative pour un système.
+   */
+  jeu?(personnage: Personnage): VuePage;
+  /**
    * Applique une action de l'utilisateur et rend le nouveau personnage. Un choix en amont
    * efface les choix devenus invalides en aval (une autre classe efface les compétences de
    * classe…). Une action inconnue ne change rien.

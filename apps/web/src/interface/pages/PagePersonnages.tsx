@@ -248,6 +248,15 @@ export function PagePersonnages() {
                     <small>{fr.personnages.modifieLe(formatDate.format(new Date(p.majLe)))}</small>
                   </span>
                   <span className={styles.actions}>
+                    {assistant && (
+                      <Link
+                        className={`${styles.bouton} ${styles.boutonPrincipal} ${styles.boutonLien}`}
+                        to={`/univers/${univers.id}/joueur/${p.id}/jouer`}
+                        aria-label={`${fr.personnages.jouer} ${nomAffiche(p)}`}
+                      >
+                        {fr.personnages.jouer}
+                      </Link>
+                    )}
                     {impression.proposee(univers.id) && (
                       <Link
                         className={styles.bouton}

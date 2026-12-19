@@ -105,6 +105,134 @@ function Options({ options }: { options: readonly OptionVue[] }) {
   );
 }
 
+/** Un nombre à saisir, puis un bouton par action (Dégâts, Soins…) ; le champ se vide ensuite. */
+function Saisie({
+  bloc,
+  surAction,
+}: {
+  bloc: Extract<BlocVue, { type: 'saisie' }>;
+  surAction: (a: Action) => void;
+}) {
+  const [saisie, setSaisie] = useState('');
+  const n = Number.parseInt(saisie, 10);
+  const valide = Number.isFinite(n) && n >= bloc.min && n <= bloc.max;
+  const tons = {
+    principal: styles.boutonPrincipal,
+    danger: styles.boutonDanger,
+    succes: styles.boutonSucces,
+  };
+  return (
+    <div className={styles.saisie}>
+      <label className={styles.champ}>
+        <span className={styles.libelle}>{bloc.libelle}</span>
+        <input
+          type="number"
+          inputMode="numeric"
+          min={bloc.min}
+          max={bloc.max}
+          value={saisie}
+          onChange={(e) => setSaisie(e.target.value)}
+        />
+      </label>
+      <div className={styles.boutonsSaisie}>
+        {bloc.boutons.map((b) => (
+          <button
+            key={b.cle}
+            type="button"
+            className={`${styles.bouton} ${b.ton ? tons[b.ton] : ''}`}
+            disabled={!valide}
+            onClick={() => {
+              surAction({ cle: b.cle, valeur: n });
+              setSaisie('');
+            }}
+          >
+            {b.libelle}
+          </button>
+        ))}
+      </div>
+      {bloc.indication && <p className={styles.note}>{bloc.indication}</p>}
+    </div>
+  );
+}
+
+/** Des cases en série : cocher la case n coche les n premières ; recliquer la dernière la décoche. */
+function Cases({
+  bloc,
+  surAction,
+}: {
+  bloc: Extract<BlocVue, { type: 'cases' }>;
+  surAction: (a: Action) => void;
+}) {
+  return (
+    <div className={styles.ligneCases} role="group" aria-label={bloc.libelle}>
+      <span className={styles.nomCases}>
+        {bloc.libelle}
+        {bloc.detail && <small>{bloc.detail}</small>}
+      </span>
+      <span className={styles.casesSerie}>
+        {Array.from({ length: bloc.max }, (_, i) => {
+          const cochee = i < bloc.valeur;
+          return (
+            <input
+              key={i}
+              type="checkbox"
+              className={styles.caseSerie}
+              checked={cochee}
+              aria-label={fr.blocs.caseNumero(bloc.libelle, i + 1, bloc.max)}
+              onChange={() =>
+                surAction({ cle: bloc.cle, valeur: cochee && i + 1 === bloc.valeur ? i : i + 1 })
+              }
+            />
+          );
+        })}
+      </span>
+    </div>
+  );
+}
+
+/** Un bouton qui demande confirmation : un premier clic montre ce qui va changer. */
+function BoutonConfirme({
+  bloc,
+  surAction,
+}: {
+  bloc: Extract<BlocVue, { type: 'bouton' }>;
+  surAction: (a: Action) => void;
+}) {
+  const [ouvert, setOuvert] = useState(false);
+  const classe = `${styles.bouton} ${bloc.principal ? styles.boutonPrincipal : ''} ${bloc.danger ? styles.boutonDanger : ''}`;
+  if (!ouvert)
+    return (
+      <button
+        type="button"
+        className={classe}
+        aria-label={bloc.libelleAccessible}
+        onClick={() => setOuvert(true)}
+      >
+        {bloc.libelle}
+      </button>
+    );
+  return (
+    <div className={styles.confirmation} role="alertdialog" aria-label={bloc.libelle}>
+      <p>{bloc.confirmation}</p>
+      <div className={styles.enLigne}>
+        <button
+          type="button"
+          className={`${styles.bouton} ${styles.boutonPrincipal}`}
+          onClick={() => {
+            surAction({ cle: bloc.cle, valeur: bloc.valeur ?? true });
+            setOuvert(false);
+          }}
+        >
+          {fr.blocs.confirmer(bloc.libelle)}
+        </button>
+        <button type="button" className={styles.bouton} onClick={() => setOuvert(false)}>
+          {fr.blocs.annuler}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 /** Un nombre saisi au clavier : la valeur n'est envoyée que lorsqu'elle est un entier valide. */
 function ChampNombre({
   bloc,
@@ -400,16 +528,61 @@ function Bloc({
       return <ChampAjout bloc={bloc} surAction={surAction} />;
 
     case 'bouton':
+      if (bloc.confirmation) return <BoutonConfirme bloc={bloc} surAction={surAction} />;
       return (
         <button
           type="button"
-          className={`${styles.bouton} ${bloc.danger ? styles.boutonDanger : ''}`}
+          className={`${styles.bouton} ${bloc.principal ? styles.boutonPrincipal : ''} ${bloc.danger ? styles.boutonDanger : ''}`}
           aria-label={bloc.libelleAccessible}
           onClick={() => envoyer(bloc.cle, bloc.valeur ?? true)}
         >
           {bloc.libelle}
         </button>
       );
+
+    case 'jauge': {
+      const part = bloc.max > 0 ? Math.round((100 * bloc.valeur) / bloc.max) : 0;
+      return (
+        <div className={styles.jauge}>
+          <div className={styles.jaugeChiffres}>
+            <span
+              className={styles.jaugeValeur}
+              aria-label={`${bloc.libelle} : ${bloc.valeur} sur ${bloc.max}`}
+            >
+              {bloc.valeur}
+            </span>
+            <span className={styles.jaugeMax} aria-hidden="true">
+              / {bloc.max}
+            </span>
+            {bloc.detail && <span className={styles.jaugeDetail}>{bloc.detail}</span>}
+          </div>
+          <div className={styles.jaugeBarre} aria-hidden="true">
+            <span
+              className={part <= 25 ? styles.jaugeBasse : undefined}
+              style={{ width: `${part}%` }}
+            />
+          </div>
+        </div>
+      );
+    }
+
+    case 'saisie':
+      return <Saisie bloc={bloc} surAction={surAction} />;
+
+    case 'chiffres':
+      return (
+        <dl className={styles.chiffres}>
+          {bloc.elements.map((e) => (
+            <div key={e.libelle} className={styles.chiffre}>
+              <dd>{e.valeur}</dd>
+              <dt>{e.libelle}</dt>
+            </div>
+          ))}
+        </dl>
+      );
+
+    case 'cases':
+      return <Cases bloc={bloc} surAction={surAction} />;
 
     case 'groupe':
       return (

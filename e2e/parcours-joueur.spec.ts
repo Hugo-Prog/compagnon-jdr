@@ -73,6 +73,19 @@ test('accueil, pack perso, assistant, « Mon personnage », puis hors ligne', as
   await expect(page.getByText('Lueur du veilleur').first()).toBeVisible();
   await expect(page.getByText('Éclat protecteur').first()).toBeVisible();
 
+  // --- Fiche de jeu : dégâts, puis repos long confirmé ----------------------------------
+  await page.getByRole('link', { name: 'Jouer (fiche de jeu)' }).click();
+  const pv = page.getByLabel(/^Points de vie : \d+ sur \d+$/);
+  const max = Number((await pv.getAttribute('aria-label'))!.match(/sur (\d+)/)![1]);
+  await page.getByRole('spinbutton', { name: 'Montant' }).fill('5');
+  await page.getByRole('button', { name: 'Dégâts' }).click();
+  await expect(page.getByLabel(`Points de vie : ${max - 5} sur ${max}`)).toBeVisible();
+  await page.getByRole('button', { name: 'Repos long', exact: true }).click();
+  await page.getByRole('button', { name: 'Confirmer : repos long' }).click();
+  await expect(page.getByLabel(`Points de vie : ${max} sur ${max}`)).toBeVisible();
+  await page.getByRole('link', { name: 'Mon personnage' }).click();
+  await expect(page.getByRole('heading', { name: 'Aube' }).first()).toBeVisible();
+
   // --- Hors ligne : une fois le service worker en place, l'appli se recharge sans réseau ---
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
