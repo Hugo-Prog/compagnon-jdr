@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { RouterProvider, createMemoryRouter } from 'react-router';
 import { echec, succes, validerPersonnage, type SystemeDeJeu } from '@compagnon/moteur';
@@ -131,11 +131,39 @@ describe('mes personnages', () => {
     expect(contenu.size).toBe(0);
   });
 
-  it('signale les personnages illisibles', async () => {
-    monter('/univers/alpha/joueur', [{ id: 'abime', packId: 'alpha' }]);
-    expect(
-      await screen.findByText('1 personnage enregistré est illisible : il n’est pas affiché.'),
-    ).toBeInTheDocument();
+  it('signale les personnages illisibles, dit pourquoi, garde leurs données, les supprime', async () => {
+    const avant = { createObjectURL: URL.createObjectURL, revokeObjectURL: URL.revokeObjectURL };
+    const creerUrl = vi.fn<(blob: Blob) => string>(() => 'blob:brut');
+    Object.assign(URL, { createObjectURL: creerUrl, revokeObjectURL: vi.fn() });
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    try {
+      const { contenu, utilisateur } = monter('/univers/alpha/joueur', [
+        { id: 'abime', packId: 'alpha', nom: 'Brenna' },
+        { id: 'beta-abime', packId: 'beta' },
+      ]);
+      expect(
+        await screen.findByText('1 personnage enregistré est illisible : il n’est pas affiché.'),
+      ).toBeInTheDocument();
+      await utilisateur.click(screen.getByText('Voir pourquoi, et récupérer ses données'));
+      expect(screen.getByText('Brenna')).toBeVisible();
+      await utilisateur.click(
+        screen.getByRole('button', { name: 'Télécharger ses données (JSON)' }),
+      );
+      expect(JSON.parse(await creerUrl.mock.calls[0]![0].text())).toMatchObject({ nom: 'Brenna' });
+      await utilisateur.click(screen.getByRole('button', { name: 'Supprimer Brenna' }));
+      await utilisateur.click(screen.getByRole('button', { name: 'Annuler' }));
+      await utilisateur.click(screen.getByRole('button', { name: 'Supprimer Brenna' }));
+      await utilisateur.click(
+        screen.getByRole('button', { name: 'Supprimer définitivement Brenna' }),
+      );
+      await waitFor(() => expect(contenu.has('abime')).toBe(false));
+      expect(screen.queryByText(/est illisible/)).not.toBeInTheDocument();
+      // Celui d'un autre système installé reste dans son univers.
+      expect(contenu.has('beta-abime')).toBe(true);
+    } finally {
+      Object.assign(URL, avant);
+      vi.restoreAllMocks();
+    }
   });
 
   it('explique pourquoi un système ne permet pas encore de créer', async () => {

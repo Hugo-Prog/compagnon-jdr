@@ -65,6 +65,10 @@ export const fr = {
       n === 1
         ? '1 personnage enregistré est illisible : il n’est pas affiché.'
         : `${n} personnages enregistrés sont illisibles : ils ne sont pas affichés.`,
+    illisiblesDetail: 'Voir pourquoi, et récupérer ses données',
+    telechargerBrut: 'Télécharger ses données (JSON)',
+    illisiblesAide:
+      'Garde d’abord ses données : le message dit quel champ pose problème. Envoie-le à qui maintient l’appli (sans le fichier s’il contient le texte de tes livres), puis supprime le personnage si tu veux.',
   },
   zoneFichier: {
     consigne: 'Glisse ton fichier ici, ou choisis-le sur ton appareil.',

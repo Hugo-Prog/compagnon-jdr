@@ -113,6 +113,20 @@ describe('personnages', () => {
     const liste = await s.lister('test');
     expect(liste.personnages).toHaveLength(1);
     expect(liste.illisibles).toBe(3);
+    expect(liste.detailsIllisibles.map((p) => [p.id, p.nom])).toEqual([
+      ['abime', 'abime'],
+      ['inconnu', 'inconnu'],
+      [null, '(sans nom)'],
+    ]);
+    expect(liste.detailsIllisibles[0]!.erreur).toMatch(/nom/);
+    expect(liste.detailsIllisibles[1]!.erreur).toBe('Le système « fate » n’est pas installé.');
+    // Ses données restent lisibles telles quelles, pour être gardées.
+    expect(JSON.parse((await s.donneesBrutes('abime'))!)).toEqual({
+      id: 'abime',
+      packId: 'test',
+      nom: 42,
+    });
+    expect(await s.donneesBrutes('absent')).toBeUndefined();
   });
 
   it('modifie, date la modification et enregistre (sauvegarde automatique)', async () => {
