@@ -121,6 +121,17 @@ describe('donneesFiche : le guerrier importé d’aide-dd', () => {
     expect(v.armor).toEqual({ lgt: true, med: true, hvy: true, shl: true });
     expect(v.weapons).toBe('Armes courantes, Armes de guerre');
     expect(v.tools).toBe('matériel de calligraphe');
+    // Un historique à outil au choix imprime l'outil retenu dans l'assistant.
+    const soldat = (outilHistorique: string) =>
+      donneesFiche(
+        {
+          ...guerrier,
+          choix: { ...guerrier.choix, historique: 'phbbgSoldier0000', outilHistorique },
+        },
+        srd,
+      ).tools;
+    expect(soldat('Dés')).toBe('Dés');
+    expect(soldat('')).toBe('un jeu au choix');
     expect(v.spAbility).toBe('');
     expect(v.slots).toEqual([]);
     expect(v.spells.map((s) => s[1])).toEqual(['Assistance', 'Bénédiction']);

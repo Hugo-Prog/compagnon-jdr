@@ -233,8 +233,12 @@ export function appliquerAction(
         );
         c.historique = texte(v);
         c.bonusHistorique = {};
+        c.outilHistorique = '';
         sansDoublons(p, d);
       }
+      break;
+    case 'outilHistorique':
+      c.outilHistorique = texte(v);
       break;
     case 'historiquePerso': {
       const h = c.historiquePerso;

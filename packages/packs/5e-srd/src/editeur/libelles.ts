@@ -65,6 +65,51 @@ export const NOM_ARMURE: Readonly<Record<string, string>> = {
   shl: 'boucliers',
 };
 
+/**
+ * Outils proposés quand un historique en laisse un « au choix », par famille (code des
+ * données : `choice:tool:art:*` → `art`). Noms des outils de la 5e, en français.
+ */
+export const OUTILS_AU_CHOIX: Readonly<Record<string, readonly string[]>> = {
+  art: [
+    'Matériel d’alchimiste',
+    'Matériel de brasseur',
+    'Matériel de calligraphe',
+    'Outils de charpentier',
+    'Outils de cartographe',
+    'Outils de cordonnier',
+    'Ustensiles de cuisinier',
+    'Outils de souffleur de verre',
+    'Outils de joaillier',
+    'Outils de tanneur',
+    'Outils de maçon',
+    'Matériel de peintre',
+    'Outils de potier',
+    'Outils de forgeron',
+    'Outils de bricoleur',
+    'Outils de tisserand',
+    'Outils de sculpteur sur bois',
+  ],
+  music: [
+    'Chalemie',
+    'Cor',
+    'Cornemuse',
+    'Flûte',
+    'Flûte de Pan',
+    'Luth',
+    'Lyre',
+    'Tambour',
+    'Tympanon',
+    'Viole',
+  ],
+  game: ['Cartes à jouer', 'Dés', 'Échecs draconiques', 'Jeu des trois dragons'],
+};
+
+/** La famille d'un outil au choix (`choice:tool:art:*` → `art`), ou undefined. */
+export function familleOutilAuChoix(outil: string | undefined): string | undefined {
+  if (!outil?.startsWith('choice:')) return undefined;
+  return Object.keys(OUTILS_AU_CHOIX).find((f) => outil.includes(`:${f}:`));
+}
+
 export const NOM_DEGATS: Readonly<Record<string, string>> = {
   acid: 'acide',
   bludgeoning: 'contondants',

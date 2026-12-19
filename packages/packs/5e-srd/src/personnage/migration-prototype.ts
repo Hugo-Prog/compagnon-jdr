@@ -135,6 +135,8 @@ function choixDepuis(p: PersonnageProto): Choix5e {
       sorts: p.customSub.spells.filter(Boolean),
     },
     historique: perso(p.bg),
+    // Le prototype ne gardait pas l'outil retenu d'un historique : à choisir dans l'assistant.
+    outilHistorique: '',
     historiquePerso: {
       nom: p.customBg.name,
       caracteristiques: p.customBg.abilities.filter(estCarac).slice(0, 3),
