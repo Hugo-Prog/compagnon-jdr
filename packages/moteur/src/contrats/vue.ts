@@ -170,6 +170,18 @@ export type BlocVue =
       readonly elements: readonly { readonly libelle: string; readonly valeur: string }[];
     }
   /**
+   * Un jet de dés à lancer d'un appui (compétence, sauvegarde, attaque, dégâts). L'interface
+   * le lance (au hasard, ou avec les dés physiques saisis) et montre le résultat. Pour un
+   * jet de d20 (`d20`), elle applique le mode choisi : avantage ou désavantage.
+   */
+  | {
+      readonly type: 'jet';
+      readonly libelle: string;
+      /** Formule de dés : `1d20+6`, `1d8+4`. */
+      readonly formule: string;
+      readonly d20?: boolean;
+    }
+  /**
    * Des cases à cocher en série (utilisations, emplacements) : `valeur` cases cochées sur
    * `max`. Renvoie le nouveau nombre de cases cochées.
    */

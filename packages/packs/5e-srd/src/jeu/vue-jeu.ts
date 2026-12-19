@@ -5,7 +5,13 @@
  */
 import type { Action, BlocVue, VuePage } from '@compagnon/moteur';
 import type { Donnees5e } from '../donnees/schemas.ts';
-import { calculerFiche, enMetres } from '../fiche/calculer-fiche.ts';
+import {
+  calculerFiche,
+  CODES_CARACS,
+  enMetres,
+  type CodeCompetence,
+} from '../fiche/calculer-fiche.ts';
+import { NOM_CARAC, NOM_COMPETENCE } from '../editeur/libelles.ts';
 import { COMPTEURS_5E, type Personnage5e } from '../personnage/personnage-5e.ts';
 import { signe } from '../regles/caracteristiques.ts';
 import { classeDe } from '../editeur/regles-assistant.ts';
@@ -97,6 +103,61 @@ export function vueJeu(p: Personnage5e, d: Donnees5e): VuePage {
       { libelle: 'Initiative', valeur: signe(fiche.initiative) },
       { libelle: 'Vitesse', valeur: enMetres(fiche.vitesse) },
       { libelle: 'Maîtrise', valeur: signe(fiche.maitrise) },
+    ],
+  });
+
+  // --- Jets : sauvegardes, compétences, initiative, attaques -------------------------
+  const d20 = (libelle: string, bonus: number): BlocVue => ({
+    type: 'jet',
+    libelle: `${libelle} ${signe(bonus)}`,
+    formule: bonus === 0 ? '1d20' : `1d20${bonus > 0 ? '+' : ''}${bonus}`,
+    d20: true,
+  });
+  const competences = (Object.keys(NOM_COMPETENCE) as CodeCompetence[]).sort((a, b) =>
+    NOM_COMPETENCE[a].localeCompare(NOM_COMPETENCE[b], 'fr'),
+  );
+  blocs.push({
+    type: 'groupe',
+    titre: 'Jets',
+    blocs: [
+      {
+        type: 'paragraphe',
+        ton: 'note',
+        texte:
+          'Touche un jet pour le lancer ; choisis l’avantage, le désavantage ou tes propres dés au-dessus.',
+      },
+      {
+        type: 'groupe',
+        titre: 'Sauvegardes',
+        enLigne: true,
+        blocs: CODES_CARACS.map((k) => d20(NOM_CARAC[k], fiche.sauvegardes[k].bonus)),
+      },
+      {
+        type: 'groupe',
+        titre: 'Compétences',
+        enLigne: true,
+        blocs: [
+          d20('Initiative', fiche.initiative),
+          ...competences.map((c) => d20(NOM_COMPETENCE[c], fiche.competences[c].bonus)),
+        ],
+      },
+      ...(fiche.attaques.length
+        ? [
+            {
+              type: 'groupe',
+              titre: 'Attaques',
+              enLigne: true,
+              blocs: fiche.attaques.flatMap((a): BlocVue[] => [
+                d20(`${a.nom} (attaque)`, a.toucher),
+                {
+                  type: 'jet',
+                  libelle: `${a.nom} (dégâts ${[a.degats, ...a.degatsEnPlus.map((x) => x.split(' ')[0])].join(' + ')})`,
+                  formule: [a.degats, ...a.degatsEnPlus.map((x) => x.split(' ')[0])].join('+'),
+                },
+              ]),
+            } satisfies BlocVue,
+          ]
+        : []),
     ],
   });
 

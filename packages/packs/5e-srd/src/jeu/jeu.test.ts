@@ -204,6 +204,28 @@ describe('vue de la fiche de jeu et ses actions', () => {
       principal: true,
       confirmation: expect.stringMatching(/^Repos long : PV au maximum/),
     });
+    // Jets : sauvegardes, compétences et initiative en d20, attaques et dégâts.
+    const jets = tous(page.blocs).filter((b) => b.type === 'jet');
+    const fiche = calculerFiche(aldric, srd);
+    expect(jets).toContainEqual({
+      type: 'jet',
+      libelle: `Charisme ${fiche.sauvegardes.cha.bonus >= 0 ? '+' : '−'}${Math.abs(fiche.sauvegardes.cha.bonus)}`,
+      formule: `1d20+${fiche.sauvegardes.cha.bonus}`,
+      d20: true,
+    });
+    expect(jets.filter((j) => 'd20' in j && j.d20)).toHaveLength(
+      6 + 1 + 18 + fiche.attaques.length,
+    );
+    const [attaque] = fiche.attaques;
+    expect(jets).toContainEqual(
+      expect.objectContaining({ formule: `1d20+${attaque!.toucher}`, d20: true }),
+    );
+    expect(jets).toContainEqual(
+      expect.objectContaining({
+        formule: attaque!.degats,
+        libelle: `${attaque!.nom} (dégâts ${attaque!.degats})`,
+      }),
+    );
     // Pas de jets contre la mort tant qu'il reste des PV.
     expect(trouver(aldric, 'cases', 'Succès')).toBeUndefined();
   });

@@ -1,0 +1,196 @@
+/* Jets de dés de la fiche de jeu : réglages, saisie des dés physiques, résultat, historique. */
+.panneau {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+  padding: 0.75rem;
+  background: var(--surface);
+  border: 2px solid var(--accent);
+  border-radius: var(--rayon);
+}
+
+.reglages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.modes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.etiquette {
+  font-weight: 600;
+  margin-right: 0.25rem;
+}
+
+.mode,
+.valider,
+.jet {
+  min-height: var(--cible);
+  padding: 0.3rem 0.8rem;
+  font: inherit;
+  font-weight: 600;
+  color: var(--texte);
+  background: var(--surface);
+  border: 2px solid var(--bordure);
+  border-radius: var(--rayon);
+  cursor: pointer;
+}
+
+.mode[aria-pressed='true'],
+.valider {
+  color: var(--accent-texte);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.mesDes {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: var(--cible);
+}
+
+.mesDes input {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.saisie p {
+  margin: 0 0 0.35rem;
+  font-weight: 600;
+}
+
+.valeurs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+
+.valeurs label {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.85rem;
+  color: var(--texte-doux);
+}
+
+.valeurs input {
+  width: 4.5rem;
+  min-height: var(--cible);
+  font: inherit;
+  font-size: 1.1rem;
+  border: 2px solid var(--bordure);
+  border-radius: var(--rayon);
+  padding: 0 0.5rem;
+}
+
+.flottant {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  left: 1rem;
+  z-index: 10;
+  max-width: 26rem;
+  margin: 0 auto;
+}
+
+.flottant:empty {
+  display: none;
+}
+
+.fermer {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+  width: var(--cible);
+  height: var(--cible);
+  font: inherit;
+  font-size: 1.4rem;
+  color: #ffffff;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.resultat {
+  position: relative;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 30%);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 0 0.75rem;
+  padding: 0.5rem 3rem 0.5rem 0.75rem;
+  color: #ffffff;
+  background: #11152a;
+  border-radius: var(--rayon);
+}
+
+.libelle {
+  opacity: 0.85;
+}
+
+.total {
+  grid-row: span 2;
+  font-size: 2.2rem;
+  font-weight: 800;
+}
+
+.detail {
+  font-size: 0.9rem;
+  opacity: 0.85;
+}
+
+.vingt,
+.un {
+  grid-column: 1 / -1;
+  font-weight: 700;
+}
+
+.vingt {
+  color: #7fd896;
+}
+
+.un {
+  color: #ffb4ab;
+}
+
+.vide {
+  margin: 0;
+  color: var(--texte-doux);
+}
+
+.historique {
+  margin: 0;
+  padding-left: 1.25rem;
+  font-size: 0.9rem;
+  color: var(--texte-doux);
+}
+
+.erreur {
+  margin: 0;
+  color: #b3261e;
+  font-weight: 600;
+}
+
+.jet:active {
+  border-color: var(--accent);
+}
+
+.seul {
+  font-weight: 800;
+}
+
+/* Dans un groupe en ligne, deux jets par ligne même sur un téléphone. */
+button.jet {
+  flex: 1 1 8rem;
+  align-self: stretch;
+  padding: 0.3rem 0.5rem;
+}

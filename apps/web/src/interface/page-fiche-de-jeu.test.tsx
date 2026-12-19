@@ -68,6 +68,8 @@ const editeur: EditeurPersonnage = {
         confirmation: 'Repos long : tout revient.',
       },
       { type: 'bouton', cle: 'cri', libelle: 'Cri', principal: true },
+      { type: 'jet', libelle: 'Athlétisme +5', formule: '1d20+5', d20: true },
+      { type: 'jet', libelle: 'Épée (dégâts)', formule: '1d8+3' },
     ],
   }),
   appliquer: (p, { cle, valeur }) => {
@@ -244,5 +246,77 @@ describe('fiche de jeu', () => {
   it('un personnage introuvable affiche l’erreur', async () => {
     monter('/univers/alpha/joueur/absent/jouer', []);
     expect(await screen.findByRole('alert')).toBeInTheDocument();
+  });
+});
+
+describe('jets de dés', () => {
+  const resultat = () => screen.getByRole('status');
+
+  it('lance au hasard, en normal puis avec avantage, et garde l’historique', async () => {
+    const { utilisateur } = monter('/univers/alpha/joueur/t/jouer', [thorin]);
+    expect(await screen.findByText('Touche un jet ci-dessous pour le lancer.')).toBeInTheDocument();
+    await utilisateur.click(screen.getByRole('button', { name: 'Athlétisme +5' }));
+    expect(resultat()).toHaveTextContent(/^×Athlétisme \+5(\d+)d20 : \d+ \+ 5/);
+    const total = Number(/\+5(\d+)d20/.exec(resultat().textContent!)![1]);
+    expect(total).toBeGreaterThanOrEqual(6);
+    expect(total).toBeLessThanOrEqual(25);
+
+    await utilisateur.click(screen.getByRole('button', { name: 'avantage' }));
+    expect(screen.getByRole('button', { name: 'avantage' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await utilisateur.click(screen.getByRole('button', { name: 'Athlétisme +5' }));
+    expect(resultat()).toHaveTextContent('Athlétisme +5 · avantage');
+    expect(resultat()).toHaveTextContent(/d20 : \d+ et \d+ \(garde \d+\) \+ 5/);
+    // Les dégâts ne sont pas des jets de d20 : pas d'avantage.
+    await utilisateur.click(screen.getByRole('button', { name: 'Épée (dégâts)' }));
+    expect(resultat()).toHaveTextContent(/^×Épée \(dégâts\)\d+d8 : \d+ \+ 3$/);
+    expect(screen.getByRole('list', { name: 'Jets précédents' }).children).toHaveLength(2);
+
+    await utilisateur.click(screen.getByRole('button', { name: 'Fermer le résultat' }));
+    expect(resultat()).toBeEmptyDOMElement();
+    expect(screen.getByRole('list', { name: 'Jets précédents' }).children).toHaveLength(3);
+  });
+
+  it('avec ses propres dés : saisie, 20 naturel, erreur sur une valeur impossible', async () => {
+    const { utilisateur } = monter('/univers/alpha/joueur/t/jouer', [thorin]);
+    await utilisateur.click(
+      await screen.findByRole('checkbox', { name: 'Je lance mes propres dés' }),
+    );
+    await utilisateur.click(screen.getByRole('button', { name: 'désavantage' }));
+    await utilisateur.click(screen.getByRole('button', { name: 'Athlétisme +5' }));
+    const saisie = screen.getByRole('group', {
+      name: 'Résultat de tes dés pour : Athlétisme +5 · désavantage',
+    });
+    await utilisateur.type(
+      within(saisie).getByRole('spinbutton', { name: 'Valeur du d20 n° 1' }),
+      '20',
+    );
+    await utilisateur.type(
+      within(saisie).getByRole('spinbutton', { name: 'Valeur du d20 n° 2' }),
+      '25',
+    );
+    await utilisateur.click(within(saisie).getByRole('button', { name: 'Valider' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('La valeur 25 est impossible sur un d20.');
+    await utilisateur.clear(within(saisie).getByRole('spinbutton', { name: 'Valeur du d20 n° 2' }));
+    await utilisateur.type(
+      within(saisie).getByRole('spinbutton', { name: 'Valeur du d20 n° 2' }),
+      '20',
+    );
+    await utilisateur.click(within(saisie).getByRole('button', { name: 'Valider' }));
+    expect(resultat()).toHaveTextContent('25');
+    expect(resultat()).toHaveTextContent('20 naturel !');
+    expect(screen.queryByRole('group', { name: /Résultat de tes dés/ })).not.toBeInTheDocument();
+
+    // Annuler une saisie ; un 1 naturel est signalé aussi.
+    await utilisateur.click(screen.getByRole('button', { name: 'Épée (dégâts)' }));
+    await utilisateur.click(screen.getByRole('button', { name: 'Annuler' }));
+    expect(screen.queryByRole('group', { name: /Résultat de tes dés/ })).not.toBeInTheDocument();
+    await utilisateur.click(screen.getByRole('button', { name: 'normal' }));
+    await utilisateur.click(screen.getByRole('button', { name: 'Athlétisme +5' }));
+    await utilisateur.type(screen.getByRole('spinbutton', { name: 'Valeur du d20 n° 1' }), '1');
+    await utilisateur.click(screen.getByRole('button', { name: 'Valider' }));
+    expect(resultat()).toHaveTextContent('1 naturel');
   });
 });
