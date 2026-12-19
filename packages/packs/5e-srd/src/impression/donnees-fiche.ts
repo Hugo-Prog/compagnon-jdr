@@ -299,7 +299,12 @@ export function donneesFiche(personnage: Personnage5e, d: Donnees5e): ValeursFic
       ? choix.historiquePerso.outil
       : d.historiques.find((h) => h.id === choix.historique)?.tool;
   const tools = [
-    outilHistorique ? nomOutil(outilHistorique) : '',
+    // L'outil retenu dans l'assistant, quand l'historique en laisse un au choix.
+    outilHistorique?.startsWith('choice:') && choix.outilHistorique
+      ? choix.outilHistorique
+      : outilHistorique
+        ? nomOutil(outilHistorique)
+        : '',
     ...(classe?.tools ?? []).map(nomOutil),
     ...f.maitrisesPerso.outils,
   ]

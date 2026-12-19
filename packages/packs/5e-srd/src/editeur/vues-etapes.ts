@@ -20,12 +20,14 @@ import { signe } from '../regles/caracteristiques.ts';
 import {
   ABREGE_CARAC,
   ALIGNEMENTS,
+  familleOutilAuChoix,
   NOM_ARMURE,
   NOM_CARAC,
   NOM_COMPETENCE,
   NOM_ECOLE,
   NOM_OBJET_AU_CHOIX,
   NOM_TAILLE,
+  OUTILS_AU_CHOIX,
   pluriel,
 } from './libelles.ts';
 import {
@@ -380,6 +382,20 @@ function etapeHistorique(p: Personnage5e, d: Donnees5e): VuePage {
             { terme: 'Outil', definition: nomOutil(h.tool) },
           ],
         },
+        ...(familleOutilAuChoix(h.tool)
+          ? [
+              {
+                type: 'choixUnique',
+                cle: 'outilHistorique',
+                titre: 'Ton outil',
+                valeur: p.choix.outilHistorique || null,
+                options: OUTILS_AU_CHOIX[familleOutilAuChoix(h.tool)!]!.map((o) => ({
+                  valeur: o,
+                  libelle: o,
+                })),
+              } satisfies BlocVue,
+            ]
+          : []),
         { type: 'elements', titre: 'Don d’origine', elements: [element(d, h.feat)] },
       ],
     });

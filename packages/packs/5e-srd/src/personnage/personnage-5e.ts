@@ -51,6 +51,8 @@ export const choix5e = z.strictObject({
     sorts: ids,
   }),
   historique: z.string().min(1).nullable(),
+  /** Outil retenu quand l'historique en laisse un au choix (« Outils de forgeron »). */
+  outilHistorique: z.string().default(''),
   historiquePerso: z.strictObject({
     nom: z.string(),
     caracteristiques: z.array(codeCarac).max(3),
@@ -138,6 +140,7 @@ export function choixVides(): Choix5e {
     sousClasse: null,
     sousClassePerso: { nom: '', aptitudes: [], sorts: [] },
     historique: null,
+    outilHistorique: '',
     historiquePerso: { nom: '', caracteristiques: [], competences: [], don: '', outil: '' },
     espece: null,
     taille: '',
