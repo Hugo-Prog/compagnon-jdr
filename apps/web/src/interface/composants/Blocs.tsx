@@ -27,10 +27,13 @@ const cleDe = (bloc: BlocVue, i: number) => `${i}-${bloc.type}-${'cle' in bloc ?
 
 function Badges({
   perso,
+  pack,
   vo,
   etiquettes,
 }: {
   perso?: boolean;
+  /** Nom du pack perso, ajouté au badge « perso ». */
+  pack?: string;
   vo?: boolean;
   etiquettes?: readonly string[];
 }) {
@@ -42,7 +45,11 @@ function Badges({
           {e}
         </span>
       ))}
-      {perso && <span className={`${styles.badge} ${styles.badgePerso}`}>{fr.blocs.perso}</span>}
+      {perso && (
+        <span className={`${styles.badge} ${styles.badgePerso}`}>
+          {pack ? fr.blocs.persoDuPack(pack) : fr.blocs.perso}
+        </span>
+      )}
       {vo && (
         <span className={styles.badge} title={fr.blocs.voTitre}>
           {fr.blocs.vo}
@@ -57,7 +64,7 @@ function Element({ element }: { element: ElementVue }) {
     <>
       <span className={styles.nomElement}>{element.nom}</span>
       {element.precision && <span className={styles.precision}>{element.precision}</span>}
-      <Badges perso={element.perso} vo={element.vo} />
+      <Badges perso={element.perso} pack={element.pack} vo={element.vo} />
     </>
   );
   if (!element.html) return <li className={styles.element}>{entete}</li>;
@@ -80,7 +87,7 @@ function Options({ options }: { options: readonly OptionVue[] }) {
     <option key={o.valeur} value={o.valeur} disabled={o.desactivee}>
       {o.libelle}
       {o.detail ? ` (${o.detail})` : ''}
-      {o.perso ? ` · ${fr.blocs.perso}` : ''}
+      {o.perso ? ` · ${o.pack ? fr.blocs.persoDuPack(o.pack) : fr.blocs.perso}` : ''}
     </option>
   );
   return (
@@ -285,7 +292,7 @@ function Bloc({
                 >
                   <span className={styles.nomCarte}>{o.libelle}</span>
                   {o.detail && <span className={styles.detail}>{o.detail}</span>}
-                  <Badges perso={o.perso} etiquettes={o.etiquettes} />
+                  <Badges perso={o.perso} pack={o.pack} etiquettes={o.etiquettes} />
                 </button>
               );
             })}
@@ -320,7 +327,7 @@ function Bloc({
                   <span>
                     {o.libelle}
                     {o.detail && <small className={styles.detail}> {o.detail}</small>}
-                    <Badges perso={o.perso} etiquettes={o.etiquettes} />
+                    <Badges perso={o.perso} pack={o.pack} etiquettes={o.etiquettes} />
                   </span>
                 </label>
               );

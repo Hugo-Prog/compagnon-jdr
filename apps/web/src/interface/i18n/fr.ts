@@ -190,6 +190,7 @@ export const fr = {
   },
   blocs: {
     perso: 'perso',
+    persoDuPack: (pack: string) => `perso · ${pack}`,
     vo: 'VO',
     voTitre: 'Texte resté en anglais',
     aucun: '—',

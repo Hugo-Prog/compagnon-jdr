@@ -91,6 +91,12 @@ const editeur: EditeurPersonnage = {
           options: [
             { valeur: 'barbare', libelle: 'Barbare', detail: 'Rage.', etiquettes: ['d12'] },
             { valeur: 'serment', libelle: 'Mon serment', perso: true },
+            {
+              valeur: 'lanterne',
+              libelle: 'Serment de la Lanterne',
+              perso: true,
+              pack: 'Mes livres',
+            },
           ],
         },
       ],
@@ -109,6 +115,7 @@ const editeur: EditeurPersonnage = {
         elements: [
           { nom: 'Rage', precision: 'Niveau 1', html: '<p>Fureur sacrée.</p>' },
           { nom: 'Vœu', perso: true },
+          { nom: 'Lueur', perso: true, pack: 'Mes livres' },
           { nom: 'Danger Sense', vo: true },
         ],
       },
@@ -311,6 +318,9 @@ describe('assistant', () => {
     const barbare = screen.getByRole('button', { name: /Barbare/ });
     expect(barbare).toHaveAttribute('aria-pressed', 'false');
     expect(screen.getByRole('button', { name: /Mon serment/ })).toHaveTextContent('perso');
+    expect(screen.getByRole('button', { name: /Serment de la Lanterne/ })).toHaveTextContent(
+      'perso · Mes livres',
+    );
     await utilisateur.click(barbare);
     expect(barbare).toHaveAttribute('aria-pressed', 'true');
     expect(statut()).toHaveTextContent(
@@ -401,6 +411,7 @@ describe('mon personnage', () => {
     await utilisateur.click(within(aptitudes).getByText('Rage'));
     expect(within(aptitudes).getByText('Fureur sacrée.')).toBeVisible();
     expect(within(aptitudes).getByText('perso')).toBeInTheDocument();
+    expect(within(aptitudes).getByText('perso · Mes livres')).toBeInTheDocument();
     expect(within(aptitudes).getByText('VO')).toBeInTheDocument();
 
     const xp = screen.getByLabelText('XP');
