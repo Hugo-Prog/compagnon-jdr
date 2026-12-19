@@ -19,6 +19,18 @@ export interface ListePersonnages {
   readonly personnages: readonly Personnage[];
   /** Nombre de personnages stockés mais illisibles (abîmés ou d'un format inconnu). */
   readonly illisibles: number;
+  /** Chaque personnage illisible de cet univers (ou d'un système inconnu), avec la raison. */
+  readonly detailsIllisibles: readonly PersonnageIllisible[];
+}
+
+/** Un personnage stocké que la validation refuse : de quoi comprendre et le récupérer. */
+export interface PersonnageIllisible {
+  /** Identifiant, s'il en a un (sans lui, ni téléchargement ni suppression possibles). */
+  readonly id: string | null;
+  /** Son nom, ou à défaut son identifiant. */
+  readonly nom: string;
+  /** Le message de validation : quel champ pose problème. */
+  readonly erreur: string;
 }
 
 /** Un format d'une autre appli que le système sait importer. */
@@ -81,6 +93,11 @@ export interface ServicesPersonnages {
    */
   importerJson(packId: string, texte: string): Promise<Resultat<ImportJson>>;
   supprimer(id: string): Promise<void>;
+  /**
+   * Les données stockées d'un personnage, telles quelles, même illisible : pour les garder
+   * ou les faire analyser avant de le supprimer. Undefined s'il n'existe pas.
+   */
+  donneesBrutes(id: string): Promise<string | undefined>;
   /**
    * Ouvre un personnage pour l'assistant ou le résumé : le système prépare son éditeur,
    * avec les packs perso de l'utilisateur.
@@ -154,14 +171,28 @@ export function creerServicesPersonnages(dependances: {
     async lister(packId) {
       const bruts = await depot.listerBruts();
       const personnages: Personnage[] = [];
-      let illisibles = 0;
+      const detailsIllisibles: PersonnageIllisible[] = [];
       for (const brut of bruts) {
         const resultat = valider(brut);
-        if (!resultat.ok) illisibles++;
-        else if (resultat.valeur.packId === packId) personnages.push(resultat.valeur);
+        if (resultat.ok) {
+          if (resultat.valeur.packId === packId) personnages.push(resultat.valeur);
+          continue;
+        }
+        // Un personnage d'un autre système installé reste dans son univers ; un personnage
+        // sans système reconnu apparaît partout, pour qu'on puisse le retrouver.
+        const autre = champ(brut, 'packId');
+        const installe = catalogue.lister().some((x) => x.manifeste.id === autre);
+        if (typeof autre === 'string' && autre !== packId && installe) continue;
+        const id = champ(brut, 'id');
+        const nom = champ(brut, 'nom');
+        detailsIllisibles.push({
+          id: typeof id === 'string' ? id : null,
+          nom: typeof nom === 'string' && nom ? nom : typeof id === 'string' ? id : '(sans nom)',
+          erreur: resultat.erreur,
+        });
       }
       personnages.sort((a, b) => b.majLe.localeCompare(a.majLe));
-      return { personnages, illisibles };
+      return { personnages, illisibles: detailsIllisibles.length, detailsIllisibles };
     },
 
     lire,
@@ -265,6 +296,11 @@ export function creerServicesPersonnages(dependances: {
     },
 
     supprimer: (id) => depot.supprimer(id),
+
+    async donneesBrutes(id) {
+      const brut = await depot.lireBrut(id);
+      return brut === undefined ? undefined : `${JSON.stringify(brut, null, 2)}\n`;
+    },
 
     proposeAssistant: (packId) => !!systeme(packId)?.editeur,
 

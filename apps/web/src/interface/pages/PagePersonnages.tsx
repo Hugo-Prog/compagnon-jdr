@@ -8,6 +8,7 @@ import type {
 } from '../../application/cas-usage/personnages.ts';
 import { AvisExport, useExport } from '../composants/Export.tsx';
 import { Gabarit } from '../composants/Gabarit.tsx';
+import { telechargerTexte } from '../telecharger.ts';
 import { fr } from '../i18n/fr.ts';
 import { useServices } from '../services.tsx';
 import { useUniversCourant } from '../univers-courant.ts';
@@ -17,6 +18,14 @@ import styles from './pages.module.css';
 const formatDate = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeStyle: 'short' });
 
 /** Espace du joueur : ses personnages, enregistrés sur l'appareil. */
+/** Un nom de fichier sans accents ni caractères spéciaux. */
+const nomFichier = (nom: string) =>
+  nom
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .replace(/[^\w -]/g, '')
+    .trim() || 'sans nom';
+
 export function PagePersonnages() {
   const univers = useUniversCourant();
   const { personnages: services, packsPerso, impression } = useServices();
@@ -99,6 +108,19 @@ export function PagePersonnages() {
   const formats = services.formatsImport(univers.id);
   const assistant = services.proposeAssistant(univers.id);
   const json = services.proposeJson(univers.id);
+
+  /** Garde les données d'un personnage illisible, telles quelles, avant toute suppression. */
+  const telechargerBrut = async (id: string, nomPerso: string) => {
+    const texte = await services.donneesBrutes(id);
+    if (texte !== undefined)
+      telechargerTexte(`Personnage illisible ${nomFichier(nomPerso)}.json`, texte);
+  };
+
+  const supprimerIllisible = async (id: string) => {
+    await services.supprimer(id);
+    setASupprimer(null);
+    recharger();
+  };
 
   const supprimer = async (personnage: Personnage) => {
     await services.supprimer(personnage.id);
@@ -309,7 +331,59 @@ export function PagePersonnages() {
             </ul>
           )}
           {liste.illisibles > 0 && (
-            <p role="status">{fr.personnages.illisibles(liste.illisibles)}</p>
+            <div className={styles.rapport}>
+              <p role="status">{fr.personnages.illisibles(liste.illisibles)}</p>
+              <details>
+                <summary>{fr.personnages.illisiblesDetail}</summary>
+                <ul>
+                  {liste.detailsIllisibles.map((p, i) => (
+                    <li key={p.id ?? i}>
+                      <strong>{p.nom}</strong>
+                      <pre className={styles.erreurDetaillee}>{p.erreur}</pre>
+                      {p.id && (
+                        <span className={styles.actions}>
+                          <button
+                            type="button"
+                            className={styles.bouton}
+                            onClick={() => void telechargerBrut(p.id!, p.nom)}
+                          >
+                            {fr.personnages.telechargerBrut}
+                          </button>
+                          {aSupprimer === p.id ? (
+                            <>
+                              <button
+                                type="button"
+                                className={`${styles.bouton} ${styles.boutonDanger}`}
+                                onClick={() => void supprimerIllisible(p.id!)}
+                              >
+                                {fr.personnages.confirmer(p.nom)}
+                              </button>
+                              <button
+                                type="button"
+                                className={styles.bouton}
+                                onClick={() => setASupprimer(null)}
+                              >
+                                {fr.personnages.annuler}
+                              </button>
+                            </>
+                          ) : (
+                            <button
+                              type="button"
+                              className={styles.bouton}
+                              aria-label={`${fr.personnages.supprimer} ${p.nom}`}
+                              onClick={() => setASupprimer(p.id)}
+                            >
+                              {fr.personnages.supprimer}
+                            </button>
+                          )}
+                        </span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+                <p className={styles.intro}>{fr.personnages.illisiblesAide}</p>
+              </details>
+            </div>
           )}
         </>
       )}
