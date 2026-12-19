@@ -663,3 +663,27 @@ describe('outil au choix d’un historique', () => {
     expect(lu.ok && lu.valeur.choix.outilHistorique).toBe('');
   });
 });
+
+describe('nom du pack perso à côté du badge', () => {
+  it('les options et éléments d’un pack portent son nom', () => {
+    const pack = lirePackPerso5e(modelePackPerso, srd);
+    if (!pack.ok) throw new Error(pack.erreur);
+    const e = creerEditeur5e(fusionnerPacksPerso(srd, [pack.valeur]));
+    let p = nouveauPersonnage5e('n', maintenant);
+    for (const [cle, valeur] of [
+      ['niveau', 3],
+      ['classe', 'paladin'],
+    ] as const)
+      p = e.appliquer(p, { cle, valeur }) as Personnage5e;
+    const sousClasses = bloc(e.etape(p, 'sous-classe'), 'sousClasse') as unknown as {
+      options: { libelle: string; perso?: boolean; pack?: string }[];
+    };
+    expect(sousClasses.options.find((o) => o.libelle === 'Serment de la Lanterne')).toMatchObject({
+      perso: true,
+      pack: 'Exemple inventé',
+    });
+    // Le choix « Mon propre serment » reste perso, sans pack.
+    expect(sousClasses.options.at(-1)).toMatchObject({ perso: true });
+    expect(sousClasses.options.at(-1)?.pack).toBeUndefined();
+  });
+});

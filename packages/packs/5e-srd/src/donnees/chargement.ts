@@ -8,7 +8,9 @@ import { donnees5e, type Donnees5e } from './schemas.ts';
 import { echec, succes, type Resultat } from '@compagnon/moteur';
 
 /** Lit les fichiers bruts, sans validation. */
-export async function lireDonneesBrutes(): Promise<Record<keyof Donnees5e, unknown>> {
+export async function lireDonneesBrutes(): Promise<
+  Record<Exclude<keyof Donnees5e, 'packs'>, unknown>
+> {
   const [classes, especes, historiques, aptitudes, dons, sorts, objets] = await Promise.all([
     import('../../donnees/classes.json'),
     import('../../donnees/especes.json'),

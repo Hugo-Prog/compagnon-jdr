@@ -11,7 +11,7 @@ import {
   enMetres,
   type CodeCompetence,
 } from '../fiche/calculer-fiche.ts';
-import { estPerso, texteEnHtml } from '../pack-perso/pack-perso-5e.ts';
+import { marquePerso, texteEnHtml } from '../pack-perso/pack-perso-5e.ts';
 import { COMPTEURS_5E, PERSO, type Personnage5e } from '../personnage/personnage-5e.ts';
 import { niveauDepuisXp, signe, XP_PAR_NIVEAU } from '../regles/caracteristiques.ts';
 import {
@@ -181,7 +181,7 @@ export function vueResume(p: Personnage5e, d: Donnees5e): VuePage {
           nom: nomDe(d, id),
           precision: precision?.(id) ?? `Niveau ${d.sorts[id]!.lvl}`,
           html: d.sorts[id]!.desc,
-          ...(estPerso(id) ? { perso: true } : {}),
+          ...marquePerso(d, id),
         }));
     const toujours = new Map(fiche.sortsToujoursPrepares.map((s) => [s.id, s.source]));
     blocs.push({
@@ -218,7 +218,7 @@ export function vueResume(p: Personnage5e, d: Donnees5e): VuePage {
         nom: a.nom,
         precision: a.niveau ? `${a.source} · niveau ${a.niveau}` : a.source,
         ...(html ? { html } : {}),
-        ...(a.perso ? { perso: true } : {}),
+        ...(a.perso ? { perso: true, ...(a.id ? marquePerso(d, a.id) : {}) } : {}),
         ...(donnee && !donnee.fr && !a.perso ? { vo: true } : {}),
       };
     }),

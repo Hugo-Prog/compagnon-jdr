@@ -30,6 +30,8 @@ export interface OptionVue {
   readonly etiquettes?: readonly string[];
   /** Contenu hors licence ouverte : badge « perso ». */
   readonly perso?: boolean;
+  /** Nom du pack perso d'où vient l'option, affiché avec le badge. */
+  readonly pack?: string;
   /** Option visible mais impossible à prendre, avec sa raison dans `detail`. */
   readonly desactivee?: boolean;
   /** Pour une liste déroulante : nom du groupe d'options (« Sorts de niveau 1 »). */
@@ -44,6 +46,8 @@ export interface ElementVue {
   /** Texte HTML fourni par le pack : déjà échappé ou issu de ses données. */
   readonly html?: string;
   readonly perso?: boolean;
+  /** Nom du pack perso d'où vient l'élément, affiché avec le badge. */
+  readonly pack?: string;
   /** Texte resté en anglais : badge « VO ». */
   readonly vo?: boolean;
 }

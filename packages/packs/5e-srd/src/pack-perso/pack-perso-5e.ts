@@ -1309,7 +1309,23 @@ export function fusionnerPacksPerso(srd: Donnees5e, packs: readonly PackPerso5e[
       srd.objets,
       packs.map((p) => p.objets),
     ),
+    ...(packs.length > 0 && {
+      packs: { ...srd.packs, ...Object.fromEntries(packs.map((p) => [p.id, p.nom])) },
+    }),
   };
+}
+
+/**
+ * Le badge « perso » d'un élément des données : le nom de son pack si les données le
+ * connaissent. Rien pour un élément du SRD.
+ */
+export function marquePerso(
+  d: Pick<Donnees5e, 'packs'>,
+  id: string,
+): { perso?: true; pack?: string } {
+  if (!estPerso(id)) return {};
+  const pack = d.packs?.[id.split(':')[1] ?? ''];
+  return pack ? { perso: true, pack } : { perso: true };
 }
 
 function reunir<T>(
