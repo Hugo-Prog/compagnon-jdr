@@ -313,3 +313,53 @@ fieldset.formulaire {
 .piedAssistant p {
   margin: 0 0 0.5rem;
 }
+
+/* Case à cocher dans une ligne de filtres. */
+.caseACocher {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--cible);
+}
+
+.caseACocher input {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.champ select {
+  min-height: var(--cible);
+  padding: 0 0.5rem;
+  font: inherit;
+  color: inherit;
+  background: var(--surface);
+  border: 2px solid var(--bordure);
+  border-radius: var(--rayon);
+}
+
+/* Saisie d'un texte collé (page « Contenu du pack »). */
+.saisieTexte {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0.5rem 0;
+}
+
+.saisieTexte label {
+  font-weight: 600;
+}
+
+.saisieTexte small {
+  color: var(--texte-doux);
+}
+
+.saisieTexte textarea {
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  font: inherit;
+  color: inherit;
+  background: var(--surface);
+  border: 2px solid var(--bordure);
+  border-radius: var(--rayon);
+  resize: vertical;
+}

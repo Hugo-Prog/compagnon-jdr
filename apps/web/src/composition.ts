@@ -16,15 +16,17 @@ import { creerDepotPersonnagesIndexedDB } from './infrastructure/depot-personnag
 import { empreinteWebCrypto } from './infrastructure/empreinte-webcrypto.ts';
 import { creerGenerateurPdfLib } from './infrastructure/generateur-pdf-pdflib.ts';
 import { policeCaveat } from './infrastructure/police-caveat.ts';
+import { creerStockageAppareilNavigateur } from './infrastructure/stockage-appareil-navigateur.ts';
 import type { Services } from './interface/services.tsx';
 
 export function composerServices(): Services {
   const base = new BaseLocale();
   const horloge = { maintenant: () => new Date() };
   const depotPacksPerso = creerDepotPacksPersoIndexedDB(base);
+  const depotPersonnages = creerDepotPersonnagesIndexedDB(base);
   const personnages = creerServicesPersonnages({
     catalogue: cataloguePacksLivres,
-    depot: creerDepotPersonnagesIndexedDB(base),
+    depot: depotPersonnages,
     packsPerso: depotPacksPerso,
     horloge,
     identifiants: { nouveau: () => globalThis.crypto.randomUUID() },
@@ -38,6 +40,8 @@ export function composerServices(): Services {
     packsPerso: creerServicesPacksPerso({
       catalogue: cataloguePacksLivres,
       depot: depotPacksPerso,
+      personnages: depotPersonnages,
+      stockage: creerStockageAppareilNavigateur(),
       horloge,
     }),
     impression: creerServicesImpression({

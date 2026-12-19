@@ -129,7 +129,8 @@ function apresNiveau(p: Personnage5e, d: Donnees5e) {
   for (const palier of Object.keys(c.ameliorations))
     if (Number(palier) > c.niveau) delete c.ameliorations[palier];
   for (const cle of Object.keys(c.choixAptitudes)) {
-    if (Number(cle.split('@')[1]) <= c.niveau) continue;
+    // Les choix d'apports (`apport:…`) ne dépendent pas du niveau : ils restent.
+    if (cle.startsWith('apport:') || Number(cle.split('@')[1]) <= c.niveau) continue;
     for (const option of c.choixAptitudes[cle] ?? []) delete c.sortsAuChoix[option];
     delete c.choixAptitudes[cle];
   }
@@ -147,10 +148,14 @@ function apresClasse(p: Personnage5e, d: Donnees5e, ancienneClasse: Choix5e['cla
   c.classe = nouvelle;
   for (const options of Object.values(c.choixAptitudes))
     for (const option of options) delete c.sortsAuChoix[option];
+  // Les choix d'apports de l'espèce, de l'historique ou d'un don ne dépendent pas de la classe.
+  const apports = Object.fromEntries(
+    Object.entries(c.choixAptitudes).filter(([cle]) => cle.startsWith('apport:')),
+  );
   Object.assign(c, {
     sousClasse: null,
     competences: [],
-    choixAptitudes: {},
+    choixAptitudes: apports,
     sortsMineurs: [],
     sortsPrepares: [],
     ameliorations: {},

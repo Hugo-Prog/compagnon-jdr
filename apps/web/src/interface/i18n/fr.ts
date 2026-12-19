@@ -65,15 +65,20 @@ export const fr = {
         ? '1 personnage enregistré est illisible : il n’est pas affiché.'
         : `${n} personnages enregistrés sont illisibles : ils ne sont pas affichés.`,
   },
+  zoneFichier: {
+    consigne: 'Glisse ton fichier ici, ou choisis-le sur ton appareil.',
+    choisir: 'Choisir un fichier',
+  },
   packsPerso: {
     lien: 'Mes packs perso',
     titre: 'Mes packs perso',
     intro:
-      'Un pack perso ajoute le contenu de tes propres livres (sous-classes, historiques, dons, sorts) à cet univers. Il reste sur cet appareil : l’appli ne l’envoie nulle part et ne le publie jamais.',
+      'Un pack perso ajoute le contenu de tes propres livres (espèces, sous-classes, historiques, dons, sorts, objets) à cet univers. Il reste sur cet appareil : l’appli ne l’envoie nulle part et ne le publie jamais.',
     importer: 'Importer un pack perso (fichier JSON)',
     modele: 'Télécharger le modèle',
+    schema: 'Télécharger le schéma (pour ton éditeur)',
     aideModele:
-      'Le modèle contient un exemple inventé, avec un commentaire pour chaque champ. Remplace-le par le contenu de tes livres, puis importe le fichier.',
+      'Le modèle contient un exemple inventé, avec un commentaire pour chaque champ. Remplace-le par le contenu de tes livres, puis importe le fichier. Range le schéma à côté du fichier : ton éditeur de texte (VS Code…) proposera alors les clés et les valeurs, et soulignera les erreurs. Les textes peuvent rester vides : tu les colleras dans l’appli.',
     chargement: 'Chargement de tes packs perso…',
     vide: 'Aucun pack perso pour l’instant.',
     importe: (nom: string) => `« ${nom} » est importé.`,
@@ -87,6 +92,60 @@ export const fr = {
     supprimer: 'Supprimer',
     confirmer: (nom: string) => `Supprimer définitivement ${nom}`,
     annuler: 'Annuler',
+    voirContenu: 'Voir le contenu',
+    telechargerFichier: 'Télécharger mon fichier',
+    // Aperçu avant l'import
+    apercuTitre: (nom: string) => `Aperçu de « ${nom} »`,
+    apercuNouveau: 'Nouveau pack : rien n’est encore enregistré.',
+    apercuRemplace:
+      'Un pack de même identifiant est installé : l’importer le remplacera. Rien n’est encore enregistré.',
+    ajoutes: (n: number) => `Ajoutés (${n})`,
+    modifies: (n: number) => `Modifiés (${n})`,
+    retires: (n: number) => `Retirés (${n})`,
+    aucunChangement: 'Aucun changement par rapport à la version installée.',
+    element: (famille: string, nom: string) => `${famille} : ${nom}`,
+    personnagesTouches:
+      'Attention : ces personnages utilisent des éléments que le nouveau fichier retire. Ils les perdront.',
+    utilisation: (nom: string, elements: readonly string[]) => `${nom} (${elements.join(', ')})`,
+    confirmerImport: 'Importer',
+    annulerImport: 'Annuler l’import',
+    importAnnule: 'Import annulé : rien n’a été enregistré.',
+    // Suppression
+    utiliseParAvant: 'Ces personnages utilisent ce pack et perdront ses éléments :',
+    // Stockage de l'appareil
+    stockageProtege: 'Stockage protégé : ton navigateur ne l’effacera pas sans ton accord.',
+    stockageNonProtege:
+      'Ton navigateur peut effacer ces données s’il manque de place : garde ton fichier sur ton ordinateur pour pouvoir le réimporter.',
+    // Page « Contenu du pack »
+    contenuTitre: (nom: string) => `Contenu de « ${nom} »`,
+    contenuIntro:
+      'Le contenu de ton fichier. Tu peux coller le texte de chaque élément depuis ton livre : il reste sur cet appareil et survit à un réimport du même pack. Pour le reste (noms, niveaux, sorts…), modifie le fichier puis réimporte-le.',
+    introuvable: 'Ce pack perso n’est pas installé sur cet appareil.',
+    retourPacks: 'Revenir à mes packs perso',
+    // Recherche et filtres
+    rechercher: 'Rechercher',
+    rechercheAide: 'Nom, détail ou texte, accents facultatifs',
+    famille: 'Famille',
+    toutesFamilles: 'Toutes les familles',
+    sansTexte: 'Seulement les éléments sans texte',
+    resultats: (n: number, total: number) =>
+      n === total
+        ? `${total} élément${total > 1 ? 's' : ''}`
+        : `${n} élément${n > 1 ? 's' : ''} sur ${total}`,
+    aucunResultat: 'Aucun élément ne correspond à ta recherche.',
+    // Textes collés dans l'appli
+    badgeTexteColle: 'texte collé',
+    badgeSansTexte: 'texte à compléter',
+    collerTexte: 'Coller le texte de mon livre',
+    modifierTexte: 'Modifier le texte',
+    champTexte: (nom: string) => `Texte de « ${nom} »`,
+    aideTexte:
+      'Colle ici le texte de ton propre livre. Il reste sur cet appareil, avec ton pack : l’appli ne l’envoie nulle part. Une ligne vide commence un nouveau paragraphe.',
+    enregistrerTexte: 'Enregistrer le texte',
+    annulerTexte: 'Annuler',
+    revenirTexteFichier: 'Revenir au texte du fichier',
+    texteEnregistre: (nom: string) => `Texte de « ${nom} » enregistré sur cet appareil.`,
+    texteOublie: (nom: string) => `« ${nom} » reprend le texte de ton fichier.`,
     illisibles: (n: number) =>
       n === 1
         ? '1 pack perso enregistré est illisible : il n’est pas affiché. Réimporte-le après l’avoir corrigé.'

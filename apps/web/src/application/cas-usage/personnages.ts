@@ -8,7 +8,8 @@ import {
   type Resultat,
 } from '@compagnon/moteur';
 import type { CatalogueSystemes } from '../ports/catalogue-systemes.ts';
-import type { DepotPacksPerso, LignePackPerso } from '../ports/depot-packs-perso.ts';
+import type { DepotPacksPerso } from '../ports/depot-packs-perso.ts';
+import { contenusPacksPerso } from './contenus-packs-perso.ts';
 import type { DepotPersonnages } from '../ports/depot-personnages.ts';
 import type { GenerateurIdentifiants, Horloge } from '../ports/horloge.ts';
 
@@ -141,10 +142,7 @@ export function creerServicesPersonnages(dependances: {
 
   /** Les fichiers des packs perso de l'utilisateur pour ce système. */
   const packsPersoDe = async (packId: string) =>
-    (await packsPerso.lister())
-      .map((ligne) => ligne as Partial<LignePackPerso> | undefined)
-      .filter((ligne) => ligne?.systeme === packId)
-      .map((ligne) => ligne?.contenu);
+    contenusPacksPerso(await packsPerso.lister(), packId, catalogue);
 
   const lire = async (id: string) => {
     const brut = await depot.lireBrut(id);

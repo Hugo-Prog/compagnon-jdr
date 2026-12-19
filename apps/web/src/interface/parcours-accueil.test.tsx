@@ -10,7 +10,7 @@ import {
 } from '../application/cas-usage/accueil.ts';
 import { creerServicesPacksPerso } from '../application/cas-usage/packs-perso.ts';
 import { creerServicesPersonnages } from '../application/cas-usage/personnages.ts';
-import { impressionFactice } from './impression-factice.ts';
+import { impressionFactice, stockageFactice } from './impression-factice.ts';
 import { FournisseurServices } from './services.tsx';
 import { routes } from './routes.tsx';
 
@@ -147,6 +147,8 @@ describe('accueil : univers puis rôle', () => {
 function sansPacksPerso(catalogue: { lister: () => readonly SystemeDeJeu[] }) {
   return creerServicesPacksPerso({
     catalogue,
+    personnages: { listerBruts: () => Promise.resolve([]) },
+    stockage: stockageFactice,
     depot: {
       lister: async () => [],
       lire: async () => undefined,

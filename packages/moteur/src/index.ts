@@ -70,6 +70,8 @@ export {
   lireEnveloppePackPerso,
   retirerCommentaires,
   VERSION_PACK_PERSO,
+  VERSIONS_PACK_PERSO_LUES,
+  type ElementPackPerso,
   type EnveloppePackPerso,
   type PackPersoLu,
   type PacksPersoDuSysteme,
