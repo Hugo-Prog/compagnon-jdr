@@ -7,7 +7,7 @@ Compagnon gratuit, en français, pour jouer au jeu de rôle dans plusieurs unive
 
 Premier système : la 5e édition, règles 2024 (SRD 5.2.1). Projet non officiel, non affilié aux éditeurs des jeux pris en charge.
 
-**État** : version 0.3.0, le contenu de ses propres livres au complet (décembre 2026). L'appli est en ligne : https://hugo-prog.github.io/compagnon-jdr/
+**État** : version 0.3.1, le contenu de ses propres livres au complet (décembre 2026). L'appli est en ligne : https://hugo-prog.github.io/compagnon-jdr/
 
 Pour la 5e édition, côté joueur :
 
