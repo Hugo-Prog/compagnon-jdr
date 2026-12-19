@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router';
 import type { Action, EditeurPersonnage, Personnage } from '@compagnon/moteur';
 import { Blocs } from '../composants/Blocs.tsx';
 import { Gabarit } from '../composants/Gabarit.tsx';
+import { FournisseurJets } from '../composants/Jets.tsx';
 import { fr } from '../i18n/fr.ts';
 import { useServices } from '../services.tsx';
 import { useUniversCourant } from '../univers-courant.ts';
@@ -100,7 +101,9 @@ export function PageFicheDeJeu() {
           {erreur}
         </p>
       )}
-      <Blocs blocs={page.blocs} surAction={surAction} />
+      <FournisseurJets>
+        <Blocs blocs={page.blocs} surAction={surAction} />
+      </FournisseurJets>
       {retour}
     </Gabarit>
   );

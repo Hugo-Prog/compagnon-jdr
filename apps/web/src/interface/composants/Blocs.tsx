@@ -1,6 +1,7 @@
 import { useId, useState, type FormEvent } from 'react';
 import type { Action, BlocVue, ElementVue, OptionVue, ValeurAction } from '@compagnon/moteur';
 import { fr } from '../i18n/fr.ts';
+import { BoutonJet } from './Jets.tsx';
 import styles from './Blocs.module.css';
 
 interface Props {
@@ -583,6 +584,9 @@ function Bloc({
 
     case 'cases':
       return <Cases bloc={bloc} surAction={surAction} />;
+
+    case 'jet':
+      return <BoutonJet libelle={bloc.libelle} formule={bloc.formule} d20={bloc.d20 ?? false} />;
 
     case 'groupe':
       return (

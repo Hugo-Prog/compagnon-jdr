@@ -95,3 +95,4 @@ export {
   type InstructionZone,
   type PlanImpression,
 } from './contrats/impression.ts';
+export { formuleD20, naturel, type ModeJet } from './des/d20.ts';
