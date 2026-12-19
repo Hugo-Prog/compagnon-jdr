@@ -77,7 +77,7 @@ Technologies :
 - React, TypeScript strict et Vite ; vite-plugin-pwa ; Zustand ; Dexie (IndexedDB) ; zod ; MiniSearch ; React Router ; CSS Modules ;
 - PixiJS pour le plateau (v4) ; pdf-lib pour l'impression ;
 - tests avec Vitest, Testing Library et Playwright ; GitHub Actions ;
-- appli sur GitHub Pages (dépôt GitHub public, décision d'Hugo du 11 décembre 2026 ; workflow `.github/workflows/pages.yml`, déploiement depuis `main`), relais sur Cloudflare Workers, avec un Durable Object par salle. On ne fusionne une PR que sur une CI verte, et seul Hugo fusionne ; le dépôt public permet de l'imposer par la protection de `main` et `develop`.
+- appli sur GitHub Pages (dépôt GitHub public, décision d'Hugo du 11 décembre 2026 ; workflow `.github/workflows/pages.yml`, déploiement depuis `main`), relais sur Cloudflare Workers, avec un Durable Object par salle. On ne fusionne une PR que sur une CI verte ; le dépôt public permet de l'imposer par la protection de `main` et `develop`. Qui fusionne : voir « Méthode ».
 
 Principes :
 
@@ -115,6 +115,8 @@ gitGraph
   merge release/0.1.0
 ```
 
+- **Fusions** (décision d'Hugo du 17 décembre 2026, confirmée le 19) : Claude fusionne lui-même les PR vers `develop`, une fois la CI verte et sans conflit, et en rend compte à Hugo. Seul Hugo fusionne vers `main` (releases et hotfixes) : Claude prépare la PR et la lui signale.
+- **Réglages GitHub** (tags, protections, Pages) : faits par Hugo. Claude ne peut pas pousser de tag depuis son environnement ; il donne la commande à Hugo. Les branches fusionnées sont supprimées automatiquement par GitHub (« Automatically delete head branches », activé le 19 décembre 2026).
 - **Commits** : Conventional Commits en français, par exemple `feat(fiche): …`, `fix(moteur): …`, `docs: …`, `test: …`, `refactor: …`, `chore: …`, `ci: …`.
 - **Versions** : SemVer. Chaque version a son document de périmètre dans `docs/versions/`, rédigé « à venir » au début puis complété en « bilan » à la sortie. Le README est mis à jour à chaque version.
 
@@ -139,7 +141,8 @@ Node 22 (voir `.nvmrc`). À lancer à la racine du dépôt :
 | `npm run format` | reformate le code avec Prettier |
 | `npm run typecheck` | vérifie les types de chaque paquet |
 | `npm run build` | construit la PWA dans `apps/web/dist` |
-| `npm run verifier` | tout ce que fait la CI, dans le même ordre |
+| `npm run verifier` | lint, types, tests avec couverture, build |
+| `npm run e2e` | parcours du joueur dans Chromium (Playwright), sur l'appli construite ; la CI le lance après le build |
 
 Dépendances :
 
