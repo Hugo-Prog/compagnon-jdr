@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 import type { Action, EditeurPersonnage, Personnage } from '@compagnon/moteur';
 import { Blocs } from '../composants/Blocs.tsx';
 import { AvisExport, useExport } from '../composants/Export.tsx';
 import { Gabarit } from '../composants/Gabarit.tsx';
+import { Onglets } from '../composants/Onglets.tsx';
 import { fr } from '../i18n/fr.ts';
 import { useServices } from '../services.tsx';
 import { useUniversCourant } from '../univers-courant.ts';
@@ -24,6 +25,8 @@ export function PageMonPersonnage() {
   // Les enregistrements partent dans l'ordre des changements, l'un après l'autre.
   const file = useRef<Promise<unknown>>(Promise.resolve());
   const exportJson = useExport();
+  // L'onglet ouvert est dans l'adresse : il survit au rechargement et au retour arrière.
+  const [parametres, setParametres] = useSearchParams();
 
   useEffect(() => {
     let actif = true;
@@ -74,11 +77,23 @@ export function PageMonPersonnage() {
   };
 
   const page = editeur.resume(personnage);
+  const onglets = page.onglets ?? [];
+  const ongletActif = onglets.find((o) => o.id === parametres.get('page')) ?? onglets[0];
+  const choisirOnglet = (id: string) =>
+    setParametres(
+      (p) => {
+        const suivants = new URLSearchParams(p);
+        if (id === onglets[0]?.id) suivants.delete('page');
+        else suivants.set('page', id);
+        return suivants;
+      },
+      { replace: true },
+    );
   const aCompleter = editeur.etapes(personnage).filter((e) => e.manque);
   const assistant = `/univers/${univers.id}/joueur/${personnageId}/assistant`;
 
   return (
-    <Gabarit univers={univers} role="joueur">
+    <Gabarit univers={univers} role="joueur" large={onglets.length > 0}>
       <h1 className={styles.titre}>{page.titre}</h1>
       {page.intro && <p className={styles.intro}>{page.intro}</p>}
       <div className={styles.actions}>
@@ -132,6 +147,16 @@ export function PageMonPersonnage() {
         </section>
       )}
       <Blocs blocs={page.blocs} surAction={surAction} />
+      {ongletActif && (
+        <Onglets
+          libelle={fr.monPersonnage.pagesFiche}
+          onglets={onglets}
+          actif={ongletActif.id}
+          surChoix={choisirOnglet}
+        >
+          <Blocs key={ongletActif.id} blocs={ongletActif.blocs} surAction={surAction} />
+        </Onglets>
+      )}
       {retour}
     </Gabarit>
   );

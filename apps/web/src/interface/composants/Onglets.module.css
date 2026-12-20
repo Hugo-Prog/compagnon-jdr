@@ -1,0 +1,88 @@
+/* Onglets d'une fiche : en haut sur grand écran, barre fixe en bas sur téléphone. */
+.liste {
+  display: flex;
+  gap: var(--espace-1);
+  margin: var(--espace-4) 0 var(--espace-5);
+  border-bottom: 1px solid var(--filet);
+}
+
+.onglet {
+  display: flex;
+  align-items: center;
+  min-height: var(--cible);
+  padding: var(--espace-3) var(--espace-4);
+  font: inherit;
+  font-weight: 600;
+  color: var(--encre-douce);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.onglet:hover {
+  color: var(--encre);
+}
+
+.onglet[aria-selected='true'] {
+  color: var(--encre);
+  box-shadow: inset 0 -3px 0 var(--stylo);
+}
+
+.titreCourt {
+  display: none;
+}
+
+.page {
+  padding: var(--espace-5);
+  background: var(--papier);
+  border: 1px solid var(--filet);
+  border-radius: var(--rayon-panneau);
+}
+
+@media (max-width: 40rem) {
+  .liste {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 10;
+    margin: 0;
+    padding: 0 0 env(safe-area-inset-bottom);
+    gap: 0;
+    background: var(--papier);
+    border-top: 1px solid var(--filet);
+    border-bottom: none;
+  }
+
+  .onglet {
+    flex: 1 1 0;
+    justify-content: center;
+    padding: var(--espace-2);
+    font-size: var(--taille-2);
+    text-align: center;
+  }
+
+  .onglet[aria-selected='true'] {
+    box-shadow: inset 0 3px 0 var(--stylo);
+  }
+
+  /* Le titre complet reste lu par les lecteurs d'écran, hors de l'écran. */
+  .titreLong {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .titreCourt {
+    display: inline;
+  }
+
+  .page {
+    /* La barre d'onglets ne recouvre pas la fin de la page. */
+    margin: 0 calc(-1 * var(--espace-4)) calc(var(--cible) + var(--espace-6));
+    padding: var(--espace-3);
+    border-width: 1px 0;
+    border-radius: 0;
+  }
+}
