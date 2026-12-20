@@ -17,9 +17,9 @@
 .alerte {
   margin: 0 0 0.75rem;
   padding: 0.5rem 0.75rem;
-  color: #b3261e;
+  color: var(--blessure);
   font-weight: 600;
-  border-left: 4px solid #b3261e;
+  border-left: 4px solid var(--blessure);
   background: var(--surface);
 }
 
@@ -141,17 +141,11 @@
   white-space: nowrap;
 }
 
+/* Repère court et neutre : il signale, il n'attire pas l'œil. */
 .badgePerso {
-  border-color: #8a4b00;
-  color: #8a4b00;
-  font-weight: 700;
-}
-
-@media (prefers-color-scheme: dark) {
-  .badgePerso {
-    border-color: #ffb870;
-    color: #ffb870;
-  }
+  border-color: var(--filet);
+  color: var(--encre-douce);
+  font-weight: 600;
 }
 
 .cases {
@@ -272,8 +266,8 @@
 }
 
 .boutonDanger {
-  color: #b3261e;
-  border-color: #b3261e;
+  color: var(--blessure);
+  border-color: var(--blessure);
 }
 
 .definitions {
@@ -361,14 +355,14 @@
 }
 
 .boutonSucces {
-  color: #ffffff;
-  background: #1d6b32;
-  border-color: #1d6b32;
+  color: var(--etat-texte);
+  background: var(--soin);
+  border-color: var(--soin);
 }
 
 .boutonsSaisie .boutonDanger:not(:disabled) {
-  color: #ffffff;
-  background: #b3261e;
+  color: var(--etat-texte);
+  background: var(--blessure);
 }
 
 .bouton:disabled {
@@ -416,11 +410,11 @@
 .jaugeBarre span {
   display: block;
   height: 100%;
-  background: #1d6b32;
+  background: var(--soin);
 }
 
 .jaugeBarre .jaugeBasse {
-  background: #b3261e;
+  background: var(--blessure);
 }
 
 .saisie {

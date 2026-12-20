@@ -114,7 +114,7 @@
   height: var(--cible);
   font: inherit;
   font-size: 1.4rem;
-  color: #ffffff;
+  color: var(--table-texte);
   background: transparent;
   border: 0;
   cursor: pointer;
@@ -128,8 +128,8 @@
   align-items: baseline;
   gap: 0 0.75rem;
   padding: 0.5rem 3rem 0.5rem 0.75rem;
-  color: #ffffff;
-  background: #11152a;
+  color: var(--table-texte);
+  background: var(--table);
   border-radius: var(--rayon);
 }
 
@@ -155,11 +155,11 @@
 }
 
 .vingt {
-  color: #7fd896;
+  color: var(--table-reussite);
 }
 
 .un {
-  color: #ffb4ab;
+  color: var(--table-echec);
 }
 
 .vide {
@@ -176,7 +176,7 @@
 
 .erreur {
   margin: 0;
-  color: #b3261e;
+  color: var(--blessure);
   font-weight: 600;
 }
 

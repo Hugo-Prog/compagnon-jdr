@@ -9,6 +9,8 @@ import { creerIndexMiniSearch } from './infrastructure/index-minisearch.ts';
 import { creerServicesImpression } from './application/cas-usage/impression.ts';
 import { creerServicesPacksPerso } from './application/cas-usage/packs-perso.ts';
 import { creerServicesPersonnages } from './application/cas-usage/personnages.ts';
+import { creerServicesPreferences } from './application/cas-usage/preferences.ts';
+import { creerDepotPreferencesLocal } from './infrastructure/depot-preferences-local.ts';
 import { BaseLocale } from './infrastructure/base-locale.ts';
 import { cataloguePacksLivres } from './infrastructure/catalogue-packs-livres.ts';
 import { creerDepotChoixAccueilLocal } from './infrastructure/depot-choix-accueil-local.ts';
@@ -52,6 +54,9 @@ export function composerServices(): Services {
       packsPerso: depotPacksPerso,
       creerIndex: creerIndexMiniSearch,
       filtres: creerDepotFiltresCompendiumLocal(globalThis.localStorage),
+    }),
+    preferences: creerServicesPreferences({
+      depot: creerDepotPreferencesLocal(globalThis.localStorage),
     }),
     impression: creerServicesImpression({
       catalogue: cataloguePacksLivres,

@@ -54,3 +54,21 @@
   font-size: 0.75rem;
   color: var(--texte-doux);
 }
+
+.theme {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espace-2);
+  margin-bottom: var(--espace-3);
+  font-size: var(--taille-2);
+}
+
+.theme select {
+  min-height: var(--cible);
+  padding: 0 var(--espace-3);
+  border: 1px solid var(--bordure-controle);
+  border-radius: var(--rayon-controle);
+  background: var(--papier);
+  color: var(--encre);
+  font: inherit;
+}

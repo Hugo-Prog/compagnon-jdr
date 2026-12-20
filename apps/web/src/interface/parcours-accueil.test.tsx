@@ -10,6 +10,8 @@ import {
 } from '../application/cas-usage/accueil.ts';
 import { creerServicesPacksPerso } from '../application/cas-usage/packs-perso.ts';
 import { creerServicesPersonnages } from '../application/cas-usage/personnages.ts';
+import { creerServicesPreferences } from '../application/cas-usage/preferences.ts';
+import type { Theme } from '../application/ports/preferences.ts';
 import { impressionFactice, stockageFactice } from './impression-factice.ts';
 import { FournisseurServices } from './services.tsx';
 import { routes } from './routes.tsx';
@@ -29,6 +31,10 @@ const BETA = manifeste('beta', 'Bêta', 'Mention Bêta.');
 /** Monte l'appli à une adresse donnée, avec un stockage en mémoire. */
 function monter(adresse = '/', depart: ChoixAccueil = CHOIX_VIDE) {
   let stocke = depart;
+  let theme: Theme = 'auto';
+  const preferences = creerServicesPreferences({
+    depot: { lireTheme: () => theme, enregistrerTheme: (t) => (theme = t) },
+  });
   const catalogue = { lister: () => [{ manifeste: BETA }, { manifeste: ALPHA }] };
   const accueil = creerServicesAccueil({
     catalogue,
@@ -54,15 +60,30 @@ function monter(adresse = '/', depart: ChoixAccueil = CHOIX_VIDE) {
         personnages,
         packsPerso: sansPacksPerso(catalogue),
         impression: impressionFactice(catalogue, personnages),
+        preferences,
       }}
     >
       <RouterProvider router={routeur} />
     </FournisseurServices>,
   );
-  return { routeur, stocke: () => stocke, utilisateur: userEvent.setup() };
+  return { routeur, stocke: () => stocke, theme: () => theme, utilisateur: userEvent.setup() };
 }
 
 const carte = (nom: string) => screen.getByRole('button', { name: new RegExp(`^${nom}`) });
+
+describe('thème', () => {
+  it('suit le système par défaut, puis force le thème choisi et le retient', async () => {
+    const { theme, utilisateur } = monter();
+    const choix = screen.getByRole('combobox', { name: 'Thème' });
+    expect(choix).toHaveValue('auto');
+    expect(document.documentElement.dataset.theme).toBeUndefined();
+    await utilisateur.selectOptions(choix, 'sombre');
+    expect(document.documentElement.dataset.theme).toBe('sombre');
+    expect(theme()).toBe('sombre');
+    await utilisateur.selectOptions(choix, 'auto');
+    expect(document.documentElement.dataset.theme).toBeUndefined();
+  });
+});
 
 describe('accueil : univers puis rôle', () => {
   it('liste les univers installés avec leur licence et leur mention', () => {
