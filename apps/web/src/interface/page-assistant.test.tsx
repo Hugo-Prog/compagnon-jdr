@@ -318,8 +318,9 @@ describe('assistant', () => {
     const barbare = screen.getByRole('button', { name: /Barbare/ });
     expect(barbare).toHaveAttribute('aria-pressed', 'false');
     expect(screen.getByRole('button', { name: /Mon serment/ })).toHaveTextContent('perso');
+    // Badge court ; le nom du pack reste lisible par les lecteurs d'écran.
     expect(screen.getByRole('button', { name: /Serment de la Lanterne/ })).toHaveTextContent(
-      'perso · Mes livres',
+      'perso : Mes livres',
     );
     await utilisateur.click(barbare);
     expect(barbare).toHaveAttribute('aria-pressed', 'true');
@@ -410,8 +411,8 @@ describe('mon personnage', () => {
     expect(within(aptitudes).getByText('Fureur sacrée.')).not.toBeVisible();
     await utilisateur.click(within(aptitudes).getByText('Rage'));
     expect(within(aptitudes).getByText('Fureur sacrée.')).toBeVisible();
-    expect(within(aptitudes).getByText('perso')).toBeInTheDocument();
-    expect(within(aptitudes).getByText('perso · Mes livres')).toBeInTheDocument();
+    expect(within(aptitudes).getAllByText('perso')).toHaveLength(2);
+    expect(within(aptitudes).getByTitle('Contenu perso, pack « Mes livres »')).toBeInTheDocument();
     expect(within(aptitudes).getByText('VO')).toBeInTheDocument();
 
     const xp = screen.getByLabelText('XP');

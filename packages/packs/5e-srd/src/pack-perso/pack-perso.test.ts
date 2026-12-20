@@ -15,6 +15,8 @@ import {
   resumerPackPerso5e,
   schemaJsonPackPerso5e,
   texteEnHtml,
+  formuleEnClair,
+  TEXTE_A_COLLER,
   type PackPerso5e,
 } from './pack-perso-5e.ts';
 
@@ -789,5 +791,34 @@ describe('le système 5e', () => {
   it('rend l’erreur d’un pack invalide', async () => {
     const lu = await systeme5e.packsPerso!.lire({});
     expect(lu.ok).toBe(false);
+  });
+});
+
+describe('résumé lisible d’un élément sans texte', () => {
+  it('met les formules d’utilisations en clair', () => {
+    expect(formuleEnClair('@prof')).toBe('ton bonus de maîtrise');
+    expect(formuleEnClair('max(1, @abilities.wis.mod)')).toBe(
+      'ton modificateur de Sagesse (1 au moins)',
+    );
+    expect(formuleEnClair('@abilities.cha.mod')).toBe('ton modificateur de Charisme');
+    expect(formuleEnClair(2)).toBe('2');
+    expect(formuleEnClair('@scale.soldat-des-dieux.des')).toBe('selon ton niveau');
+  });
+  it('un don sans texte décrit sa mécanique et rappelle de coller le texte', () => {
+    const pack = lireOk(
+      variante((p) => {
+        const dons = p.dons as Record<string, Record<string, unknown>>;
+        dons['chanceux'] = {
+          nom: 'Chanceux',
+          categorie: 'origine',
+          texte: '',
+          utilisations: { max: '@prof', recuperation: 'repos-long' },
+        };
+      }),
+    );
+    const desc = pack.dons[P('chanceux')]!.desc;
+    expect(desc).toContain('Utilisations : ton bonus de maîtrise, récupérées après un repos long.');
+    expect(desc).toContain('Pas encore de texte');
+    expect(TEXTE_A_COLLER).toContain('Mes packs perso');
   });
 });

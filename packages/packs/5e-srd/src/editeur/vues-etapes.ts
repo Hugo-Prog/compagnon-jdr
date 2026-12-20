@@ -348,7 +348,8 @@ function etapeHistorique(p: Personnage5e, d: Donnees5e): VuePage {
         ...d.historiques.map((h) => ({
           valeur: h.id,
           libelle: h.name,
-          detail: h.sum,
+          // Un résumé qui ne fait que répéter le nom (pack perso sans texte) n’apporte rien.
+          ...(h.sum !== h.name ? { detail: h.sum } : {}),
           etiquettes: [
             h.abilities.map((a) => ABREGE_CARAC[a]).join(' '),
             nomDe(d, h.feat),
@@ -485,7 +486,7 @@ function etapeEspece(p: Personnage5e, d: Donnees5e, fiche: Fiche5e): VuePage {
       options: d.especes.map((e) => ({
         valeur: e.id,
         libelle: e.name,
-        detail: e.sum,
+        ...(e.sum !== e.name ? { detail: e.sum } : {}),
         etiquettes: [
           `vitesse ${enMetres(e.speed)}`,
           ...(e.dark ? [`vision dans le noir ${enMetres(e.dark)}`] : []),
