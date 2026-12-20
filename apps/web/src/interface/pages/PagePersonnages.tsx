@@ -28,7 +28,7 @@ const nomFichier = (nom: string) =>
 
 export function PagePersonnages() {
   const univers = useUniversCourant();
-  const { personnages: services, packsPerso, impression } = useServices();
+  const { personnages: services, packsPerso, impression, compendium } = useServices();
   const [liste, setListe] = useState<ListePersonnages | null>(null);
   const [nom, setNom] = useState('');
   const [erreur, setErreur] = useState<string | null>(null);
@@ -386,6 +386,13 @@ export function PagePersonnages() {
             </div>
           )}
         </>
+      )}
+      {compendium?.propose(univers.id) && (
+        <p>
+          <Link className={styles.lien} to={`/univers/${univers.id}/compendium`}>
+            {fr.compendium.lien}
+          </Link>
+        </p>
       )}
       {packsPerso.accepte(univers.id) && (
         <p>

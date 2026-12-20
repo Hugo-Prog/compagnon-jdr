@@ -45,6 +45,16 @@ test('accueil, pack perso, assistant, « Mon personnage », puis hors ligne', as
   await page.getByRole('link', { name: 'Revenir à mes packs perso' }).click();
   await page.getByRole('link', { name: 'Revenir à mes personnages' }).click();
 
+  // --- Compendium : le contenu perso s'y trouve, avec son badge ----------------------------
+  await page.getByRole('link', { name: 'Compendium' }).click();
+  await page.getByRole('searchbox', { name: 'Rechercher dans le compendium' }).fill('veilleur');
+  await expect(page.getByRole('button', { name: /Rayon du veilleur/ })).toContainText(
+    'perso · Exemple inventé',
+  );
+  await page.getByRole('button', { name: /Rayon du veilleur/ }).click();
+  await expect(page.getByRole('article', { name: /Rayon du veilleur/ })).toBeVisible();
+  await page.getByRole('link', { name: 'Revenir à mes personnages' }).click();
+
   // --- Assistant : un paladin de niveau 3, serment du pack perso -------------------------
   await page.getByLabel('Nom du nouveau personnage').fill('Aube');
   await page.getByRole('button', { name: 'Créer' }).click();

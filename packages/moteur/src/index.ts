@@ -96,3 +96,9 @@ export {
   type PlanImpression,
 } from './contrats/impression.ts';
 export { formuleD20, naturel, type ModeJet } from './des/d20.ts';
+export type {
+  Compendium,
+  CompendiumDuSysteme,
+  EntreeCompendium,
+  FiltreCompendium,
+} from './contrats/compendium.ts';
