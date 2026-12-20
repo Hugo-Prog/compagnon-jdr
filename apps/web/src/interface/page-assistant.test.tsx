@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { RouterProvider, createMemoryRouter } from 'react-router';
@@ -438,6 +438,150 @@ describe('mon personnage', () => {
         notes: 'Dette',
       }),
     );
+  });
+
+  it('fiche papier à onglets : pages, clavier, adresse, sorts dépliables et « Lancer »', async () => {
+    const espion = vi.spyOn(editeur, 'resume').mockImplementation((p) => ({
+      titre: p.nom,
+      blocs: [],
+      onglets: [
+        {
+          id: 'feuille',
+          titre: 'Feuille',
+          blocs: [
+            { type: 'identite', champs: [{ libelle: 'Classe', valeur: 'Guerrier' }] },
+            {
+              type: 'colonnes',
+              colonnes: [
+                [
+                  {
+                    type: 'caracteristique',
+                    nom: 'Force',
+                    mod: '+3',
+                    score: '16',
+                    lignes: [
+                      {
+                        libelle: 'Sauvegarde',
+                        bonus: '+5',
+                        sauvegarde: true,
+                        maitrise: 'maitrise',
+                      },
+                      { libelle: 'Athlétisme', bonus: '+7', maitrise: 'expertise' },
+                    ],
+                  },
+                ],
+                [
+                  {
+                    type: 'encadres',
+                    elements: [
+                      { libelle: 'CA', valeur: '18', detail: 'bouclier compris' },
+                      {
+                        libelle: 'PV',
+                        valeur: '9',
+                        sur: '12',
+                        lignes: ['Dés de vie : 1'],
+                        large: true,
+                      },
+                    ],
+                  },
+                ],
+              ],
+            },
+          ],
+        },
+        {
+          id: 'sorts',
+          titre: 'Sorts',
+          blocs: [
+            {
+              type: 'sorts',
+              titre: 'Sorts préparés',
+              detail: '1 préparé',
+              sorts: [
+                {
+                  nom: 'Bouclier de feu',
+                  niveau: '1',
+                  temps: '1 action',
+                  portee: '9 m',
+                  concentration: true,
+                  details: [{ terme: 'Durée', definition: '1 minute' }],
+                  html: '<p>Des flammes t’entourent.</p>',
+                  perso: true,
+                  pack: 'Mes livres',
+                  entreeCompendium: 'sorts:feu',
+                  actions: [{ type: 'bouton', cle: 'xp', libelle: 'Lancer', valeur: 5 }],
+                },
+              ],
+            },
+          ],
+        },
+        { id: 'notes', titre: 'Notes', blocs: [{ type: 'paragraphe', texte: 'Rien à noter.' }] },
+      ],
+    }));
+    try {
+      const { contenu, routeur, utilisateur } = monter('/univers/alpha/joueur/t', [thorin()]);
+      await screen.findByRole('heading', { level: 1, name: 'Thorin' });
+      const onglets = screen.getByRole('tablist', { name: 'Pages de la fiche' });
+      const feuille = within(onglets).getByRole('tab', { name: 'Feuille' });
+      expect(feuille).toHaveAttribute('aria-selected', 'true');
+      const page = screen.getByRole('tabpanel', { name: 'Feuille' });
+      expect(within(page).getByText('Guerrier')).toBeInTheDocument();
+      const force = within(page).getByRole('region', { name: /Force/ });
+      expect(within(force).getByRole('img', { name: 'expertise' })).toBeInTheDocument();
+      expect(within(page).getByText('bouclier compris')).toBeInTheDocument();
+      expect(screen.queryByText('Bouclier de feu')).not.toBeInTheDocument();
+
+      // Une seule page visible ; l'onglet ouvert va dans l'adresse.
+      await utilisateur.click(within(onglets).getByRole('tab', { name: 'Sorts' }));
+      expect(routeur.state.location.search).toBe('?page=sorts');
+      const nom = screen.getByRole('button', { name: 'Bouclier de feu' });
+      expect(nom).toHaveAttribute('aria-expanded', 'false');
+      expect(screen.getByText('Des flammes t’entourent.')).not.toBeVisible();
+      expect(screen.getByTitle('Concentration')).toHaveTextContent('C');
+      await utilisateur.click(nom);
+      expect(nom).toHaveAttribute('aria-expanded', 'true');
+      expect(screen.getByText('Des flammes t’entourent.')).toBeVisible();
+      expect(screen.getByText('Source : pack perso « Mes livres »')).toBeVisible();
+      expect(screen.getByRole('link', { name: 'Ouvrir dans le compendium' })).toHaveAttribute(
+        'href',
+        '/univers/alpha/compendium?entree=sorts%3Afeu',
+      );
+      await utilisateur.click(screen.getByRole('button', { name: 'Lancer' }));
+      await waitFor(() => expect(contenu.get('t')).toMatchObject({ compteurs: { xp: 5 } }));
+
+      // Flèches, Début et Fin passent d'un onglet à l'autre.
+      within(onglets).getByRole('tab', { name: 'Sorts' }).focus();
+      await utilisateur.keyboard('{ArrowRight}');
+      expect(within(onglets).getByRole('tab', { name: 'Notes' })).toHaveFocus();
+      expect(screen.getByText('Rien à noter.')).toBeInTheDocument();
+      await utilisateur.keyboard('{ArrowRight}');
+      expect(within(onglets).getByRole('tab', { name: 'Feuille' })).toHaveFocus();
+      await utilisateur.keyboard('{End}');
+      expect(routeur.state.location.search).toBe('?page=notes');
+      await utilisateur.keyboard('{Home}');
+      expect(routeur.state.location.search).toBe('');
+    } finally {
+      espion.mockRestore();
+    }
+  });
+
+  it('fiche à onglets : une adresse inconnue ouvre la première page', async () => {
+    const espion = vi.spyOn(editeur, 'resume').mockImplementation((p) => ({
+      titre: p.nom,
+      blocs: [],
+      onglets: [
+        { id: 'a', titre: 'Première', blocs: [{ type: 'paragraphe', texte: 'Page A' }] },
+        { id: 'b', titre: 'Seconde', blocs: [{ type: 'sorts', sorts: [] }] },
+      ],
+    }));
+    try {
+      const { utilisateur } = monter('/univers/alpha/joueur/t?page=inconnue', [thorin()]);
+      expect(await screen.findByText('Page A')).toBeInTheDocument();
+      await utilisateur.click(screen.getByRole('tab', { name: 'Seconde' }));
+      expect(screen.getByText('Aucun sort préparé.')).toBeInTheDocument();
+    } finally {
+      espion.mockRestore();
+    }
   });
 
   it('le champ nombre ignore une saisie vide ou invalide', async () => {

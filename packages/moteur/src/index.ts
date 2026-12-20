@@ -14,7 +14,11 @@ export type {
   Action,
   BlocVue,
   ElementVue,
+  EncadreVue,
+  LigneCaracteristiqueVue,
+  OngletVue,
   OptionVue,
+  SortVue,
   ValeurAction,
   VuePage,
 } from './contrats/vue.ts';
