@@ -44,10 +44,13 @@ function blocs(page: VuePage): BlocVue[] {
   const parcourir = (b: BlocVue) => {
     tous.push(b);
     if (b.type === 'groupe') b.blocs.forEach(parcourir);
+    if (b.type === 'colonnes') b.colonnes.flat().forEach(parcourir);
+    if (b.type === 'sorts') b.sorts.flatMap((s) => s.actions ?? []).forEach(parcourir);
     if (b.type === 'tableau')
       b.lignes.flat().forEach((cellule) => typeof cellule !== 'string' && parcourir(cellule));
   };
   page.blocs.forEach(parcourir);
+  page.onglets?.forEach((o) => o.blocs.forEach(parcourir));
   return tous;
 }
 const bloc = (page: VuePage, cle: string) =>
@@ -339,14 +342,28 @@ describe('vues', () => {
     const p = editeur.terminer(paladin()) as Personnage5e;
     const page = editeur.resume(p);
     expect(page.titre).toBe('Aldric');
-    expect(page.blocs[0]).toEqual({
-      type: 'paragraphe',
-      texte: 'Paladin niveau 6 · Serment de vengeance · Humain · Artisan',
-    });
-    const combat = blocs(page).find((b) => b.type === 'definitions' && b.titre === 'Combat');
-    expect(combat?.type === 'definitions' && combat.lignes.slice(0, 2)).toEqual([
-      { terme: 'Classe d’armure', definition: '19' },
-      { terme: 'Points de vie', definition: '46 / 46' },
+    // Trois pages, comme la feuille papier ; le paladin a des sorts.
+    expect(page.onglets?.map((o) => o.titre)).toEqual(['Feuille', 'Sorts', 'Équipement et notes']);
+    const identite = blocs(page).find((b) => b.type === 'identite');
+    expect(identite?.type === 'identite' && identite.champs.map((c) => c.valeur)).toEqual([
+      'Paladin',
+      'Serment de vengeance',
+      'Humain',
+      'Artisan',
+      '6',
+      '',
+    ]);
+    const combat = blocs(page).find((b) => b.type === 'encadres');
+    expect(combat?.type === 'encadres' && combat.elements.slice(0, 4)).toMatchObject([
+      { libelle: 'Classe d’armure', valeur: '19' },
+      { libelle: 'Initiative' },
+      { libelle: 'Vitesse', valeur: '9 m' },
+      { libelle: 'Points de vie', valeur: '46', sur: '46', large: true },
+    ]);
+    const force = blocs(page).find((b) => b.type === 'caracteristique' && b.nom === 'Force');
+    expect(force?.type === 'caracteristique' && force.lignes.map((l) => l.libelle)).toEqual([
+      'Sauvegarde',
+      'Athlétisme',
     ]);
     for (const cle of [
       'xp',
@@ -363,9 +380,46 @@ describe('vues', () => {
     expect(aptitude?.html).toBe('<p>Texte recopié &lt;b&gt;du livre&lt;/b&gt;.</p>');
   });
 
+  it('la page Sorts : tableau dépliable, lien du compendium, « Lancer » coche un emplacement', () => {
+    let p = editeur.terminer(paladin()) as Personnage5e;
+    const tableau = () => {
+      const t = editeur
+        .resume(p)
+        .onglets?.find((o) => o.id === 'sorts')
+        ?.blocs.find((b) => b.type === 'sorts');
+      if (t?.type !== 'sorts') throw new Error('pas de tableau des sorts');
+      return t;
+    };
+    const benediction = () => tableau().sorts.find((s) => s.nom === 'Bénédiction')!;
+    expect(benediction()).toMatchObject({
+      niveau: '1',
+      concentration: true,
+      materiel: true,
+      entreeCompendium: 'phbsplBless00000',
+    });
+    expect(benediction().details?.map((l) => l.terme)).toEqual(['École', 'Durée', 'Composantes']);
+    // Le sort du serment est toujours préparé, avec sa source.
+    expect(tableau().sorts.find((s) => s.nom === 'Fléau')?.notes).toContain('toujours préparé');
+
+    // Les 4 emplacements de niveau 1 se dépensent, puis « Lancer » passe au niveau 2.
+    for (let i = 1; i <= 4; i++) {
+      const lancer = benediction().actions?.[0];
+      expect(lancer).toMatchObject({ cle: 'jeu.compteur.emplacements.1', valeur: i });
+      if (lancer?.type !== 'bouton') throw new Error('pas de bouton');
+      p = faire(p, [lancer.cle, lancer.valeur!]);
+    }
+    expect(benediction().actions?.[0]).toMatchObject({ cle: 'jeu.compteur.emplacements.2' });
+    p = faire(p, ['jeu.compteur.emplacements.2', 2]);
+    expect(benediction().actions?.[0]).toMatchObject({ type: 'paragraphe', ton: 'note' });
+    expect(bloc(editeur.resume(p), 'jeu.compteur.emplacements.1')).toMatchObject({
+      detail: '0 restant sur 4, repos long',
+      valeur: 4,
+    });
+  });
+
   it('le résumé signale un niveau disponible', () => {
     const p = faire(editeur.terminer(paladin()) as Personnage5e, ['xp', 23_000]);
-    expect(editeur.resume(p).blocs[1]).toMatchObject({ ton: 'alerte' });
+    expect(editeur.resume(p).blocs[0]).toMatchObject({ ton: 'alerte' });
   });
 });
 
@@ -480,10 +534,11 @@ describe('toutes les classes, espèces et historiques du SRD', () => {
       ['niveau', 5],
     );
     const resume = editeur.resume(occultiste);
-    const magie = blocs(resume).find((b) => b.type === 'definitions' && b.titre === 'Magie');
-    expect(magie?.type === 'definitions' && magie.lignes.at(-1)).toEqual({
-      terme: 'Emplacements',
-      definition: '2 de niveau 3 (pacte, repos court)',
+    expect(bloc(resume, 'jeu.compteur.emplacements.3')).toMatchObject({
+      type: 'cases',
+      libelle: 'Niveau 3',
+      detail: '2 restants sur 2, pacte, repos court',
+      max: 2,
     });
   });
 
@@ -586,7 +641,7 @@ describe('choix des apports d’un pack perso', () => {
     const texte = JSON.stringify(e.resume(p));
     expect(texte).toContain('{"terme":"Vision dans le noir","definition":"18 m"}');
     expect(texte).toContain('{"terme":"Outils","definition":"Lanterne"}');
-    expect(texte).toContain('["Athlétisme","+3","expertise"]');
+    expect(texte).toContain('{"libelle":"Athlétisme","bonus":"+3","maitrise":"expertise"}');
   });
 });
 

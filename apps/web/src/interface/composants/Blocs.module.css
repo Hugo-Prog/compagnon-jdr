@@ -541,3 +541,406 @@
 .confirmation p {
   margin: 0 0 0.5rem;
 }
+
+/* --- Fiche papier : identité, caractéristiques, encadrés, colonnes, sorts ------------- */
+.titreDetail {
+  margin-left: var(--espace-3);
+  font-size: var(--taille-2);
+  font-weight: 400;
+  color: var(--encre-douce);
+}
+
+.douce {
+  color: var(--encre-douce);
+}
+
+.identite {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  margin: 0 0 var(--espace-5);
+  border: 1px solid var(--bordure-controle);
+  border-radius: var(--rayon-controle);
+  overflow: hidden;
+}
+
+.champIdentite {
+  min-width: 0;
+  padding: var(--espace-2) var(--espace-3);
+  /* Filets entre les champs : à droite et en bas, le cadre masque ceux du bord. */
+  box-shadow:
+    1px 0 0 var(--filet),
+    0 1px 0 var(--filet);
+}
+
+.champIdentite dt {
+  font-size: var(--taille-1);
+  color: var(--encre-douce);
+}
+
+.champIdentite dd {
+  margin: 0;
+  font-size: var(--taille-3);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.colonnes {
+  display: grid;
+  grid-template-columns: minmax(15rem, 19rem) minmax(0, 1fr);
+  gap: var(--espace-5);
+  align-items: start;
+}
+
+.colonne {
+  min-width: 0;
+}
+
+.colonne > .section:first-child > .titre,
+.colonne > .titre:first-child {
+  margin-top: 0;
+}
+
+.carac {
+  margin: 0 0 var(--espace-3);
+  border: 1px solid var(--bordure-controle);
+  border-radius: var(--rayon-panneau);
+  overflow: hidden;
+}
+
+.caracTete {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-3);
+  margin: 0;
+  padding: var(--espace-2) var(--espace-3);
+  background: var(--fond-page);
+  border-bottom: 1px solid var(--filet);
+  font-size: var(--taille-3);
+}
+
+.caracMod {
+  min-width: 2.2ch;
+  font-size: var(--taille-5);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.caracNom {
+  flex: 1;
+  font-size: var(--taille-3);
+}
+
+.caracScore {
+  padding: 0 var(--espace-2);
+  font-size: var(--taille-2);
+  font-weight: 400;
+  color: var(--encre-douce);
+  border: 1px solid var(--filet);
+  border-radius: var(--rayon-controle);
+}
+
+.caracLignes {
+  list-style: none;
+  margin: 0;
+  padding: var(--espace-1) 0;
+}
+
+.caracLigne {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-2);
+  min-height: 32px;
+  padding: 0 var(--espace-3);
+  font-size: var(--taille-2);
+}
+
+.caracSauvegarde {
+  font-weight: 600;
+}
+
+.caracLibelle {
+  flex: 1;
+}
+
+.caracBonus {
+  min-width: 3ch;
+  text-align: right;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Le rond de maîtrise de la fiche papier : vide, plein, ou plein et cerclé (expertise). */
+.point {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid var(--bordure-controle);
+  border-radius: 50%;
+}
+
+.pointPlein {
+  background: var(--encre);
+  border-color: var(--encre);
+}
+
+.pointExpertise {
+  box-shadow:
+    0 0 0 2px var(--papier),
+    0 0 0 3.5px var(--encre);
+}
+
+.encadres {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+  gap: var(--espace-3);
+  margin: 0 0 var(--espace-4);
+}
+
+.encadre {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--espace-3);
+  text-align: center;
+  border: 1px solid var(--bordure-controle);
+  border-radius: var(--rayon-panneau);
+}
+
+.encadre dt {
+  font-size: var(--taille-1);
+  color: var(--encre-douce);
+}
+
+.encadre dd {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0;
+}
+
+.encadreValeur {
+  font-size: var(--taille-5);
+  font-weight: 600;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.encadreValeurLongue {
+  font-size: var(--taille-4);
+  line-height: 1.4;
+}
+
+.encadreSur {
+  font-size: var(--taille-4);
+  color: var(--encre-douce);
+}
+
+.encadreDetail,
+.encadreLigne {
+  font-size: var(--taille-2);
+  color: var(--encre-douce);
+}
+
+.encadreLarge {
+  grid-column: span 2;
+  align-items: flex-start;
+  text-align: left;
+}
+
+.encadreLarge dd {
+  display: block;
+}
+
+.encadreLarge .encadreValeur {
+  font-size: var(--taille-6);
+}
+
+.encadreLarge .encadreDetail,
+.encadreLarge .encadreLigne {
+  display: block;
+}
+
+.elementsCompacts {
+  display: block;
+  columns: 2 18rem;
+  column-gap: var(--espace-5);
+}
+
+.elementsCompacts .element {
+  break-inside: avoid;
+}
+
+.tableauSorts .nombreCellule {
+  width: 3rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.nomSort {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espace-1);
+  min-height: var(--cible);
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  color: var(--encre);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.nomSort:hover {
+  text-decoration: underline;
+}
+
+.chevron {
+  display: inline-block;
+  width: 1rem;
+  color: var(--encre-douce);
+}
+
+.lettre {
+  display: inline-grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-right: 2px;
+  font-size: var(--taille-1);
+  font-weight: 600;
+  text-decoration: none;
+  border: 1px solid var(--bordure-controle);
+  border-radius: 4px;
+}
+
+.sortOuvert td {
+  border-bottom-color: transparent;
+}
+
+.detailSort td {
+  padding: 0 var(--espace-3) var(--espace-4) calc(3rem + var(--espace-3));
+}
+
+.detailsSort {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: var(--espace-1) var(--espace-4);
+  margin: 0 0 var(--espace-2);
+  font-size: var(--taille-2);
+}
+
+.detailsSort dt {
+  color: var(--encre-douce);
+}
+
+.detailsSort dd {
+  margin: 0;
+}
+
+.detailSort .texteRegles {
+  padding-left: 0;
+}
+
+.lettres {
+  white-space: nowrap;
+}
+
+.actionsSort {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-2) var(--espace-4);
+  align-items: center;
+  margin-top: var(--espace-2);
+}
+
+.lienDiscret {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--cible);
+  color: var(--stylo);
+}
+
+@media (max-width: 40rem) {
+  .colonnes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .encadres {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .encadreLarge {
+    grid-column: 1 / -1;
+  }
+
+  /* Le tableau des sorts devient une liste : nom sur une ligne, temps et portée dessous. */
+  .tableauSorts,
+  .tableauSorts tbody {
+    display: block;
+    min-width: 0;
+  }
+
+  .tableauSorts thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .tableauSorts tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--espace-2);
+    padding-bottom: var(--espace-2);
+    border-bottom: 1px solid var(--bordure);
+  }
+
+  .tableauSorts tr.sortOuvert {
+    padding-bottom: 0;
+    border-bottom: none;
+  }
+
+  .tableauSorts tr[hidden] {
+    display: none;
+  }
+
+  .tableauSorts td {
+    padding: 0;
+    border: none;
+  }
+
+  .tableauSorts .nombreCellule {
+    width: 1.5rem;
+  }
+
+  .tableauSorts td:nth-child(2) {
+    flex: 1 1 calc(100% - 1.5rem - var(--espace-2));
+  }
+
+  .tableauSorts td:nth-child(n + 3) {
+    font-size: var(--taille-2);
+    color: var(--encre-douce);
+  }
+
+  .tableauSorts td:nth-child(3) {
+    margin-left: calc(1.5rem + var(--espace-2));
+  }
+
+  .tableauSorts td:nth-child(6) {
+    flex: 1 1 100%;
+    margin-left: calc(1.5rem + var(--espace-2));
+  }
+
+  .tableauSorts td:nth-child(6):empty {
+    display: none;
+  }
+
+  .detailSort td {
+    flex: 1 1 100%;
+    padding: 0 0 var(--espace-3) calc(1.5rem + var(--espace-2));
+  }
+}

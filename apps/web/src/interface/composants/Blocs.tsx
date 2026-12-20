@@ -1,5 +1,13 @@
 import { useId, useState, type FormEvent } from 'react';
-import type { Action, BlocVue, ElementVue, OptionVue, ValeurAction } from '@compagnon/moteur';
+import { Link, useParams } from 'react-router';
+import type {
+  Action,
+  BlocVue,
+  ElementVue,
+  OptionVue,
+  SortVue,
+  ValeurAction,
+} from '@compagnon/moteur';
 import { fr } from '../i18n/fr.ts';
 import { BoutonJet } from './Jets.tsx';
 import styles from './Blocs.module.css';
@@ -343,6 +351,85 @@ function ChampAjout({
   );
 }
 
+/** Une ligne du tableau des sorts, et son détail qui se déplie en dessous. */
+function LigneSort({ sort, surAction }: { sort: SortVue; surAction: (a: Action) => void }) {
+  const [ouvert, setOuvert] = useState(false);
+  const idDetail = useId();
+  const { universId } = useParams();
+  const etiquettes: { lettre: string; titre: string }[] = [
+    ...(sort.concentration ? [{ lettre: 'C', titre: fr.blocs.concentration }] : []),
+    ...(sort.rituel ? [{ lettre: 'R', titre: fr.blocs.rituel }] : []),
+    ...(sort.materiel ? [{ lettre: 'M', titre: fr.blocs.materiel }] : []),
+  ];
+  return (
+    <>
+      <tr className={ouvert ? styles.sortOuvert : undefined}>
+        <td className={styles.nombreCellule}>{sort.niveau}</td>
+        <td>
+          <button
+            type="button"
+            className={styles.nomSort}
+            aria-expanded={ouvert}
+            aria-controls={idDetail}
+            onClick={() => setOuvert(!ouvert)}
+          >
+            <span className={styles.chevron} aria-hidden="true">
+              {ouvert ? '▾' : '▸'}
+            </span>
+            {sort.nom}
+          </button>
+          <Badges perso={sort.perso} pack={sort.pack} vo={sort.vo} />
+        </td>
+        <td>{sort.temps}</td>
+        <td>{sort.portee}</td>
+        <td className={styles.lettres}>
+          {etiquettes.map((e) => (
+            <abbr key={e.lettre} className={styles.lettre} title={e.titre}>
+              {e.lettre}
+            </abbr>
+          ))}
+        </td>
+        <td className={styles.douce}>{sort.notes}</td>
+      </tr>
+      <tr id={idDetail} className={styles.detailSort} hidden={!ouvert}>
+        <td colSpan={6}>
+          {sort.details && sort.details.length > 0 && (
+            <dl className={styles.detailsSort}>
+              {sort.details.map((l) => (
+                <div key={l.terme}>
+                  <dt>{l.terme}</dt>
+                  <dd>{l.definition}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          {sort.html ? (
+            <div className={styles.texteRegles} dangerouslySetInnerHTML={{ __html: sort.html }} />
+          ) : (
+            <p className={styles.note}>{fr.blocs.sansTexte}</p>
+          )}
+          {sort.perso && sort.pack && (
+            <p className={styles.source}>{fr.blocs.sourcePack(sort.pack)}</p>
+          )}
+          {(sort.actions?.length || (sort.entreeCompendium && universId)) && (
+            <div className={styles.actionsSort}>
+              {sort.actions && <Blocs blocs={sort.actions} surAction={surAction} />}
+              {sort.entreeCompendium && universId && (
+                <Link
+                  className={styles.lienDiscret}
+                  to={`/univers/${universId}/compendium?entree=${encodeURIComponent(sort.entreeCompendium)}`}
+                >
+                  {fr.blocs.ouvrirCompendium}
+                </Link>
+              )}
+            </div>
+          )}
+        </td>
+      </tr>
+    </>
+  );
+}
+
 function Bloc({
   bloc,
   surAction,
@@ -358,7 +445,136 @@ function Bloc({
 
   switch (bloc.type) {
     case 'titre':
-      return <h3 className={styles.titre}>{bloc.texte}</h3>;
+      return (
+        <h3 className={styles.titre}>
+          {bloc.texte}
+          {bloc.detail && <span className={styles.titreDetail}>{bloc.detail}</span>}
+        </h3>
+      );
+
+    case 'identite':
+      return (
+        <dl className={styles.identite}>
+          {bloc.champs.map((c) => (
+            <div key={c.libelle} className={styles.champIdentite}>
+              <dt>{c.libelle}</dt>
+              <dd>{c.valeur || '—'}</dd>
+            </div>
+          ))}
+        </dl>
+      );
+
+    case 'caracteristique':
+      return (
+        <section className={styles.carac} aria-labelledby={id}>
+          <h3 id={id} className={styles.caracTete}>
+            <span className={styles.caracMod}>{bloc.mod}</span>
+            <span className={styles.caracNom}>{bloc.nom}</span>
+            <span className={styles.caracScore}>
+              <span className={styles.horsEcran}>{fr.blocs.valeurCarac} </span>
+              {bloc.score}
+            </span>
+          </h3>
+          <ul className={styles.caracLignes}>
+            {bloc.lignes.map((l) => (
+              <li
+                key={l.libelle}
+                className={`${styles.caracLigne} ${l.sauvegarde ? styles.caracSauvegarde : ''}`}
+              >
+                <span
+                  className={`${styles.point} ${l.maitrise ? styles.pointPlein : ''} ${l.maitrise === 'expertise' ? styles.pointExpertise : ''}`}
+                  role="img"
+                  aria-label={
+                    l.maitrise === 'expertise'
+                      ? fr.blocs.expertise
+                      : l.maitrise
+                        ? fr.blocs.maitrisee
+                        : fr.blocs.nonMaitrisee
+                  }
+                />
+                <span className={styles.caracLibelle}>{l.libelle}</span>
+                <span className={styles.caracBonus}>{l.bonus}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      );
+
+    case 'encadres':
+      return (
+        <dl className={styles.encadres}>
+          {bloc.elements.map((e) => (
+            <div
+              key={e.libelle}
+              className={`${styles.encadre} ${e.large ? styles.encadreLarge : ''}`}
+            >
+              <dt>{e.libelle}</dt>
+              <dd>
+                <span
+                  className={`${styles.encadreValeur} ${e.valeur.length > 4 ? styles.encadreValeurLongue : ''}`}
+                >
+                  {e.valeur}
+                </span>
+                {e.sur && <span className={styles.encadreSur}> / {e.sur}</span>}
+                {e.detail && <span className={styles.encadreDetail}>{e.detail}</span>}
+                {e.lignes?.map((l) => (
+                  <span key={l} className={styles.encadreLigne}>
+                    {l}
+                  </span>
+                ))}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      );
+
+    case 'colonnes':
+      return (
+        <div className={styles.colonnes}>
+          {bloc.colonnes.map((colonne, i) => (
+            <div key={i} className={styles.colonne}>
+              <Blocs blocs={colonne} surAction={surAction} />
+            </div>
+          ))}
+        </div>
+      );
+
+    case 'sorts':
+      return (
+        <section className={styles.section} aria-labelledby={bloc.titre ? id : undefined}>
+          {bloc.titre && (
+            <h3 id={id} className={styles.titre}>
+              {bloc.titre}
+              {bloc.detail && <span className={styles.titreDetail}>{bloc.detail}</span>}
+            </h3>
+          )}
+          {bloc.sorts.length === 0 ? (
+            <p className={styles.note}>{fr.blocs.aucunSort}</p>
+          ) : (
+            <div className={styles.defilement}>
+              <table className={`${styles.tableau} ${styles.tableauSorts}`}>
+                <thead>
+                  <tr>
+                    <th scope="col">{fr.blocs.colonnesSorts.niveau}</th>
+                    <th scope="col">{fr.blocs.colonnesSorts.nom}</th>
+                    <th scope="col">{fr.blocs.colonnesSorts.temps}</th>
+                    <th scope="col">{fr.blocs.colonnesSorts.portee}</th>
+                    <th scope="col" className={styles.lettres}>
+                      <abbr title={fr.blocs.colonnesSorts.crmTitre}>C · R · M</abbr>
+                    </th>
+                    <th scope="col">{fr.blocs.colonnesSorts.notes}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {bloc.sorts.map((sort, i) => (
+                    <LigneSort key={`${i}-${sort.nom}`} sort={sort} surAction={surAction} />
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      );
 
     case 'paragraphe':
       return (
@@ -402,7 +618,7 @@ function Bloc({
               {bloc.titre}
             </h3>
           )}
-          <ul className={styles.elements}>
+          <ul className={`${styles.elements} ${bloc.compact ? styles.elementsCompacts : ''}`}>
             {bloc.elements.map((e, i) => (
               <Element key={`${i}-${e.nom}`} element={e} />
             ))}

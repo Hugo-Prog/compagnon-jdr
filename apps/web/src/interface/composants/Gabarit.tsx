@@ -15,10 +15,12 @@ interface Props {
   /** Rôle en cours, s'il y en a un. */
   readonly role?: Role | undefined;
   readonly children: ReactNode;
+  /** Page large (fiche papier) : plus de place pour les colonnes. */
+  readonly large?: boolean;
 }
 
 /** Cadre commun à tous les écrans : bandeau, contenu, mention de licence. */
-export function Gabarit({ univers, role, children }: Props) {
+export function Gabarit({ univers, role, children, large = false }: Props) {
   const services = useServices();
   const installes = services.accueil.univers;
   const mentions = univers ? [univers] : installes;
@@ -43,7 +45,7 @@ export function Gabarit({ univers, role, children }: Props) {
           </nav>
         )}
       </header>
-      <main className={styles.contenu}>{children}</main>
+      <main className={`${styles.contenu} ${large ? styles.large : ''}`}>{children}</main>
       <footer className={styles.pied}>
         {services.preferences && <ChoixTheme preferences={services.preferences} />}
         {mentions.map((u) => (

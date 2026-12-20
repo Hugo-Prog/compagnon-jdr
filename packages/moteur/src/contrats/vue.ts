@@ -52,9 +52,59 @@ export interface ElementVue {
   readonly vo?: boolean;
 }
 
+/** Une ligne d'une caractéristique : sa sauvegarde ou une compétence. */
+export interface LigneCaracteristiqueVue {
+  readonly libelle: string;
+  /** Bonus déjà signé : « +5 », « −1 ». */
+  readonly bonus: string;
+  readonly maitrise?: 'maitrise' | 'expertise';
+  /** La sauvegarde, en gras, en tête du bloc. */
+  readonly sauvegarde?: boolean;
+}
+
+/** Un encadré chiffré de la fiche (CA, initiative, points de vie…). */
+export interface EncadreVue {
+  readonly libelle: string;
+  readonly valeur: string;
+  /** Le maximum, écrit plus petit après la valeur (« / 46 »). */
+  readonly sur?: string;
+  /** Une précision sous la valeur (« bouclier compris »). */
+  readonly detail?: string;
+  /** D'autres lignes, pour un encadré large (dés de vie, jets contre la mort). */
+  readonly lignes?: readonly string[];
+  /** Encadré sur deux rangées (points de vie). */
+  readonly large?: boolean;
+}
+
+/** Un sort du tableau des sorts, dépliable pour lire son détail. */
+export interface SortVue {
+  readonly nom: string;
+  /** Niveau du sort : « 0 » pour un sort mineur. */
+  readonly niveau: string;
+  readonly temps: string;
+  readonly portee: string;
+  readonly concentration?: boolean;
+  readonly rituel?: boolean;
+  /** Composante matérielle. */
+  readonly materiel?: boolean;
+  /** « toujours préparé », « serment »… */
+  readonly notes?: string;
+  /** École, durée, composantes… */
+  readonly details?: readonly { readonly terme: string; readonly definition: string }[];
+  /** Texte HTML fourni par le pack. */
+  readonly html?: string;
+  readonly perso?: boolean;
+  readonly pack?: string;
+  readonly vo?: boolean;
+  /** Identifiant de l'entrée du compendium, pour un lien « Ouvrir dans le compendium ». */
+  readonly entreeCompendium?: string;
+  /** Contrôles sous le détail (« Lancer »). */
+  readonly actions?: readonly BlocVue[];
+}
+
 export type BlocVue =
-  /** Un intertitre. */
-  | { readonly type: 'titre'; readonly texte: string }
+  /** Un intertitre, avec une précision discrète à côté (« Paladin 6 »). */
+  | { readonly type: 'titre'; readonly texte: string; readonly detail?: string }
   /** Un paragraphe ; `note` pour une aide discrète, `alerte` pour un problème. */
   | { readonly type: 'paragraphe'; readonly texte: string; readonly ton?: 'note' | 'alerte' }
   /** Des paires terme et définition (« Dé de vie : d10 »). */
@@ -63,8 +113,37 @@ export type BlocVue =
       readonly titre?: string;
       readonly lignes: readonly { readonly terme: string; readonly definition: string }[];
     }
-  /** Des éléments de règles, chacun dépliable pour lire son texte. */
-  | { readonly type: 'elements'; readonly titre?: string; readonly elements: readonly ElementVue[] }
+  /** Des éléments de règles, chacun dépliable pour lire son texte ; sur deux colonnes si `compact`. */
+  | {
+      readonly type: 'elements';
+      readonly titre?: string;
+      readonly elements: readonly ElementVue[];
+      readonly compact?: boolean;
+    }
+  /** Le bandeau d'identité en tête de fiche (classe, espèce, niveau…). */
+  | {
+      readonly type: 'identite';
+      readonly champs: readonly { readonly libelle: string; readonly valeur: string }[];
+    }
+  /** Une caractéristique : modificateur, valeur, puis sa sauvegarde et ses compétences. */
+  | {
+      readonly type: 'caracteristique';
+      readonly nom: string;
+      readonly mod: string;
+      readonly score: string;
+      readonly lignes: readonly LigneCaracteristiqueVue[];
+    }
+  /** Des encadrés chiffrés, en grille (CA, initiative, vitesse, PV…). */
+  | { readonly type: 'encadres'; readonly elements: readonly EncadreVue[] }
+  /** Des colonnes côte à côte, empilées sur un petit écran ; la première est étroite. */
+  | { readonly type: 'colonnes'; readonly colonnes: readonly (readonly BlocVue[])[] }
+  /** Le tableau des sorts, chaque ligne dépliable. */
+  | {
+      readonly type: 'sorts';
+      readonly titre?: string;
+      readonly detail?: string;
+      readonly sorts: readonly SortVue[];
+    }
   /** Un choix parmi des cartes (classe, historique…). */
   | {
       readonly type: 'choixUnique';
@@ -208,10 +287,23 @@ export type BlocVue =
       readonly lignes: readonly (readonly (string | BlocVue)[])[];
     };
 
+/** Une page d'une fiche à onglets (« Feuille », « Sorts »…). */
+export interface OngletVue {
+  /** Identifiant stable, repris dans l'adresse (`?page=sorts`). */
+  readonly id: string;
+  readonly titre: string;
+  /** Titre plus court pour la barre d'onglets d'un téléphone (« Sac et notes »). */
+  readonly titreCourt?: string;
+  readonly blocs: readonly BlocVue[];
+}
+
 /** Une page décrite par le pack. */
 export interface VuePage {
   readonly titre: string;
   /** Pourquoi cette étape compte, en une ou deux phrases. */
   readonly intro?: string;
+  /** Blocs toujours visibles (alertes), au-dessus des onglets s'il y en a. */
   readonly blocs: readonly BlocVue[];
+  /** Les pages de la fiche, une seule visible à la fois. */
+  readonly onglets?: readonly OngletVue[];
 }

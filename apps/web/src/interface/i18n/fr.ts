@@ -213,6 +213,24 @@ export const fr = {
     moins: (libelle: string) => `${libelle} : moins un`,
     plus: (libelle: string) => `${libelle} : plus un`,
     compte: (pris: number, max: number) => `${pris} / ${max}`,
+    valeurCarac: 'valeur',
+    maitrisee: 'maîtrisée',
+    expertise: 'expertise',
+    nonMaitrisee: 'non maîtrisée',
+    concentration: 'Concentration',
+    rituel: 'Rituel',
+    materiel: 'Composante matérielle',
+    sansTexte: 'Pas encore de texte pour ce sort.',
+    ouvrirCompendium: 'Ouvrir dans le compendium',
+    aucunSort: 'Aucun sort préparé.',
+    colonnesSorts: {
+      niveau: 'Niv.',
+      nom: 'Nom',
+      temps: 'Temps',
+      portee: 'Portée',
+      crmTitre: 'Concentration, rituel, composante matérielle',
+      notes: 'Notes',
+    },
   },
   assistant: {
     titre: (nom: string) => `Modifier ${nom}`,
@@ -239,6 +257,7 @@ export const fr = {
     aCompleterIntro:
       'Il manque encore des choix pour que ta fiche soit juste (un import ne peut pas tout deviner). Complète ces étapes avec l’assistant :',
     enregistre: 'Enregistré sur cet appareil.',
+    pagesFiche: 'Pages de la fiche',
   },
   jets: {
     titre: 'Jets de dés',
