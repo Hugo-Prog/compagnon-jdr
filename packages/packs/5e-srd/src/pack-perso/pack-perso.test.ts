@@ -98,6 +98,11 @@ describe('conversion dans la forme des données du SRD', () => {
       { lvl: 3, spells: ['phbsplShieldofFa', 'phbsplDetectMagi'], free: '', per: '' },
       { lvl: 5, spells: ['phbsplAid0000000', 'phbsplMagicWeapo'], free: '', per: '' },
     ]);
+    // L'aptitude se lit sur la fiche : les sorts accordés, niveau par niveau, en français.
+    const desc = pack.aptitudes[P('serment-de-la-lanterne--sorts')]?.desc ?? '';
+    expect(desc).toMatch(/^<p>Toujours préparés, sans compter dans ta limite/);
+    expect(desc).toMatch(/<p>Niveau 3 : [^<]+\.<\/p><p>Niveau 5 : [^<]+\.<\/p>$/);
+    expect(desc).not.toContain('phbspl');
   });
 
   it('convertit ressources, compétences, caractéristiques, école et catégorie', () => {

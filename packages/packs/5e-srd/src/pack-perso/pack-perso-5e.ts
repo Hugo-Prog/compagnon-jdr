@@ -670,6 +670,8 @@ function convertir(fichier: FichierPackPerso5e, srd: Donnees5e): Resultat<PackPe
   }
 
   // --- Sous-classes -----------------------------------------------------------------------
+  /** Aptitudes « Sorts : <sous-classe> », décrites une fois les sorts du pack convertis. */
+  const aptitudesDeSorts: string[] = [];
   const sousClasses = fichier.sousClasses.map((sc, i) => {
     const chemin = `sousClasses.${i}`;
     const classe = resoudre(familles.classe, sc.classe, `${chemin}.classe`);
@@ -694,6 +696,7 @@ function convertir(fichier: FichierPackPerso5e, srd: Donnees5e): Resultat<PackPe
           per: '',
         })),
       };
+      aptitudesDeSorts.push(idSorts);
       features.unshift({ lvl: Math.min(...sc.sorts.map((g) => g.niveau)), id: idSorts });
     }
     const sousClasse: SousClasse = {
@@ -841,6 +844,18 @@ function convertir(fichier: FichierPackPerso5e, srd: Donnees5e): Resultat<PackPe
       higher: texteEnHtml(s.niveauxSuperieurs),
       cls: s.classes.map((c, j) => resoudre(familles.classe, c, `sorts.${id}.classes.${j}`)),
     };
+  }
+
+  // Les sorts accordés par une sous-classe, listés par niveau, pour la fiche.
+  for (const id of aptitudesDeSorts) {
+    const a = aptitudes[id]!;
+    const lignes = (a.grants ?? []).map(
+      (g) =>
+        `Niveau ${g.lvl} : ${g.spells.map((s) => sorts[s]?.name ?? srd.sorts[s]?.name ?? s).join(', ')}.`,
+    );
+    a.desc = texteEnHtml(
+      ['Toujours préparés, sans compter dans ta limite de sorts préparés.', ...lignes].join('\n\n'),
+    );
   }
 
   // --- Options de classe -------------------------------------------------------------------
