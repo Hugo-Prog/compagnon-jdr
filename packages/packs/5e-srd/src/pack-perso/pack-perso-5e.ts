@@ -627,7 +627,9 @@ function convertir(fichier: FichierPackPerso5e, srd: Donnees5e): Resultat<PackPe
       en: a.nom,
       name: a.nom,
       fr: true,
-      desc: texteEnHtml(a.texte),
+      desc: a.texte.trim()
+        ? texteEnHtml(a.texte)
+        : resumeMecanique({ utilisations: a.utilisations, apports }),
       ...(uses && { uses }),
       ...(apports.length > 0 && { apports }),
       ...(a.sorts.length > 0 && {
@@ -718,7 +720,11 @@ function convertir(fichier: FichierPackPerso5e, srd: Donnees5e): Resultat<PackPe
       name: d.nom,
       fr: true,
       cat: d.categorie,
-      desc: prerequis + texteEnHtml(d.texte),
+      desc:
+        prerequis +
+        (d.texte.trim()
+          ? texteEnHtml(d.texte)
+          : resumeMecanique({ utilisations: d.utilisations, apports })),
       ...(uses && { uses }),
       ...(apports.length > 0 && { apports }),
     };
@@ -987,6 +993,53 @@ export function decrireApport(apport: Apport): string {
       return `Résistance : ${apport.degats.map((t) => NOM_DEGATS[t] ?? t).join(', ')}`;
   }
 }
+
+/** Une formule d'utilisations en clair : « @prof » devient « ton bonus de maîtrise ». */
+export function formuleEnClair(formule: string | number): string {
+  const f = String(formule).replace(/\s+/g, '');
+  if (/^\d+$/.test(f)) return f;
+  if (f === '@prof') return 'ton bonus de maîtrise';
+  const mod = /^(?:max\(1,)?@abilities\.(str|dex|con|int|wis|cha)\.mod\)?$/.exec(f);
+  if (mod) {
+    const nom = `ton modificateur de ${NOM_CARAC[mod[1] as 'str']}`;
+    return f.startsWith('max(1,') ? `${nom} (1 au moins)` : nom;
+  }
+  if (f.startsWith('@scale.')) return 'selon ton niveau';
+  return String(formule);
+}
+
+const RECUPERATION_EN_CLAIR: Readonly<Record<string, string>> = {
+  lr: 'après un repos long',
+  sr: 'après un repos court ou long',
+};
+
+/**
+ * Résumé lisible de la mécanique d'un élément du pack sans texte : utilisations, apports,
+ * sorts accordés. Écrit par l'appli à partir des données, sans aucun texte de livre.
+ */
+function resumeMecanique(e: {
+  readonly utilisations?: z.infer<typeof utilisations> | undefined;
+  readonly apports?: readonly Apport[];
+  readonly sorts?: readonly string[];
+}): string {
+  const lignes = [
+    ...(e.utilisations
+      ? [
+          `Utilisations : ${formuleEnClair(e.utilisations.max)}, récupérées ${RECUPERATION_EN_CLAIR[e.utilisations.recuperation] ?? e.utilisations.recuperation}.`,
+        ]
+      : []),
+    ...(e.apports ?? []).map((a) => `${decrireApport(a)}.`),
+    ...(e.sorts?.length ? [`Sorts : ${e.sorts.join(', ')}.`] : []),
+  ];
+  return [
+    ...lignes.map((l) => `<p>${echapperHtml(l.charAt(0).toUpperCase() + l.slice(1))}</p>`),
+    `<p><em>${echapperHtml(TEXTE_A_COLLER)}</em></p>`,
+  ].join('');
+}
+
+/** Rappel affiché quand un élément du pack n'a pas encore de texte. */
+export const TEXTE_A_COLLER =
+  'Pas encore de texte : colle celui de ton livre dans « Mes packs perso », « Voir le contenu ».';
 
 const ligneUtilisations = (u: z.infer<typeof utilisations> | undefined) =>
   u ? [`Utilisations : ${u.max} par ${NOM_RECUPERATION[u.recuperation] ?? u.recuperation}`] : [];

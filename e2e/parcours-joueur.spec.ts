@@ -49,7 +49,7 @@ test('accueil, pack perso, assistant, « Mon personnage », puis hors ligne', as
   await page.getByRole('link', { name: 'Compendium' }).click();
   await page.getByRole('searchbox', { name: 'Rechercher dans le compendium' }).fill('veilleur');
   await expect(page.getByRole('button', { name: /Rayon du veilleur/ })).toContainText(
-    'perso · Exemple inventé',
+    'perso : Exemple inventé',
   );
   await page.getByRole('button', { name: /Rayon du veilleur/ }).click();
   await expect(page.getByRole('article', { name: /Rayon du veilleur/ })).toBeVisible();
