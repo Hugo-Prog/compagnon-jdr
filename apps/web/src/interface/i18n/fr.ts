@@ -10,6 +10,12 @@ export const fr = {
     univers: 'Univers',
     role: 'Rôle',
   },
+  theme: {
+    libelle: 'Thème',
+    auto: 'Comme le système',
+    clair: 'Clair',
+    sombre: 'Sombre',
+  },
   univers: {
     titre: 'Choisis ton univers',
     intro: 'Chaque univers apporte ses propres règles. Tu pourras en changer à tout moment.',

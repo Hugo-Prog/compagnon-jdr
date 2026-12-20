@@ -5,6 +5,7 @@ import type { ServicesCompendium } from '../application/cas-usage/compendium.ts'
 import type { ServicesImpression } from '../application/cas-usage/impression.ts';
 import type { ServicesPacksPerso } from '../application/cas-usage/packs-perso.ts';
 import type { ServicesPersonnages } from '../application/cas-usage/personnages.ts';
+import type { ServicesPreferences } from '../application/cas-usage/preferences.ts';
 import { creerEtatAccueil, type EtatAccueil } from './etat/etat-accueil.ts';
 
 /** Tout ce que l'interface reçoit de la racine de composition. */
@@ -15,6 +16,8 @@ export interface Services {
   readonly impression: ServicesImpression;
   /** Facultatif : sans lui (tests anciens), le compendium n'est pas proposé. */
   readonly compendium?: ServicesCompendium;
+  /** Facultatif : sans lui (tests anciens), le choix du thème n'est pas proposé. */
+  readonly preferences?: ServicesPreferences;
 }
 
 interface Contexte {

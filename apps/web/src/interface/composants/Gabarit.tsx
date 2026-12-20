@@ -1,7 +1,10 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import type { ManifesteSysteme } from '@compagnon/moteur';
 import type { Role } from '../../application/cas-usage/accueil.ts';
+import type { ServicesPreferences } from '../../application/cas-usage/preferences.ts';
+import { THEMES, type Theme } from '../../application/ports/preferences.ts';
+import { appliquerTheme } from '../theme.ts';
 import { fr } from '../i18n/fr.ts';
 import { useServices } from '../services.tsx';
 import styles from './Gabarit.module.css';
@@ -16,7 +19,8 @@ interface Props {
 
 /** Cadre commun à tous les écrans : bandeau, contenu, mention de licence. */
 export function Gabarit({ univers, role, children }: Props) {
-  const installes = useServices().accueil.univers;
+  const services = useServices();
+  const installes = services.accueil.univers;
   const mentions = univers ? [univers] : installes;
 
   return (
@@ -41,6 +45,7 @@ export function Gabarit({ univers, role, children }: Props) {
       </header>
       <main className={styles.contenu}>{children}</main>
       <footer className={styles.pied}>
+        {services.preferences && <ChoixTheme preferences={services.preferences} />}
         {mentions.map((u) => (
           <p key={u.id} lang="en">
             {u.licence.attribution}
@@ -48,5 +53,30 @@ export function Gabarit({ univers, role, children }: Props) {
         ))}
       </footer>
     </div>
+  );
+}
+
+/** Réglage du thème, rare : en pied de page, enregistré sur l'appareil. */
+function ChoixTheme({ preferences }: { preferences: ServicesPreferences }) {
+  const [theme, setTheme] = useState<Theme>(() => preferences.theme());
+  return (
+    <label className={styles.theme}>
+      {fr.theme.libelle}
+      <select
+        value={theme}
+        onChange={(e) => {
+          const choisi = e.target.value as Theme;
+          preferences.choisirTheme(choisi);
+          appliquerTheme(choisi);
+          setTheme(choisi);
+        }}
+      >
+        {THEMES.map((t) => (
+          <option key={t} value={t}>
+            {fr.theme[t]}
+          </option>
+        ))}
+      </select>
+    </label>
   );
 }

@@ -1,38 +1,125 @@
-/* Styles communs : couleurs claires et sombres, taille de texte, cibles tactiles. */
+/*
+ * Jetons de la direction visuelle (docs/direction-visuelle.md) : couleurs claires et
+ * sombres, espacements, tailles, rayons, durées. Aucun composant n'écrit de valeur en dur :
+ * il passe par ces jetons. Les anciens noms (--fond, --surface, --accent…) restent en alias
+ * le temps que chaque écran passe aux nouveaux.
+ *
+ * Thème : « auto » suit le système (prefers-color-scheme) ; data-theme="clair" ou "sombre"
+ * sur <html> force l'un ou l'autre (réglage en pied de page).
+ */
 :root {
-  color-scheme: light dark;
-  --fond: #f4f1ea;
-  --surface: #ffffff;
-  --texte: #1c2340;
-  --texte-doux: #4d5670;
-  --accent: #2b47c9;
-  --accent-texte: #ffffff;
-  --bordure: #c9cfdc;
-  --bandeau: #1c2340;
-  --bandeau-texte: #f4f1ea;
-  --rayon: 0.75rem;
+  color-scheme: light;
+  /* Couleurs, thème clair (« Papier ») */
+  --table: #1e2340;
+  --table-texte: #eef0f8;
+  --fond-page: #eceef4;
+  --papier: #ffffff;
+  --papier-choisi: #e8ecfb;
+  --encre: #15171c;
+  --encre-douce: #545a6b;
+  --filet: #d5d9e3;
+  --bordure-controle: #737a90;
+  --stylo: #1f3fbf;
+  --stylo-texte: #ffffff;
+  --annotation: #23348f;
+  --blessure: #c4122f;
+  --soin: #1d7a46;
+  --alerte: #8a5a00;
+  --alerte-fond: #fbf1dc;
+  --etat-texte: #ffffff;
+  /* Sur le fond « table » (carte du résultat d'un jet), dans les deux thèmes */
+  --table-reussite: #7fd896;
+  --table-echec: #ffb4ab;
+
+  /* Espacements : échelle unique */
+  --espace-1: 4px;
+  --espace-2: 8px;
+  --espace-3: 12px;
+  --espace-4: 16px;
+  --espace-5: 24px;
+  --espace-6: 32px;
+  --espace-7: 48px;
+
+  /* Tailles de texte ; --taille-6 réservée aux chiffres de jeu */
+  --taille-1: 0.75rem;
+  --taille-2: 0.875rem;
+  --taille-3: 1rem;
+  --taille-4: 1.25rem;
+  --taille-5: 1.75rem;
+  --taille-6: 2.5rem;
+
+  /* Rayons, cibles, durées */
+  --rayon-controle: 6px;
+  --rayon-panneau: 10px;
   --cible: 44px;
+  --duree-pression: 120ms;
+  --duree-courte: 180ms;
+
+  /* Anciens noms, en alias */
+  --fond: var(--fond-page);
+  --surface: var(--papier);
+  --texte: var(--encre);
+  --texte-doux: var(--encre-douce);
+  --accent: var(--stylo);
+  --accent-texte: var(--stylo-texte);
+  --bordure: var(--bordure-controle);
+  --bandeau: var(--table);
+  --bandeau-texte: var(--table-texte);
+  --rayon: var(--rayon-panneau);
+
   font-family:
     system-ui,
     -apple-system,
     'Segoe UI',
     sans-serif;
+  font-size: 100%;
   line-height: 1.5;
-  background: var(--fond);
-  color: var(--texte);
+  background: var(--fond-page);
+  color: var(--encre);
+}
+
+/* Thème sombre (« Nuit ») : forcé, ou suivi du système quand rien n'est forcé. */
+:root[data-theme='sombre'] {
+  color-scheme: dark;
+  --table: #0a0c14;
+  --table-texte: #e6e7ee;
+  --fond-page: #0f1220;
+  --papier: #181c2b;
+  --papier-choisi: #232b4d;
+  --encre: #e6e7ee;
+  --encre-douce: #a1a6b8;
+  --filet: #2e3448;
+  --bordure-controle: #7c849c;
+  --stylo: #a3b5ff;
+  --stylo-texte: #0f1220;
+  --annotation: #c2ceff;
+  --blessure: #ff7385;
+  --soin: #62d69d;
+  --alerte: #f0b45a;
+  --alerte-fond: #2c2414;
+  --etat-texte: #0f1220;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
-    --fond: #11152a;
-    --surface: #1c2340;
-    --texte: #eef0f7;
-    --texte-doux: #b5bcd3;
-    --accent: #8fa6ff;
-    --accent-texte: #11152a;
-    --bordure: #39426a;
-    --bandeau: #0a0d1c;
-    --bandeau-texte: #eef0f7;
+  :root:not([data-theme='clair']) {
+    color-scheme: dark;
+    --table: #0a0c14;
+    --table-texte: #e6e7ee;
+    --fond-page: #0f1220;
+    --papier: #181c2b;
+    --papier-choisi: #232b4d;
+    --encre: #e6e7ee;
+    --encre-douce: #a1a6b8;
+    --filet: #2e3448;
+    --bordure-controle: #7c849c;
+    --stylo: #a3b5ff;
+    --stylo-texte: #0f1220;
+    --annotation: #c2ceff;
+    --blessure: #ff7385;
+    --soin: #62d69d;
+    --alerte: #f0b45a;
+    --alerte-fond: #2c2414;
+    --etat-texte: #0f1220;
   }
 }
 
@@ -44,13 +131,39 @@
 
 body {
   margin: 0;
+  font-variant-numeric: tabular-nums;
 }
 
 a {
-  color: var(--accent);
+  color: var(--stylo);
 }
 
 :focus-visible {
-  outline: 3px solid var(--accent);
+  outline: 3px solid var(--stylo);
   outline-offset: 2px;
+}
+
+/* Retour immédiat à l'appui (moins de 100 ms), sans rebond. */
+button:not(:disabled),
+a[role='button'] {
+  transition: transform var(--duree-pression) ease-out;
+}
+
+button:not(:disabled):active {
+  transform: scale(0.97);
+}
+
+/* Réduction des animations demandée par le système : plus aucun mouvement. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+
+  button:not(:disabled):active {
+    transform: none;
+  }
 }

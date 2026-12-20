@@ -149,3 +149,10 @@ Dépendances :
 - TypeScript est fixé en 6.0 : typescript-eslint ne prend pas encore en charge TypeScript 7. Dependabot ignore TypeScript 7 jusqu'à nouvel ordre ; à revoir quand typescript-eslint l'acceptera.
 - `overrides` dans `package.json` force `glob` 15 sous `workbox-build` (utilisé par vite-plugin-pwa au build), pour corriger des alertes `npm audit`. À retirer quand workbox-build le fera lui-même.
 - Dependabot (`.github/dependabot.yml`) propose chaque mois les mises à jour groupées, en PR vers `develop`.
+
+## Interface
+
+- **La direction visuelle** est `docs/direction-visuelle.md` (validée par Hugo le 20 décembre 2026). La suivre pour tout écran, et passer par les jetons de `apps/web/src/interface/styles/global.css` (aucune couleur ni espacement en dur).
+- **Avant de créer ou modifier un écran**, charger la skill `interface-soignee` si elle est disponible. Prévoir les états vide, en cours, erreur et partiel ; vérifier le clavier, les contrastes et les cibles.
+- **Avant un choix visuel ou une refonte**, charger la skill `design-distinctif` si elle est disponible. Montrer une maquette à Hugo avant de coder.
+- **Un correctif ou un refactoring** ne change pas l'interface.

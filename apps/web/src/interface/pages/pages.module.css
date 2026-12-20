@@ -138,9 +138,9 @@
 }
 
 .boutonDanger {
-  color: #fff;
-  background: #b3261e;
-  border-color: #b3261e;
+  color: var(--etat-texte);
+  background: var(--blessure);
+  border-color: var(--blessure);
 }
 
 .liste {
@@ -171,7 +171,7 @@
 }
 
 .erreur {
-  color: #b3261e;
+  color: var(--blessure);
   font-weight: 600;
 }
 
@@ -181,9 +181,9 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   font: inherit;
-  color: #b3261e;
+  color: var(--blessure);
   background: var(--surface);
-  border: 2px solid #b3261e;
+  border: 2px solid var(--blessure);
   border-radius: var(--rayon);
 }
 
@@ -242,14 +242,8 @@ fieldset.formulaire {
 }
 
 .ok {
-  color: #1d6b32;
+  color: var(--soin);
   font-weight: 600;
-}
-
-@media (prefers-color-scheme: dark) {
-  .ok {
-    color: #7fd896;
-  }
 }
 
 /* Assistant : étapes, page de l'étape, pied avec les boutons. */
@@ -275,7 +269,7 @@ fieldset.formulaire {
 }
 
 .etapeFaite {
-  border-color: #1d6b32;
+  border-color: var(--soin);
 }
 
 .etapeCourante {
