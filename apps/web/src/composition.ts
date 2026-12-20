@@ -3,6 +3,9 @@
  * Il choisit les adaptateurs d'infrastructure et les passe aux cas d'usage.
  */
 import { creerServicesAccueil } from './application/cas-usage/accueil.ts';
+import { creerServicesCompendium } from './application/cas-usage/compendium.ts';
+import { creerDepotFiltresCompendiumLocal } from './infrastructure/depot-filtres-compendium-local.ts';
+import { creerIndexMiniSearch } from './infrastructure/index-minisearch.ts';
 import { creerServicesImpression } from './application/cas-usage/impression.ts';
 import { creerServicesPacksPerso } from './application/cas-usage/packs-perso.ts';
 import { creerServicesPersonnages } from './application/cas-usage/personnages.ts';
@@ -43,6 +46,12 @@ export function composerServices(): Services {
       personnages: depotPersonnages,
       stockage: creerStockageAppareilNavigateur(),
       horloge,
+    }),
+    compendium: creerServicesCompendium({
+      catalogue: cataloguePacksLivres,
+      packsPerso: depotPacksPerso,
+      creerIndex: creerIndexMiniSearch,
+      filtres: creerDepotFiltresCompendiumLocal(globalThis.localStorage),
     }),
     impression: creerServicesImpression({
       catalogue: cataloguePacksLivres,

@@ -1,0 +1,242 @@
+/* Compendium : recherche et liste à gauche, fiche à droite ; l'une après l'autre sur téléphone. */
+.colonnes {
+  display: grid;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+@media (min-width: 900px) {
+  .colonnes {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    align-items: start;
+  }
+
+  .fiche {
+    position: sticky;
+    top: 1rem;
+  }
+
+  .retour {
+    display: none;
+  }
+}
+
+/* Sur téléphone, une fiche ouverte remplace la liste (« ‹ Résultats » y ramène). */
+@media (max-width: 899px) {
+  .avecFiche .recherche {
+    display: none;
+  }
+
+  .invite {
+    display: none;
+  }
+}
+
+.recherche {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.champ input {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 0.75rem;
+  font: inherit;
+  font-size: 1.05rem;
+  color: var(--texte);
+  background: var(--surface);
+  border: 2px solid var(--accent);
+  border-radius: var(--rayon);
+}
+
+.horsVue {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.familles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.famille {
+  min-height: var(--cible);
+  padding: 0.25rem 0.9rem;
+  font: inherit;
+  font-weight: 600;
+  color: var(--texte);
+  background: var(--surface);
+  border: 2px solid var(--bordure);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.famille[aria-pressed='true'] {
+  color: var(--accent-texte);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.filtres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.filtre {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  flex: 1 1 8rem;
+  font-size: 0.9rem;
+  color: var(--texte-doux);
+}
+
+.filtre select {
+  min-height: var(--cible);
+  padding: 0 0.5rem;
+  font: inherit;
+  color: var(--texte);
+  background: var(--surface);
+  border: 2px solid var(--bordure);
+  border-radius: var(--rayon);
+}
+
+.compte {
+  margin: 0;
+  color: var(--texte-doux);
+}
+
+.liste {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ligne {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  width: 100%;
+  min-height: var(--cible);
+  padding: 0.5rem 0.75rem;
+  font: inherit;
+  text-align: left;
+  color: var(--texte);
+  background: var(--surface);
+  border: 2px solid var(--bordure);
+  border-radius: var(--rayon);
+  cursor: pointer;
+}
+
+.ligne[aria-current='true'] {
+  border-color: var(--accent);
+}
+
+.nom {
+  font-weight: 700;
+}
+
+.resume {
+  grid-column: 1;
+  font-size: 0.85rem;
+  color: var(--texte-doux);
+}
+
+.badges {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+  display: flex;
+  gap: 0.25rem;
+}
+
+.badge {
+  padding: 0 0.45rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--accent);
+  border: 1.5px solid var(--accent);
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.badgeVo {
+  color: var(--texte-doux);
+  border-color: var(--texte-doux);
+}
+
+.fiche {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-width: 0;
+  padding: 1rem;
+  background: var(--surface);
+  border: 2px solid var(--bordure);
+  border-radius: var(--rayon);
+}
+
+.retour {
+  align-self: flex-start;
+  min-height: var(--cible);
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: var(--accent);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.nomFiche {
+  margin: 0;
+  font-size: 1.4rem;
+}
+
+.resumeFiche {
+  margin: 0;
+  color: var(--texte-doux);
+}
+
+.details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.detail {
+  padding: 0.4rem 0.6rem;
+  background: var(--fond);
+  border-radius: 0.6rem;
+}
+
+.detail dt {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--texte-doux);
+}
+
+.detail dd {
+  margin: 0;
+}
+
+.texte :where(p, ul, ol, table) {
+  margin: 0.4rem 0;
+}
+
+.sansTexte,
+.invite {
+  margin: 0;
+  color: var(--texte-doux);
+}

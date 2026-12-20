@@ -18,7 +18,7 @@ import styles from './pages.module.css';
 export function PageFicheDeJeu() {
   const univers = useUniversCourant();
   const { personnageId = '' } = useParams();
-  const { personnages: services } = useServices();
+  const { personnages: services, compendium } = useServices();
   const [editeur, setEditeur] = useState<EditeurPersonnage | null>(null);
   const [personnage, setPersonnage] = useState<Personnage | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -95,6 +95,14 @@ export function PageFicheDeJeu() {
         <Link className={`${styles.bouton} ${styles.boutonLien}`} to={`${monPersonnage}/assistant`}>
           {fr.ficheDeJeu.modifier}
         </Link>
+        {compendium?.propose(univers.id) && (
+          <Link
+            className={`${styles.bouton} ${styles.boutonLien}`}
+            to={`/univers/${univers.id}/compendium`}
+          >
+            {fr.ficheDeJeu.compendium}
+          </Link>
+        )}
       </div>
       {erreur && (
         <p role="alert" className={styles.erreurDetaillee}>

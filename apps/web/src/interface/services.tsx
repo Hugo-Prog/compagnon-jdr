@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { useStore } from 'zustand';
 import type { ServicesAccueil } from '../application/cas-usage/accueil.ts';
+import type { ServicesCompendium } from '../application/cas-usage/compendium.ts';
 import type { ServicesImpression } from '../application/cas-usage/impression.ts';
 import type { ServicesPacksPerso } from '../application/cas-usage/packs-perso.ts';
 import type { ServicesPersonnages } from '../application/cas-usage/personnages.ts';
@@ -12,6 +13,8 @@ export interface Services {
   readonly personnages: ServicesPersonnages;
   readonly packsPerso: ServicesPacksPerso;
   readonly impression: ServicesImpression;
+  /** Facultatif : sans lui (tests anciens), le compendium n'est pas proposé. */
+  readonly compendium?: ServicesCompendium;
 }
 
 interface Contexte {
