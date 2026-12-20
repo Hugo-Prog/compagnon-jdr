@@ -21,3 +21,23 @@ export function naturel(jet: Jet): 20 | 1 | null {
   const d20 = desGardes(jet).find((d) => d.faces === 20);
   return d20?.valeur === 20 ? 20 : d20?.valeur === 1 ? 1 : null;
 }
+
+/** Sources d'avantage et de désavantage d'un jet, par leur nom. */
+export interface SourcesD20 {
+  readonly avantage: readonly string[];
+  readonly desavantage: readonly string[];
+}
+
+/**
+ * Mode d'un jet selon ses sources : s'il y en a au moins une de chaque, avantage et
+ * désavantage s'annulent, quel que soit leur nombre. Le choix manuel du joueur compte comme
+ * une source de plus.
+ */
+export function soldeSources(sources: SourcesD20, manuel: ModeJet = 'normal'): ModeJet {
+  const avantage = sources.avantage.length + (manuel === 'avantage' ? 1 : 0);
+  const desavantage = sources.desavantage.length + (manuel === 'desavantage' ? 1 : 0);
+  if (avantage > 0 && desavantage > 0) return 'normal';
+  if (avantage > 0) return 'avantage';
+  if (desavantage > 0) return 'desavantage';
+  return 'normal';
+}

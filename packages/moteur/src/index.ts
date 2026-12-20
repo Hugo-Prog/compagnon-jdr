@@ -52,14 +52,16 @@ export {
 } from './formules/formule.ts';
 export {
   decrireErreurs,
-  effet,
+  changement,
   effetActif,
+  MODES_CHANGEMENT,
   objetInventaire,
   personnage,
   validerPersonnage,
   VERSION_SCHEMA_PERSONNAGE,
-  type Effet,
+  type Changement,
   type EffetActif,
+  type ModeChangement,
   type ObjetInventaire,
   type Personnage,
 } from './contrats/personnage.ts';
@@ -95,7 +97,8 @@ export {
   type InstructionZone,
   type PlanImpression,
 } from './contrats/impression.ts';
-export { formuleD20, naturel, type ModeJet } from './des/d20.ts';
+export { formuleD20, naturel, soldeSources, type ModeJet, type SourcesD20 } from './des/d20.ts';
+export * from './effets/index.ts';
 export type {
   Compendium,
   CompendiumDuSysteme,

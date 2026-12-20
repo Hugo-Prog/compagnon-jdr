@@ -10,23 +10,69 @@ import { echec, succes, type Resultat } from '../resultat.ts';
 
 export const VERSION_SCHEMA_PERSONNAGE = 2;
 
-/** Un changement appliqué par un effet actif (v1.0) : `ca` + 1, avantage aux sauvegardes… */
-export const effet = z.strictObject({
+/**
+ * Comment un changement agit sur sa clé. L'ordre d'application est fixé par
+ * `effets/appliquer.ts` : multiplie, ajout et retrait, auPlus, auMoins, remplace.
+ * `avantage` et `desavantage` ne changent pas la valeur : ils ajoutent une source nommée.
+ */
+export const MODES_CHANGEMENT = [
+  'multiplie',
+  'ajout',
+  'retrait',
+  'auPlus',
+  'auMoins',
+  'remplace',
+  'avantage',
+  'desavantage',
+] as const;
+
+/**
+ * Un changement porté par un effet : `ca` + 2, avantage aux attaques… La clé est opaque pour
+ * le moteur : c'est le pack qui sait où l'appliquer.
+ */
+export const changement = z.strictObject({
   cle: z.string().min(1),
-  type: z.enum(['ajout', 'remplace', 'avantage', 'desavantage']),
-  /** Nombre, formule ou dés (« 1d4 »). */
-  valeur: z.string(),
+  mode: z.enum(MODES_CHANGEMENT),
+  /** Nombre, formule (« @prof »), dés (« 1d4 ») ou mot (« fire » pour une résistance). */
+  valeur: z.union([z.number().finite(), z.string()]),
 });
 
-export const effetActif = z.strictObject({
+const communEffet = {
   id: z.string().min(1),
-  /** Ce qui produit l'effet : identifiant d'un sort, d'une aptitude, d'un état… */
-  source: z.string().min(1),
-  effets: z.array(effet),
-  /** Durée restante en secondes, ou null pour un effet sans limite. */
+  /** Durée restante en secondes, ou null : jusqu'au prochain repos long. */
   resteSecondes: z.number().int().nonnegative().nullable(),
   concentration: z.boolean(),
-});
+  /** Faux : l'effet vise une autre créature, seuls ses changements « pour le lanceur » comptent. */
+  surSoi: z.boolean(),
+  /** Valeurs fixées à l'activation : niveau d'emplacement, modificateur d'un autre lanceur… */
+  valeurs: z.record(z.string(), z.number().finite()).optional(),
+  note: z.string().optional(),
+};
+
+/**
+ * Un effet en cours sur le personnage.
+ * - `reference` : tiré des données du pack ; seuls la référence et ses choix sont stockés, les
+ *   changements sont recalculés à chaque fois (aucune valeur dérivée stockée).
+ * - `perso` : écrit par l'utilisateur ; ses changements sont des choix, donc stockés.
+ */
+export const effetActif = z.discriminatedUnion('genre', [
+  z.strictObject({
+    genre: z.literal('reference'),
+    /** Élément du pack, par exemple « sort:phbsplBless0000 ». */
+    ref: z.string().min(1),
+    /** Variante retenue parmi les effets de l'élément. */
+    variante: z.number().int().nonnegative(),
+    ...communEffet,
+  }),
+  z.strictObject({
+    genre: z.literal('perso'),
+    nom: z.string().min(1),
+    changements: z.array(changement),
+    /** États que l'effet impose, identifiants du pack. */
+    etats: z.array(z.string().min(1)),
+    ...communEffet,
+  }),
+]);
 
 export const objetInventaire = z.strictObject({
   /** Élément du pack, absent pour un objet saisi librement. */
@@ -57,7 +103,8 @@ export const personnage = z.strictObject({
   majLe: z.iso.datetime(),
 });
 
-export type Effet = z.infer<typeof effet>;
+export type Changement = z.infer<typeof changement>;
+export type ModeChangement = (typeof MODES_CHANGEMENT)[number];
 export type EffetActif = z.infer<typeof effetActif>;
 export type ObjetInventaire = z.infer<typeof objetInventaire>;
 export type Personnage = z.infer<typeof personnage>;
