@@ -47,8 +47,12 @@ function Badges({
         </span>
       ))}
       {perso && (
-        <span className={`${styles.badge} ${styles.badgePerso}`}>
-          {pack ? fr.blocs.persoDuPack(pack) : fr.blocs.perso}
+        <span
+          className={`${styles.badge} ${styles.badgePerso}`}
+          title={pack ? fr.blocs.persoDuPack(pack) : undefined}
+        >
+          {fr.blocs.perso}
+          {pack && <span className={styles.horsEcran}> : {pack}</span>}
         </span>
       )}
       {vo && (
@@ -75,6 +79,9 @@ function Element({ element }: { element: ElementVue }) {
         <summary>{entete}</summary>
         {/* Texte fourni par le pack : ses données, ou du texte de l'utilisateur déjà échappé. */}
         <div className={styles.texteRegles} dangerouslySetInnerHTML={{ __html: element.html }} />
+        {element.perso && element.pack && (
+          <p className={styles.source}>{fr.blocs.sourcePack(element.pack)}</p>
+        )}
       </details>
     </li>
   );
@@ -88,7 +95,7 @@ function Options({ options }: { options: readonly OptionVue[] }) {
     <option key={o.valeur} value={o.valeur} disabled={o.desactivee}>
       {o.libelle}
       {o.detail ? ` (${o.detail})` : ''}
-      {o.perso ? ` · ${o.pack ? fr.blocs.persoDuPack(o.pack) : fr.blocs.perso}` : ''}
+      {o.perso ? ` (${fr.blocs.perso})` : ''}
     </option>
   );
   return (

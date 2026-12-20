@@ -174,7 +174,7 @@ describe('compendium', () => {
 
     await utilisateur.click(screen.getByRole('button', { name: 'Sorts' }));
     expect(screen.getByRole('button', { name: /Rayon du veilleur/ })).toHaveTextContent(
-      'perso · Mes livres',
+      'perso : Mes livres',
     );
     await utilisateur.selectOptions(screen.getByRole('combobox', { name: 'Niveau' }), '3');
     expect(screen.getByRole('status')).toHaveTextContent('0 résultat');

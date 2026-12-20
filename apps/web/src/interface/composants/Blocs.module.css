@@ -141,6 +141,22 @@
   white-space: nowrap;
 }
 
+/* Lu par les lecteurs d'écran, invisible à l'écran. */
+.horsEcran {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.source {
+  margin: 0.5rem 0 0;
+  font-size: 0.875rem;
+  color: var(--texte-doux);
+}
+
 /* Repère court et neutre : il signale, il n'attire pas l'œil. */
 .badgePerso {
   border-color: var(--filet);

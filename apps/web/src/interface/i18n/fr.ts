@@ -201,7 +201,9 @@ export const fr = {
   },
   blocs: {
     perso: 'perso',
-    persoDuPack: (pack: string) => `perso · ${pack}`,
+    /** Nom complet du pack, en infobulle et pour les lecteurs d'écran. */
+    persoDuPack: (pack: string) => `Contenu perso, pack « ${pack} »`,
+    sourcePack: (pack: string) => `Source : pack perso « ${pack} »`,
     caseNumero: (libelle: string, n: number, max: number) => `${libelle} : case ${n} sur ${max}`,
     confirmer: (action: string) => `Confirmer : ${action.toLowerCase()}`,
     annuler: 'Annuler',

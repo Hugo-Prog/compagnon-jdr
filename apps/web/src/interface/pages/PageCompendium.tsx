@@ -20,8 +20,12 @@ function Badges({ entree }: { entree: EntreeCompendium }) {
   return (
     <>
       {entree.perso && (
-        <span className={styles.badge}>
-          {entree.pack ? fr.blocs.persoDuPack(entree.pack) : fr.blocs.perso}
+        <span
+          className={styles.badge}
+          title={entree.pack ? fr.blocs.persoDuPack(entree.pack) : undefined}
+        >
+          {fr.blocs.perso}
+          {entree.pack && <span className={styles.horsEcran}> : {entree.pack}</span>}
         </span>
       )}
       {entree.vo && (
@@ -59,6 +63,9 @@ function Fiche({ entree, fermer }: { entree: EntreeCompendium; fermer: () => voi
         <div className={styles.texte} dangerouslySetInnerHTML={{ __html: entree.html }} />
       ) : (
         <p className={styles.sansTexte}>{fr.compendium.sansTexte}</p>
+      )}
+      {entree.perso && entree.pack && (
+        <p className={styles.source}>{fr.blocs.sourcePack(entree.pack)}</p>
       )}
     </article>
   );
